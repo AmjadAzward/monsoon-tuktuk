@@ -110,6 +110,7 @@ async function init() {
     route(game.distance, prefs.cockpit && game.mode !== 'home', daylight)
     asphalt.daylight.value = daylight
     asphalt.travel.value = game.distance
+    asphalt.crossingAhead.value = game.crossingAhead
     asphalt.driver.value = game.x
     asphalt.footprint.value.set(game.spec.width / 0.655, game.spec.length / 1.19)
     rain.track.value = game.x

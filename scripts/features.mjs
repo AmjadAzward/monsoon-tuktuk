@@ -71,6 +71,20 @@ try {
   await snap('day')
   await page.keyboard.press('c')
   await snap('day-chase')
+  // Approach the next crossing at speed and inspect the stripes at the actual stopping point.
+  await page.evaluate(() => {
+    while (drive.crossing > 0) drive.tick(1 / 90)
+    drive.distance = drive.crossAt + 120
+    drive.speed = 18
+    drive.fleet.forEach((v) => (v.live = false))
+  })
+  await page.keyboard.down('w')
+  await page.waitForFunction(() => drive.yielding && drive.speed === 0, null, { timeout: 5500 })
+  assert.ok(await page.evaluate(() => Math.abs(drive.crossingAhead - 4) < 0.05))
+  await snap('stopped-chase')
+  await page.keyboard.press('c')
+  await snap('stopped-cockpit')
+  await page.keyboard.up('w')
 } finally {
   console.log(errors.slice(0, 4))
   await browser.close()

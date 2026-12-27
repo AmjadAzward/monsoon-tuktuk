@@ -1,3 +1,4 @@
+import { crossingSpacing } from '../game/drive'
 import * as T from 'three/webgpu'
 import {
   positionWorld,
@@ -23,6 +24,7 @@ export function wetRoad(map: T.Texture, low: boolean) {
   const p = positionWorld.xz
   const daylight = uniform(0)
   const footprint = uniform(new T.Vector2(1, 1))
+  const crossingAhead = uniform(0)
   const travel = uniform(0),
     driver = uniform(0)
   const track = p.sub(vec2(0, travel)),
@@ -47,16 +49,21 @@ export function wetRoad(map: T.Texture, low: boolean) {
     .mul(wear)
     .mul(light)
   const asphalt = vec3(0.028, 0.048, 0.071).mul(detail.b).mul(light)
-  const crossing = smoothstep(0.48, 0.51, fract(x.mul(1.27)))
-    .mul(float(1).sub(smoothstep(4.8, 5, x)))
-    .mul(float(1).sub(smoothstep(1.4, 1.6, abs(fract(track.y.add(19).div(148.8)).sub(0.5).mul(148.8)))))
+  // Forward is negative Z. Repeat around the walker's position so the paint
+  // stays on the road when the simulation advances to the next crossing.
+  const offsetZ = p.y.add(crossingAhead)
+  const fromCenter = abs(offsetZ.sub(offsetZ.div(crossingSpacing).round().mul(crossingSpacing)))
+  const band = smoothstep(1.45, 1.55, fromCenter).oneMinus()
+  const stripe = abs(fract(x.mul(1.25).add(0.5)).sub(0.5))
+  const crossing = smoothstep(0.25, 0.3, stripe).oneMinus().mul(band).mul(smoothstep(5, 5.05, x).oneMinus())
   const ground = asphalt
     .mul(daylight.mul(6).add(1))
-    .add(lines)
-    .add(vec3(0.27, 0.29, 0.3).mul(wear).mul(crossing))
+    .add(lines.mul(band.oneMinus()))
+    .add(vec3(0.52, 0.55, 0.56).mul(wear.mul(0.45).add(0.55)).mul(crossing))
   const fresnel = float(0.48).add(smoothstep(0, 18, abs(p.y)).mul(0.4))
   const glossy = reflected
     .mul(fresnel)
+    .mul(crossing.mul(-0.65).add(1))
     .mul(mix(1.16, 0.44, puddle))
     .mul(detail.b.mul(1.75).add(0.24))
   const shadow = smoothstep(0.63, 1.11, length(local.div(footprint).mul(vec2(1.02, 0.61))))
@@ -82,5 +89,5 @@ export function wetRoad(map: T.Texture, low: boolean) {
   road.rotation.x = -Math.PI / 2
   road.position.z = -60
   road.add(mirror.target)
-  return { road, travel, driver, daylight, footprint, reflection: mirror.reflector }
+  return { road, travel, crossingAhead, driver, daylight, footprint, reflection: mirror.reflector }
 }

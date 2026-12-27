@@ -2,6 +2,7 @@ import { vehicles, type Ride } from './vehicles.ts'
 import { traffic } from './traffic.ts'
 import { Fares } from './fares.ts'
 export const laneWidth = 3.44
+export const crossingSpacing = 148.8
 export const types = ['Car', 'Bus', 'Bike'] as const
 export type Kind = (typeof types)[number]
 export const half = { Car: 2, Bus: 3.8, Bike: 1 }
@@ -62,8 +63,11 @@ export class Drive {
   crossAt = 55.4
   crossed = -1
   crossing = 0
+  get crossingAhead() {
+    return this.crossAt - this.distance
+  }
   get yielding() {
-    return this.crossing > 0 && this.crossAt - this.distance < 12
+    return this.crossing > 0 && this.crossingAhead < 12
   }
   grace = 0
   horn = 0
@@ -165,8 +169,8 @@ export class Drive {
     )
     // Reserve power keeps the next pickup reachable on an empty tank.
     if (!this.free && !this.fuel) this.speed = Math.min(this.speed, Math.max(9, this.speed - 12 * dt))
-    const ahead = this.crossAt - this.distance
-    if (ahead < -10) this.crossAt += 148.8
+    if (this.crossingAhead < -10) this.crossAt += crossingSpacing
+    const ahead = this.crossingAhead
     if (
       this.distance > 100 &&
       ahead > 19 &&

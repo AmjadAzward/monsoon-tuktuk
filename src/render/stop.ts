@@ -69,7 +69,7 @@ export function stopMarker(scene: T.Scene, tuk: T.Group, game: Drive) {
   root.add(flare)
   glow(flare, 0, 1.5, 0, 0xffbc39, 4, 5, 0.66)
   return () => {
-    const ahead = game.crossAt - game.distance
+    const ahead = game.crossingAhead
     const step = game.crossed === game.crossAt ? 1 - game.crossing / 5.5 : 0
     walker.visible = game.mode !== 'home' && ahead < 65
     walker.position.set(
