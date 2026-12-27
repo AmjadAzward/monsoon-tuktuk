@@ -105,7 +105,8 @@ export class Drive {
     for (const v of this.fleet) {
       if (!v.live) continue
       v.ahead += dt * (v.speed - this.speed)
-      if (v.ahead < -9 || v.ahead > 116) {
+      // Remove passed vehicles before they can rear-end a braking player.
+      if ((v.passed && this.speed < v.speed) || v.ahead < -9 || v.ahead > 116) {
         v.live = false
         continue
       }

@@ -1,5 +1,5 @@
 import * as T from 'three/webgpu'
-import { laneWidth, types, half, type Drive, type Kind } from '../game/drive'
+import { laneWidth, types, half, type Drive, type Kind, type Vehicle } from '../game/drive'
 import { glow } from './art'
 export function rigVehicles(scene: T.Scene, tuk: T.Group, game: Drive) {
   const templates = { Car: new T.Group(), Bike: new T.Group(), Bus: new T.Group() }
@@ -28,12 +28,14 @@ export function rigVehicles(scene: T.Scene, tuk: T.Group, game: Drive) {
     } else chassis.add(part)
   }
   const pool = new Map<Kind, T.Group[]>()
-  const used = { Car: 0, Bus: 0, Bike: 0 }
+  const assigned = new Map<Vehicle, T.Group>()
   const paints = [0xc43421, 0x167287, 0xf3e6d8, 0x616b81, 0x28654c]
-  function acquire(kind: Kind, index: number) {
+  function acquire(kind: Kind) {
     const list = pool.get(kind) ?? []
     pool.set(kind, list)
-    if (list[index]) return list[index]
+    const available = list.find((model) => !model.visible)
+    if (available) return available
+    const index = list.length
     const model = templates[kind].clone()
     for (const part of model.children) {
       if (!(part instanceof T.Mesh)) continue
@@ -63,14 +65,21 @@ export function rigVehicles(scene: T.Scene, tuk: T.Group, game: Drive) {
   return (cam: T.PerspectiveCamera, dt: number) => {
     const home = game.mode === 'home'
     const x = home ? 0 : game.x
-    for (const p of types) used[p] = 0
+    // Keep paint and accessories stable when a closer vehicle is overtaken.
+    for (const [v, m] of assigned)
+      if (home || !v.live || v.ahead > 76) {
+        m.visible = false
+        assigned.delete(v)
+      }
     for (const v of game.fleet) {
       if (!v.live || home || v.ahead > 76) continue
-      const model = acquire(v.kind, used[v.kind]++)
+      const model = assigned.get(v) ?? acquire(v.kind)
+      model.visible = true
+      assigned.set(v, model)
       model.position.set(v.lane * laneWidth, 0, -v.ahead)
       for (const part of model.children) if (part.userData.fine) part.visible = v.ahead < 34
     }
-    for (const [kind, models] of pool) models.forEach((m, i) => (m.visible = i < used[kind]))
+
     const turn = home ? 0 : T.MathUtils.clamp((x - game.lane * laneWidth) * 0.65, -1, 1)
     const bump = home ? 0 : Math.sin(game.distance * 1.5) * Math.min(0.014, game.speed * 0.001)
     const shake = home ? 0 : Math.max(0, game.grace - 1.54) * 0.42

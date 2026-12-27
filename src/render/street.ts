@@ -9,8 +9,7 @@ const basic = (color: number, intensity = 1) =>
 const enamel = (color: number, roughness = 0.42, metalness = 0.15) =>
   new T.MeshStandardMaterial({ color, roughness, metalness })
 const iron = enamel(0x253036, 0.38, 0.57),
-  cable = basic(0x050b10),
-  stone = enamel(0x383638)
+  cable = basic(0x050b10)
 const warm = basic(0xffb565, 6),
   cool = basic(0xadfaff, 5)
 const pi = Math.PI
@@ -19,12 +18,13 @@ type Pt = [number, number, number]
 function lightbox(title: string, color: string, vertical: boolean) {
   const w = vertical ? 256 : 960,
     h = vertical ? 960 : 288
-  const tex = canvasMap(w, h, (c) => {
+  const tex = canvasMap(w / 2, h / 2, (c) => {
+    c.scale(0.5, 0.5)
     c.fillStyle = '#100f14'
     c.fillRect(0, 0, w, h)
     c.strokeStyle = color
     c.shadowColor = color
-    c.shadowBlur = 16
+    c.shadowBlur = 8
     c.lineWidth = 7
     c.strokeRect(16, 16, w - 32, h - 32)
     c.fillStyle = color
@@ -63,10 +63,18 @@ export function street(scene: T.Scene, art: Art) {
 
   // Recycle full blocks behind the camera. Select the next variant well
   // beyond the fog so the two neighbours never change under the driver.
+  const assets = [...art.tuk.children].filter(
+    (part): part is T.Mesh => part instanceof T.Mesh && /^(Lamp|Shop|Palm)/.test(part.name),
+  )
+  assets.forEach((part) => {
+    part.updateMatrix()
+    art.tuk.remove(part)
+  })
   const blocks = Array.from({ length: 5 }, (_, i) => {
     const block = new T.Group()
-    buildBlock(block, art, i)
+    buildBlock(block, art, i, assets)
     block.visible = false
+    for (const o of block.children) if (o instanceof T.Sprite) o.material.fog = true
     scene.add(block)
     return block
   })
@@ -88,11 +96,32 @@ export function street(scene: T.Scene, art: Art) {
     queue.forEach((id, i) => {
       const b = blocks[id]
       b.visible = true
+      for (const part of b.children) if (part.userData.detail) part.visible = i !== 2
       b.position.z = distance - (head + i) * 37.2
     })
   }
 }
-function buildBlock(scene: T.Group, art: Art, variant: number) {
+function buildBlock(scene: T.Group, art: Art, variant: number, assets: T.Mesh[]) {
+  const instances = assets.map((part) => {
+    const mesh = new T.InstancedMesh(part.geometry, part.material, 12)
+    mesh.count = 0
+    mesh.name = part.name
+    scene.add(mesh)
+    return { part, mesh }
+  })
+  const placement = new T.Object3D()
+  const matrixProduct = new T.Matrix4()
+  function place(name: string, x: number, z: number, angle: number, scale = 1) {
+    placement.position.set(x, 0, z)
+    placement.rotation.y = angle
+    placement.scale.set(1, scale, 1)
+    placement.updateMatrix()
+    for (const { mesh, part } of instances) {
+      if (mesh.name.startsWith(name))
+        mesh.setMatrixAt(mesh.count++, matrixProduct.multiplyMatrices(placement.matrix, part.matrix))
+    }
+  }
+
   const rng = randomSource(4198 + variant * 237)
   const batches = new Map<T.Material, T.BufferGeometry[]>()
   function put(g: T.BufferGeometry, m: T.Material, x: number, y: number, z: number, ry = 0) {
@@ -130,15 +159,7 @@ function buildBlock(scene: T.Group, art: Art, variant: number) {
     const uv = facade.getAttribute('uv')
     for (let i = 0; i < uv.count; i++) uv.setX(i, uv.getX(i) ? edges[bay + 1] : edges[bay])
     put(facade, shops[style], x, height / 2 + 0.15, z, (-s * pi) / 2)
-    rail(stone, x + s * 1.6, height / 2, z, 3.18, height + 0.4, w)
-    rail(iron, x, 0.31, z, 0.56, 0.16, w)
-    rail(iron, x, height * 0.61, z, 0.64, 0.11, w)
-    rail(iron, x, height + 0.15, z, 0.53, 0.21, w)
-    for (const end of [-1, 1]) {
-      const edge = z + end * (w / 2 - 0.04)
-      tube(iron, 0.065, [x - s * 0.16, 0.25, edge], [x - s * 0.16, height + 0.12, edge])
-    }
-
+    place('Shop', x, z, (-s * pi) / 2, height / 7)
     // Fold a second UV section over a pitched awning, including the valance.
     if ((style === 0 && bay !== 2) || (style === 1 && bay === 1)) {
       const v = style === 1 ? 0.535 : bay === 1 ? 0.486 : 0.586
@@ -167,41 +188,6 @@ function buildBlock(scene: T.Group, art: Art, variant: number) {
     }
   }
 
-  function palm(s: number, z: number, h: number) {
-    const x = s * (6.33 + rng() * 0.53),
-      tx = x - s * (0.58 + rng() * 1.32)
-    tube(cable, 0.145, [x, 0, z], [x - s * 0.3, h * 0.45, z + 0.22], [tx, h, z])
-    const coords: number[] = []
-    // A row of tapered, drooping leaflets along each curved frond.
-    for (let k = 0; k < 17; k++) {
-      const a = k * 2.4,
-        reach = 2.25 + rng() * 1.64,
-        lift = 1.65 + rng() * 2.9
-      const u = Math.cos(a),
-        v = Math.sin(a)
-      function rib(t: number): Pt {
-        return [tx + reach * t * u, h + lift * t - 3.39 * t * t, z + reach * t * v]
-      }
-      tube(cable, 0.022, rib(0), rib(0.34), rib(0.69), rib(1))
-      for (let j = 1; j < 34; j++) {
-        const t = j / 35,
-          b = rib(t),
-          d = rib(t + 0.048)
-        for (const side of [-1, 1]) {
-          const w = (0.35 + rng() * 0.32) * Math.sin(t * pi) ** 0.65
-          const e = rib(t + 0.095)
-          coords.push(...b, ...d, e[0] - side * v * w, e[1] - w * (0.68 + rng()), e[2] + side * u * w)
-        }
-      }
-    }
-    const g = new T.BufferGeometry()
-    g.setAttribute('position', new T.Float32BufferAttribute(coords, 3))
-    g.computeVertexNormals()
-    g.setAttribute('uv', new T.BufferAttribute(new Float32Array((coords.length * 2) / 3), 2))
-    put(g, leaf, 0, 0, 0)
-  }
-  const leaf = enamel(0x102e23, 0.52)
-  leaf.side = T.DoubleSide
   const curbLight = enamel(0x696457),
     curbDark = enamel(0x191b1e)
   const curb = new RoundedBoxGeometry(0.34, 0.21, 0.947, 1, 0.024)
@@ -223,9 +209,7 @@ function buildBlock(scene: T.Group, art: Art, variant: number) {
       const x = s * 5.98,
         lx = s * 3.85
       const cold = ((i + variant) % 3 === 1) !== (s === 1)
-      tube(iron, 0.078, [x, 0, z], [x, 4.38, z], [x, 5.54, z], [x - s * 0.45, 5.98, z], [lx, 6.06, z])
-      put(new T.CylinderGeometry(0.128, 0.177, 1.26, 10), iron, x, 0.65, z)
-      rail(iron, lx, 6.04, z, 1.07, 0.16, 0.42, 0.074)
+      place('Lamp', x, z, s === 1 ? 0 : pi)
       rail(cold ? cool : warm, lx, 5.953, z, 0.96, 0.062, 0.311, 0.022)
       glow(scene, lx, 5.91, z + 0.06, cold ? 0x7fe9ff : 0xff973e, 5.7, 5.45, 1.23)
       glow(scene, lx, 5.946, z + 0.08, cold ? 0xb7ffff : 0xffcf73, 8.1, 0.12, 0.61)
@@ -241,7 +225,14 @@ function buildBlock(scene: T.Group, art: Art, variant: number) {
           )
         }
       }
-      if ((i + variant) % 3 !== 2) palm(s, z - 5.1, 6.38 + rng() * 2.08)
+      if ((i + variant) % 3 !== 2)
+        place(
+          'Palm',
+          s * (6.33 + rng() * 0.53),
+          z - 5.1,
+          (s === 1 ? 0 : pi) + rng() - 0.5,
+          0.81 + rng() * 0.26,
+        )
     }
   }
   scene.add(curbs)
@@ -316,7 +307,7 @@ function buildBlock(scene: T.Group, art: Art, variant: number) {
       }
       for (let j = 0; j < 21; j++)
         put(
-          new T.IcosahedronGeometry(0.112, 1),
+          new T.IcosahedronGeometry(0.112, 0),
           foliage,
           x - 0.23 + (j % 3) * 0.21,
           0.985 + rng() * 0.11,
@@ -341,7 +332,9 @@ function buildBlock(scene: T.Group, art: Art, variant: number) {
     glow(scene, x, 3.96, z + 0.29, 0xff2604, 3.62, 3.62, 1.6)
   }
   for (const [m, list] of batches) {
-    scene.add(new T.Mesh(mergeGeometries(list), m))
+    const batch = new T.Mesh(mergeGeometries(list), m)
+    batch.userData.detail = [timber, foliage, paint].includes(m as T.MeshStandardMaterial)
+    scene.add(batch)
     list.forEach((g) => g.dispose())
   }
 }

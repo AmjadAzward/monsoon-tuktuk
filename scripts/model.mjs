@@ -1,3 +1,4 @@
+import { scenery } from './scenery.mjs'
 // Author the rickshaw in metres, facing -Z. Batch rigid parts by finish.
 import * as T from 'three'
 import { fleet } from './fleet.mjs'
@@ -280,6 +281,7 @@ fleet({
   white,
   amber,
 })
+scenery({ select: (name) => (group = name), finish, form, add, pipe })
 function accessor(type, array) {
   return doc.createAccessor().setType(type).setArray(array).setBuffer(buffer)
 }

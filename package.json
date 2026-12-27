@@ -7,7 +7,10 @@
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
     "model": "node scripts/model.mjs",
-    "check:scene": "node scripts/check.mjs"
+    "check:scene": "node scripts/check.mjs",
+    "test": "node --test scripts/rules.test.mjs",
+    "check:mobile": "node scripts/mobile.mjs",
+    "check:ride": "node scripts/ride-check.mjs && node scripts/fares-check.mjs && node scripts/menus-check.mjs"
   },
   "dependencies": {
     "three": "^0.188.0"

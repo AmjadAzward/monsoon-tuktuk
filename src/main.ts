@@ -13,7 +13,10 @@ import { wetRoad } from './render/road'
 import { monsoon } from './render/weather'
 import './style.css'
 
-const progress = (n: number) => (document.querySelector('progress')!.value = n)
+const bar = document.querySelector('progress')!
+function progress(n: number) {
+  bar.value = Math.max(bar.value, n)
+}
 const params = new URLSearchParams(location.search)
 async function init() {
   let quality = level()
@@ -69,7 +72,9 @@ async function init() {
     resize()
   }
   const menu = menus(game, art.city.image as CanvasImageSource, apply)
+  let redraw = true
   function resize() {
+    redraw = true
     renderer.setPixelRatio(Math.min(devicePixelRatio, { high: 1.4, medium: 1, low: 0.88 }[quality]))
     renderer.setSize(innerWidth, innerHeight)
     cam.aspect = innerWidth / innerHeight
@@ -82,10 +87,18 @@ async function init() {
     const dt = Math.min(0.07, (now - last) / 1000)
     last = now
     for (let t = dt; t > 0; t -= 1 / 90) game.tick(Math.min(t, 1 / 90))
-    if (document.body.dataset.mode !== game.mode) document.body.dataset.mode = game.mode
+    if (document.body.dataset.mode !== game.mode) {
+      document.body.dataset.mode = game.mode
+      redraw = true
+    }
     const weather = game.mode === 'home' ? update(dt) : game.mode === 'driving'
     if (weather) rain.clock.value += dt
     menu(dt, weather)
+    if (!redraw && (game.mode === 'paused' || game.mode === 'over')) {
+      requestAnimationFrame(frame)
+      return
+    }
+    redraw = false
     route(game.distance)
     asphalt.travel.value = game.distance
     asphalt.driver.value = game.x
