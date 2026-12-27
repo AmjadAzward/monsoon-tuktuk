@@ -132,3 +132,7 @@ For a manual release from a linked, authenticated workspace, run `npx vercel dep
 ### Traffic and sights
 
 Morning and evening rush hours bring slower queues to busy districts. Watch for parked cars with hazard lights, shown in orange on GPS. Look for the railway crossing in Fort, beach umbrellas along Galle Face, the lakeside dagoba in Kandy, tea village houses in Nuwara Eliya and the tunnel and waterfall in Ella.
+
+### Enforcement
+
+Posted game limits range from 40 km/h on hill roads to 100 km/h on expressways. Watch for a yellow roadside camera and a distance warning above the speedometer. Speeding past a camera or entering on red adds a star and restarts the chase. A second bike joins at two stars. At three, a patrol car can block one lane. Avoid the marked lane to prevent an arrest.

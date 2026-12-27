@@ -46,6 +46,21 @@ export function rigVehicles(scene: T.Scene, tuk: T.Group, game: Drive) {
   const pursue = patrol(scene, templates.Bike, game)
   const blink = indicators(chassis, 0.57, 0.712, 1.269, 0.139, 0.089, 0.245)
   const plate = chassis.getObjectByName('Registration')!
+  const interceptor = templates.Car.clone()
+  scene.add(interceptor)
+  for (const part of interceptor.children) {
+    if (part instanceof T.Mesh && part.material.name === 'Lacquer') {
+      part.material = part.material.clone()
+      part.material.color.setHex(0xeaf3ff)
+    }
+  }
+  for (const s of [-1, 1]) {
+    const color = s < 0 ? 0xff0808 : 0x125aff
+    const lamp = new T.Mesh(new T.BoxGeometry(0.55, 0.16, 0.24), new T.MeshBasicMaterial({ color }))
+    lamp.position.set(s * 0.29, 1.59, 0)
+    interceptor.add(lamp)
+    glow(interceptor, s * 0.29, 1.61, 0.18, color, 2, 2, 2)
+  }
   const pool = new Map<Kind, T.Group[]>()
   const assigned = new Map<Vehicle, T.Group>()
   const paints = [0xc43421, 0x167287, 0xf3e6d8, 0x616b81, 0x28654c]
@@ -97,15 +112,18 @@ export function rigVehicles(scene: T.Scene, tuk: T.Group, game: Drive) {
   return (cam: T.PerspectiveCamera, dt: number) => {
     const home = game.mode === 'home'
     const chase = pursue(dt)
+    const block = game.blockade
+    interceptor.visible = !!block && !home
+    if (block) roadView.place(interceptor, block.ahead, block.track * laneWidth, 0, 0.48)
     const x = home ? 0 : game.x
     // Keep paint and accessories stable when a closer vehicle is overtaken.
     for (const [v, m] of assigned)
-      if (home || !v.live || v.ahead > 76) {
+      if (home || v.blockade || !v.live || v.ahead > 76) {
         m.visible = false
         assigned.delete(v)
       }
     for (const v of game.fleet) {
-      if (!v.live || home || v.ahead > 76) continue
+      if (!v.live || v.blockade || home || v.ahead > 76) continue
       const model = assigned.get(v) ?? acquire(v.kind)
       model.visible = true
       assigned.set(v, model)

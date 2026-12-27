@@ -1566,3 +1566,18 @@ dialog {
   #exits { position:absolute; left:102px; top:-6px; width:112px; }
   #exits button { padding: 6px 2px; gap:2px; }
 }
+#limit {
+  display:inline-grid;
+  place-items:center;
+  min-width:36px;
+  height:36px;
+  color:#101621;
+  background:white;
+  border:4px solid #e13a31;
+  border-radius:50%;
+  text-shadow:none;
+  font:800 18px 'Barlow Condensed';
+}
+#limit.fast {color:white;background:#b42024;border-color:white}
+#camera-info {margin-left:6px;font-size:14px}
+#wanted { color:#ffca52 }

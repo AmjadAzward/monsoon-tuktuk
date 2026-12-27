@@ -27,6 +27,7 @@ export type Vehicle = {
   lane: number
   ahead: number
   speed: number
+  blockade: boolean
   parked: boolean
   live: boolean
   closest: number
@@ -87,6 +88,42 @@ export class Drive {
   }
 
   chase = 0
+  wanted = 0
+  get speedLimit() {
+    const scene = this.route.district(this.distance).scene
+    return scene === 'air' || scene === 'city'
+      ? 100
+      : scene === 'pass' || scene === 'tea'
+        ? 40
+        : scene === 'river' || scene === 'coast'
+          ? 80
+          : 60
+  }
+  get cameraAhead() {
+    return this.section % 2 === 1 ? this.section * districtLength + 78 - this.front : Infinity
+  }
+  get blockade() {
+    return this.fleet.find((v) => v.live && v.blockade && v.ahead > 0)
+  }
+  private violation(reason: string) {
+    this.wanted = Math.min(3, this.wanted + 1)
+    this.chase = chaseSeconds
+    this.announce(reason + ' · Police chase!', 2)
+    if (this.wanted < 3 || this.blockade) return
+    // Block one lane with advance warning and leave two escape routes.
+    const ahead = Math.max(65, this.speed * 2)
+    const lane = [0, -1, 1].find(
+      (side) =>
+        !this.fleet.some((v) => v.live && v.lane === side && Math.abs(v.ahead - ahead) < 10) &&
+        (this.free || side !== this.fares.side),
+    )
+    if (lane === undefined) return
+    const car = this.spawn(lane, ahead, 'Car', true)
+    if (car) {
+      car.blockade = true
+      car.track = lane
+    }
+  }
   capture = 0
   policeResult: 'Arrested' | 'Surrendered' | null = null
   get front() {
@@ -144,6 +181,7 @@ export class Drive {
     } else this.crossing = Math.max(0, this.crossing - dt * (hurry ? 3 : 1))
   }
   private caught(surrender: boolean) {
+    this.wanted = 0
     this.policeResult = surrender ? 'Surrendered' : 'Arrested'
     this.mode = 'over'
     this.speed = this.grace = this.chase = 0
@@ -162,6 +200,8 @@ export class Drive {
       this.caught(this.brake && stopped)
     } else if (!this.chase) {
       this.capture = 0
+      if (this.blockade) this.blockade.live = false
+      this.wanted = 0
       this.announce('Escaped the police!')
     }
   }
@@ -184,6 +224,7 @@ export class Drive {
     lane: 0,
     ahead: 0,
     speed: 0,
+    blockade: false,
     parked: false,
     live: false,
     closest: 99,
@@ -257,6 +298,7 @@ export class Drive {
         kind,
         lane,
         ahead,
+        blockade: false,
         parked,
         track: parked ? lane * 1.21 : lane,
         target: lane,
@@ -273,6 +315,7 @@ export class Drive {
         closest: 99,
         passed: false,
       })
+    return free
   }
   change(direction: number) {
     const next = Math.max(-1, Math.min(1, this.lane + direction))
@@ -327,13 +370,18 @@ export class Drive {
     if (this.policeResult) return
     this.pedestrians(dt)
     const travel = this.speed * dt
+    if (
+      this.cameraAhead > 0 &&
+      this.cameraAhead <= travel &&
+      Math.round(this.speed * 3.6) > this.speedLimit
+    )
+      this.violation('Speed camera')
     const lightIndex = nextLight(this.front)
     // Judge the nose at the instant it crosses, even if the light changes mid-step.
     if (travel > 0 && this.front + travel >= lineAt(lightIndex)) {
       const atLine = this.elapsed - dt + this.lightAhead / this.speed
       if (phaseAt(lightIndex, atLine) === 'red') {
-        this.chase = chaseSeconds
-        this.announce('Red light · Police chase!', 2)
+        this.violation('Red light')
       }
     }
     if (this.junctionAhead > 0 && travel >= this.junctionAhead) {
@@ -375,6 +423,7 @@ export class Drive {
           this.multiplier = 1
           this.fares.roughness += 0.68
           this.speed *= 0.25
+          if (v.blockade && this.chase) return this.caught(false)
           if (this.chase) {
             this.capture = Math.min(1, this.capture + 0.3)
             if (this.capture === 1) return this.caught(false)

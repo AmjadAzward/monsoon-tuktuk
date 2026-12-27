@@ -12,6 +12,12 @@ export function instruments(game: Drive) {
   return () => {
     if (game.mode === 'home') return
     map()
+    set('limit', String(game.speedLimit))
+    get('limit').classList.toggle('fast', Math.round(game.speed * 3.6) > game.speedLimit)
+    set(
+      'camera-info',
+      game.cameraAhead > 0 && game.cameraAhead <= 80 ? 'Cam ' + Math.ceil(game.cameraAhead) + ' m' : '',
+    )
     const f = game.fares
     const inLane = Math.abs(game.x - f.side * laneWidth) < 1.13
     const stop = Math.abs(f.remaining) <= 6
@@ -90,6 +96,7 @@ export function instruments(game: Drive) {
     get('pursuit').hidden = !game.chase
     if (game.crossing > 0) set('advice', 'Pedestrian on crossing')
     if (game.chase) {
+      set('wanted', 'Police ' + '★'.repeat(game.wanted))
       set('chase-time', Math.ceil(game.chase) + 's')
       const risk = Math.floor(game.capture * 100)
       const meter = get('capture')
@@ -112,6 +119,16 @@ export function instruments(game: Drive) {
         set('advice', 'Keep moving · Hold brake to surrender')
       }
     }
+    const block = game.blockade
+    if (block)
+      set(
+        'advice',
+        'Roadblock · ' +
+          ['Left', 'Centre', 'Right'][block.lane + 1] +
+          ' lane · ' +
+          Math.ceil(block.ahead) +
+          ' m',
+      )
     get('gas').hidden = !game.manual
     get('advice').classList.toggle('brake', !game.free && !idle && brake && !f.onboard && inLane)
     if (game.mode === 'over') set('result', game.score + ' points · Rs ' + f.money)

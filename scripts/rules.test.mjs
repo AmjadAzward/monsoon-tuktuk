@@ -625,3 +625,33 @@ test('rush hour slows city traffic, and a parked car stays put during a honk', (
   g.elapsed = 80
   assert.equal(g.congested, false)
 })
+
+test('speed cameras enforce the displayed limit once and repeated offences call a roadblock', () => {
+  const g = road()
+  g.start(true, true, 1, 'Car')
+  g.fleet.forEach((v) => (v.live = false))
+  g.distance = districtLength + 78 - g.spec.length - 0.02
+  g.speed = 19
+  g.tick(0.01)
+  assert.equal(g.wanted, 1)
+  g.tick(0.01)
+  assert.equal(g.wanted, 1)
+  for (const i of [1, 2]) {
+    g.distance = lineAt(i) - g.spec.length - 0.01
+    g.elapsed = 10 + 9.5 * i
+    g.tick(0.01)
+    assert.equal(g.wanted, i + 1)
+  }
+  assert.ok(g.blockade)
+  const v = g.blockade
+  g.x = v.track * 3.44
+  g.lane = v.lane
+  v.ahead = 1
+  g.tick(0.01)
+  assert.equal(g.policeResult, 'Arrested')
+  g.start()
+  g.distance = districtLength + 78 - g.spec.length - 0.02
+  g.speed = 12
+  g.tick(0.01)
+  assert.equal(g.wanted, 0)
+})

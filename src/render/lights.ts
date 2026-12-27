@@ -47,7 +47,19 @@ export function trafficLights(scene: T.Scene, game: Drive) {
       glow(faces[name], x, y, 0.28, tint, 2.4, 2.4, 1.45)
     }
   }
+  const camera = new T.Group()
+  scene.add(camera)
+  const pole = new T.Mesh(new T.CylinderGeometry(0.07, 0.1, 4), steel)
+  pole.position.y = 2
+  const boxCamera = new T.Mesh(new T.BoxGeometry(0.68, 0.89, 0.56), trim)
+  boxCamera.position.y = 3.85
+  const lensCamera = new T.Mesh(new T.CircleGeometry(0.2, 20), shell)
+  lensCamera.position.set(0, 3.94, 0.29)
+  camera.add(pole, boxCamera, lensCamera)
   return () => {
+    const gap = game.cameraAhead + game.spec.length
+    camera.visible = gap > -8 && gap < 78
+    if (camera.visible) roadView.place(camera, gap, 5.33)
     // Keep the lights overhead while the back of the vehicle clears the line.
     const index = nextLight(game.distance - 12)
     const ahead = lineAt(index) - game.distance

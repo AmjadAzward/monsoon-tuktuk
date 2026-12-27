@@ -52,10 +52,21 @@ export function patrol(scene: T.Scene, template: T.Group, game: Drive) {
     glow(lamp, 0, 0, -0.135, tint, 1.55, 1.55, 1.9)
     return lamp
   })
+  const backup = bike.clone()
+  scene.add(backup)
   const reduced = matchMedia('(prefers-reduced-motion: reduce)')
   let side = 1
   let zoom = 0
   return (dt: number) => {
+    backup.visible = game.wanted >= 2 && game.chase > 0
+    if (backup.visible) {
+      backup.position.set(
+        T.MathUtils.clamp(game.x - side * 1.85, -4.42, 4.42),
+        0,
+        game.spec.length + 2.85 - game.capture,
+      )
+      backup.rotation.copy(bike.rotation)
+    }
     const live = game.mode === 'driving'
     if (game.mode === 'home' || (game.elapsed < 1 && !game.chase)) zoom = 0
     if (live) zoom = T.MathUtils.damp(zoom, game.chase ? 1 : 0, 4, dt)
