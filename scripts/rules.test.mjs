@@ -811,3 +811,25 @@ test('island radar detects speeding across the checkpoint', () => {
   g.tick(0.01)
   assert.ok(g.chase > 0)
 })
+
+import { manage, income, collect } from '../src/game/company.ts'
+test('fleet purchases, paid hire, paused shifts, capped idle income and one-time collection', () => {
+  const saved = structuredClone(driver)
+  try {
+    driver.cash = 300
+    manage('Van', 10)
+    assert.equal(driver.fleet.Van, undefined)
+    manage('Bike', 10)
+    manage('Bike', 100)
+    assert.equal(driver.cash, 20)
+    manage('Bike', 60100)
+    assert.equal(income('Bike', 120100), 2)
+    manage('Bike', 120100)
+    collect(180100)
+    collect(180100)
+    assert.equal(driver.cash, 24)
+    assert.equal(income('Bike', 86400000), 960)
+  } finally {
+    Object.assign(driver, saved)
+  }
+})

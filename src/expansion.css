@@ -30,3 +30,52 @@
     padding: 3px 8px;
   }
 }
+#contracts > div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 8px;
+  text-align: left;
+}
+#contracts button {
+  white-space: nowrap;
+  min-width: 108px;
+  padding: 8px;
+}
+#ride #steer #wheel,
+.wheel-mode #ride #lane-left,
+.wheel-mode #ride #lane-right {
+  display: none;
+}
+.wheel-mode #ride #steer {
+  display: flex;
+  position: absolute;
+  left: var(--pad, 18px);
+  bottom: var(--pad, 18px);
+}
+.wheel-mode #ride #steer #wheel {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  touch-action: none;
+  border-radius: 50%;
+  width: var(--pedal, 84px);
+  height: var(--pedal, 84px);
+  color: #ffc429;
+  background: #07121be0;
+  font: normal calc(var(--pedal, 84px) * 0.87)/1 sans-serif;
+  border: 2px solid #fff8;
+  pointer-events: auto;
+}
+#wheel span {
+  display: block;
+  pointer-events: none;
+}
+#sensor-info:empty,
+#offline:empty {
+  display: none;
+}
+#explore {
+  width: 100%;
+}

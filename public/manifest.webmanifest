@@ -1,0 +1,13 @@
+{
+  "name":"Monsoon Tuk-Tuk · Sri Lanka",
+  "short_name":"Monsoon",
+  "start_url":"/",
+  "scope":"/",
+  "display":"standalone",
+  "theme_color":"#07121b",
+  "background_color":"#07121b",
+  "icons":[
+    {"src":"/icon-192.png","sizes":"192x192","type":"image/png"},
+    {"src":"/icon-512.png","sizes":"512x512","type":"image/png"}
+  ]
+}

@@ -24,6 +24,7 @@ export class World {
   yaw = 0
   velocity = 0
   steer = 0
+  analog = 0
   pulse = 0
   time = 0
   boost = 0
@@ -81,7 +82,7 @@ export class World {
           : -Math.sign(v) * Math.min(Math.abs(v) / dt, g.emergency ? 28 : 4)
     this.velocity = Math.max(-7, Math.min(g.fuel ? g.spec.topKmh / 3.6 : 6, v + dt * accel))
     this.yaw -=
-      (this.steer || Math.sign(this.pulse)) *
+      (this.steer || this.analog || Math.sign(this.pulse)) *
       Math.max(-1, Math.min(1, this.velocity / 5)) *
       dt *
       1.65 *

@@ -165,3 +165,16 @@ init().catch((e) => {
   console.error(e)
 })
 import './expansion.css'
+
+if (import.meta.env.PROD && 'serviceWorker' in navigator) {
+  navigator.serviceWorker
+    .register('/sw.js')
+    .then(() => navigator.serviceWorker.ready)
+    .then(() => {
+      document.getElementById('offline')!.textContent =
+        'Offline play ready · Scores require a connection'
+    })
+    .catch(() => {
+      document.getElementById('offline')!.textContent = 'Offline storage unavailable'
+    })
+}

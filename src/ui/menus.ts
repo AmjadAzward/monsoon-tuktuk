@@ -1,3 +1,5 @@
+import { steering } from './steering'
+import { company } from './company'
 import { World } from '../game/world'
 import { dispatch } from './dispatch'
 import { locations } from './locations'
@@ -15,6 +17,8 @@ export function menus(game: Drive, sky: CanvasImageSource, apply: () => void) {
   const el = (id: string) => document.getElementById(id)!
   dispatch(game)
   careerMenus(game)
+  company()
+  const feedback = steering(game)
   picker(game)
   locations(game)
   const settings = el('settings') as HTMLDialogElement
@@ -164,6 +168,7 @@ export function menus(game: Drive, sky: CanvasImageSource, apply: () => void) {
       shareCard(card(game, sky))
     }
     over = game.mode === 'over'
+    feedback()
     audio?.update(game, prefs.muted, weather, dt)
   }
 }

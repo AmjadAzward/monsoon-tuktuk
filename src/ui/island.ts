@@ -33,7 +33,7 @@ export function islandHUD(g: Drive, set: (id: string, s: string) => void) {
   c.lineTo(-20, 20)
   c.fill()
   c.restore()
-  for (const id of ['light', 'exits', 'pursuit']) document.getElementById(id)!.hidden = true
+  for (const id of ['light', 'exits']) document.getElementById(id)!.hidden = true
   document.getElementById('gas')!.hidden = false
   const b = document.getElementById('service') as HTMLButtonElement
   b.hidden = !w.shop
@@ -65,6 +65,15 @@ export function islandHUD(g: Drive, set: (id: string, s: string) => void) {
             ? 'Boost ' + Math.ceil(w.boost) + 's'
             : '',
   )
-  set('advice', 'Hold to steer · Brake to reverse')
+  set(
+    'advice',
+    g.chase
+      ? 'Keep moving · Brake to surrender'
+      : g.elapsed < 4
+        ? '★ Landmarks · P Fuel · G Garage · F Food'
+        : w.alley
+          ? 'Shortcut'
+          : w.landmark.name + ' · ' + Math.round(w.range(w.landmark)) + ' m',
+  )
   set('result', Math.floor(g.distance) + ' m · ' + g.crashes + ' impacts')
 }

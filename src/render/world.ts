@@ -193,10 +193,11 @@ export function island(env: T.Texture | null) {
     player.rotation.y = w.yaw
     const dx = Math.sin(w.yaw),
       dz = Math.cos(w.yaw)
+    cam.fov = 60 + Math.max(0, 1 - aspect) * 23
     cam.aspect = aspect
     cam.updateProjectionMatrix()
     cam.position.set(w.x + dx * 7, high ? 26 : 4.5, w.z + dz * 7)
-    cam.lookAt(w.x - dx * 5, 1, w.z - dz * 5)
+    cam.lookAt(w.x - dx * 4, 0.75, w.z - dz * 4)
     renderer.render(scene, cam)
     if (bike?.visible) parent.add(bike)
     parent.add(player)

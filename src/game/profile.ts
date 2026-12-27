@@ -1,3 +1,4 @@
+import type { Ride } from './vehicles.ts'
 import type { Drive } from './drive'
 export const catalogue = {
   Paint: [
@@ -29,6 +30,8 @@ const key = 'monsoon.driver'
 function initial() {
   return {
     cash: 300,
+    trim: 0,
+    fleet: {} as Partial<Record<Ride, { since: number; hired: boolean; accrued: number }>>,
     penalties: 0,
     suspendedUntil: 0,
     today: emptyDay(),

@@ -208,6 +208,7 @@ export function cabin(
     button.setAttribute('aria-label', active ? 'Chase camera' : 'Cockpit camera')
     if (!active) return
     cracks.forEach((crack, i) => (crack.visible = game.crashes > i))
+    rubber.color.setHex([0x151923, 0xb26b38, 0x008e94, 0xa42339][driver.trim] ?? 0x151923)
     paint.color.set(catalogue.Paint[driver.equipped.Paint][2])
     const aspect = cam.aspect
     cam.fov = aspect < 1 ? 87 : 68
