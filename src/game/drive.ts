@@ -22,6 +22,10 @@ export class Drive {
   distance = 0
   elapsed = 0
   brake = false
+  free = false
+  manual = false
+  gas = false
+  response = 1
   crashes = 0
   fares = new Fares()
   points = 0
@@ -49,14 +53,18 @@ export class Drive {
     return Math.min(1, this.distance / 2400)
   }
   get cruise() {
+    if (this.manual) return 24
     return 13 + this.difficulty * 11
   }
   announce(text: string, duration = 1.4) {
     this.notice = text
     this.noticeTime = duration
   }
-  start() {
+  start(free = false, manual = free, response = 1) {
     Object.assign(this, new Drive())
+    this.free = free
+    this.manual = manual
+    this.response = response
     this.mode = 'driving'
     this.spawn(1, 22, 'Bike')
     this.spawn(0, 38, 'Car')
@@ -81,7 +89,7 @@ export class Drive {
     this.lane = Math.max(-1, Math.min(1, this.lane + direction))
   }
   pause() {
-    this.brake = false
+    this.brake = this.gas = false
     if (this.mode === 'paused') this.mode = 'driving'
     else if (this.mode === 'driving') this.mode = 'paused'
   }
@@ -94,13 +102,19 @@ export class Drive {
     this.grace = Math.max(0, this.grace - dt)
     this.horn = Math.max(0, this.horn - dt)
     this.noticeTime = Math.max(0, this.noticeTime - dt)
-    this.speed = Math.min(this.cruise, Math.max(0, this.speed + dt * (this.brake ? -19 : 6)))
+    const acceleration = this.brake ? -19 : this.gas ? 7.4 : this.manual ? -3.6 : 6
+    this.speed = Math.min(
+      this.manual || this.gas ? 24 : Math.max(this.cruise, this.speed - 3.6 * dt),
+      Math.max(0, this.speed + dt * acceleration),
+    )
     if (this.fares.hold > 0) this.speed = 0
     this.distance += this.speed * dt
     this.points += this.speed * dt * this.multiplier
 
     const delta = this.lane * laneWidth - this.x
-    this.x += Math.sign(delta) * Math.min(Math.abs(delta) * (1 - Math.exp(-11 * dt)), dt * 10)
+    this.x +=
+      Math.sign(delta) *
+      Math.min(Math.abs(delta) * (1 - Math.exp(-11 * dt * this.response)), dt * 10 * this.response)
     let farthest = 0
     for (const v of this.fleet) {
       if (!v.live) continue
@@ -123,7 +137,7 @@ export class Drive {
           this.speed *= 0.25
           this.grace = 2
           this.announce('Crash!')
-          if (this.crashes >= 3) {
+          if (!this.free && this.crashes >= 3) {
             this.mode = 'over'
             this.speed = 0
             this.grace = 0
@@ -143,7 +157,7 @@ export class Drive {
         }
       }
     }
-    this.fares.tick(this, dt)
+    if (!this.free) this.fares.tick(this, dt)
     const spacing = 27 - 12 * this.difficulty
     if (farthest < 94 - spacing) {
       const lane = Math.floor(Math.random() * 3) - 1

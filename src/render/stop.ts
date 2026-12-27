@@ -53,7 +53,7 @@ export function stopMarker(scene: T.Scene, tuk: T.Group, game: Drive) {
   glow(flare, 0, 1.5, 0, 0xffbc39, 4, 5, 0.66)
   return () => {
     const f = game.fares
-    root.visible = game.mode !== 'home' && f.remaining < 72
+    root.visible = !game.free && game.mode !== 'home' && f.remaining < 72
     root.position.set(f.side * laneWidth, 0, -f.remaining)
     const tint = f.onboard ? 0x37ffd6 : 0xffbd19
     zone.material.color.setHex(tint).multiplyScalar(1.38)

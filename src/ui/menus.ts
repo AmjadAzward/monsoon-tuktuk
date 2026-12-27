@@ -23,18 +23,33 @@ export function menus(game: Drive, sky: CanvasImageSource, apply: () => void) {
     },
     true,
   )
-  function start() {
+  function start(free = false) {
     if (settings.open) return
     activate()
     document.body.classList.remove('clean')
-    game.start()
+    game.start(free, prefs.throttle === 'default' ? free : prefs.throttle === 'manual', prefs.response)
+    document.body.classList.toggle('free', free)
+    el('paused').querySelector('p')!.textContent = free
+      ? 'Explore without deadlines or a crash limit. End the ride whenever you like.'
+      : 'Stop in yellow to pick up a passenger. Drive through green to collect the fare.'
+    el('finish').querySelector('h2')!.textContent = free ? 'Free ride complete' : 'Run complete'
     document.body.dataset.mode = game.mode
   }
   function pause() {
     if (!settings.open) game.pause()
   }
   controls(game, start, pause)
-  el('again').onclick = start
+  el('again').onclick = () => start(game.free)
+  el('free').onclick = () => start(true)
+  const throttle = el('throttle') as HTMLSelectElement
+  const response = el('response') as HTMLSelectElement
+  throttle.value = prefs.throttle
+  response.value = String(prefs.response)
+  throttle.onchange = () => {
+    save('throttle', (prefs.throttle = throttle.value))
+    game.manual = prefs.throttle === 'default' ? game.free : prefs.throttle === 'manual'
+  }
+  response.onchange = () => save('response', (game.response = prefs.response = Number(response.value)))
   el('resume').onclick = pause
   for (const b of document.querySelectorAll<HTMLButtonElement>('.quit'))
     b.onclick = () => {
@@ -85,7 +100,7 @@ export function menus(game: Drive, sky: CanvasImageSource, apply: () => void) {
   let over = false
   return (dt: number, weather: boolean) => {
     if (game.mode === 'over' && !over) {
-      prefs.best = Math.max(prefs.best, game.score)
+      if (!game.free) prefs.best = Math.max(prefs.best, game.score)
       save('best', prefs.best)
       refresh()
       shareCard(card(game, sky))

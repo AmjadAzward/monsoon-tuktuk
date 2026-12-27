@@ -23,8 +23,11 @@ export function instruments(game: Drive) {
     job.classList.toggle('urgent', f.seconds < 5)
     set('score', game.score.toLocaleString('en-US'))
     set('combo', '×' + game.multiplier)
-    set('lives', '♥ '.repeat(3 - game.crashes).trim())
-    get('lives').setAttribute('aria-label', 3 - game.crashes + ' crashes remaining')
+    set('lives', game.free ? 'Free ride' : '♥ '.repeat(3 - game.crashes).trim())
+    get('lives').setAttribute(
+      'aria-label',
+      game.free ? 'Unlimited' : 3 - game.crashes + ' crashes remaining',
+    )
     set('money', 'Rs ' + f.money.toLocaleString('en-US'))
     set('fare', 'Fare · Rs ' + f.price)
     set('speed', Math.round(game.speed * 3.6).toString())
@@ -48,7 +51,20 @@ export function instruments(game: Drive) {
               ? 'Release to move'
               : 'Brake in the yellow zone',
     )
-    get('advice').classList.toggle('brake', brake && !f.onboard && inLane)
+    const idle = game.manual && game.speed < 0.3 && !game.gas
+    if (game.free || idle)
+      set(
+        'advice',
+        idle
+          ? touch
+            ? 'Hold GAS to accelerate'
+            : 'Hold W or ↑ to accelerate'
+          : game.free
+            ? 'Free ride · ' + game.passes + ' passed'
+            : '',
+      )
+    get('gas').hidden = !game.manual
+    get('advice').classList.toggle('brake', !game.free && !idle && brake && !f.onboard && inLane)
     if (game.mode === 'over') set('result', game.score + ' points · Rs ' + f.money)
   }
 }

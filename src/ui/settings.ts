@@ -19,6 +19,8 @@ export const prefs = {
   quality: quality.includes(stored) ? stored : 'auto',
   muted: read('muted') === '1',
   rain: Math.max(0, Math.min(2, Number(read('rain')) || 0)) | 0,
+  throttle: read('throttle') || 'default',
+  response: Number(read('response')) || 1,
   best: Number(read('best')) || 0,
 }
 export function level() {

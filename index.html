@@ -91,10 +91,15 @@
         </button>
       </section>
       <div id="launch">
-        <button id="start" class="primary">
-          Start ride <svg><use href="#arrow" /></svg>
-        </button>
-        <div class="hint keyboard">← → Steer &nbsp; · &nbsp; ↓ Brake &nbsp; · &nbsp; Space Horn</div>
+        <div class="racemodes">
+          <button id="start" class="primary">
+            Start ride <svg><use href="#arrow" /></svg>
+          </button>
+          <button id="free" class="secondary">Free ride</button>
+        </div>
+        <div class="hint keyboard">
+          A/D Steer &nbsp; · &nbsp; W Gas &nbsp; · &nbsp; S Brake &nbsp; · &nbsp; Space Horn
+        </div>
         <div class="hint touch">Swipe to steer &nbsp; · &nbsp; Hold to brake</div>
       </div>
     </main>
@@ -116,7 +121,7 @@
       <button id="toggle" aria-label="Pause or resume">
         <svg><use href="#pause" /></svg>
       </button>
-      <button id="horn">Horn</button>
+      <button id="gas">Gas</button><button id="horn">Horn</button>
     </section>
     <div id="paused" class="overlay">
       <section class="panel">
@@ -159,9 +164,26 @@
         >
         <small id="hardware"></small>
         <label>Sound<button class="secondary" id="sound">On</button></label>
+        <label
+          >Throttle<select id="throttle">
+            <option value="default">By mode</option>
+            <option value="manual">Manual</option>
+            <option value="auto">Automatic</option>
+          </select></label
+        >
+        <label
+          >Steering<select id="response">
+            <option value="0.75">Gentle</option>
+            <option value="1">Standard</option>
+            <option value="1.35">Quick</option>
+          </select></label
+        >
         <div class="help">
           <h3>How to ride</h3>
-          <p>Steer with ← → or A / D. Hold ↓ or S to brake. Space sounds the horn. Esc pauses.</p>
+          <p>
+            Career accelerates automatically. In Free Ride, hold W or ↑ for gas. Steer with ← → or A / D.
+            Hold ↓ or S to brake. Space sounds the horn. Esc pauses.
+          </p>
           <p>On touchscreens, swipe to steer and hold to brake.</p>
           <p>
             Stop in yellow, then drive through green. Near misses boost your score. Three crashes end the

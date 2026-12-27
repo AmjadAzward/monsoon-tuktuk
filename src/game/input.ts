@@ -2,13 +2,30 @@ import type { Drive } from './drive'
 export function controls(game: Drive, start: () => void, pause: () => void) {
   const canvas = document.querySelector('canvas')!
   const down = new Set<string>()
+  let gasPointer = -1
+  const pedal = document.getElementById('gas')!
+  pedal.onpointerdown = (e) => {
+    gasPointer = e.pointerId
+    pedal.setPointerCapture(e.pointerId)
+    sync()
+  }
+  pedal.onlostpointercapture =
+    pedal.onpointerup =
+    pedal.onpointercancel =
+      (e) => {
+        if (gasPointer === e.pointerId) {
+          gasPointer = -1
+          sync()
+        }
+      }
   let finger = -1,
     origin = 0,
     swiped = false,
     holding = false
   let hold = 0
   function sync() {
-    game.brake = holding || down.size > 0
+    game.brake = holding || down.has('s') || down.has('arrowdown')
+    game.gas = gasPointer !== -1 || down.has('w') || down.has('arrowup')
   }
   function release() {
     clearTimeout(hold)
@@ -17,18 +34,22 @@ export function controls(game: Drive, start: () => void, pause: () => void) {
     sync()
   }
   addEventListener('keydown', (e) => {
+    if (document.querySelector('dialog[open]')) return
     if (e.repeat || e.altKey || e.metaKey || e.ctrlKey) return
     const k = e.key.toLowerCase()
     if (k === 'enter' && game.mode === 'home' && !(e.target instanceof HTMLButtonElement)) start()
     if (k === 'escape') {
+      down.clear()
+      gasPointer = -1
+      release()
       pause()
       return
     }
     if (game.mode !== 'driving') return
-    if (['arrowleft', 'arrowright', 'arrowdown', ' '].includes(k)) e.preventDefault()
+    if (['arrowup', 'arrowleft', 'arrowright', 'arrowdown', ' '].includes(k)) e.preventDefault()
     if (k === 'a' || k === 'arrowleft') game.change(-1)
     if (k === 'd' || k === 'arrowright') game.change(1)
-    if (k === 's' || k === 'arrowdown') {
+    if (['s', 'w', 'arrowup', 'arrowdown'].includes(k)) {
       down.add(k)
       sync()
     }
@@ -63,6 +84,7 @@ export function controls(game: Drive, start: () => void, pause: () => void) {
   }
   addEventListener('blur', () => {
     down.clear()
+    gasPointer = -1
     release()
     if (game.mode === 'driving') pause()
   })
@@ -70,6 +92,11 @@ export function controls(game: Drive, start: () => void, pause: () => void) {
     if (document.hidden && game.mode === 'driving') pause()
   })
   document.getElementById('start')!.onclick = start
-  document.getElementById('toggle')!.onclick = pause
+  document.getElementById('toggle')!.onclick = () => {
+    down.clear()
+    gasPointer = -1
+    release()
+    pause()
+  }
   document.getElementById('horn')!.onclick = () => game.honk()
 }

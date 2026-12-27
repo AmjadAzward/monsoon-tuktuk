@@ -61,3 +61,23 @@ test('faster and smoother rides earn more', () => {
   assert.ok(fare(10, 0) > fare(4, 0))
   assert.ok(fare(10, 0) > fare(10, 0.7))
 })
+test('free driving coasts without gas and has no timer or crash limit', () => {
+  const g = road()
+  g.start(true)
+  g.tick(0.1)
+  assert.equal(g.speed, 0)
+  g.gas = true
+  for (let i = 0; i < 60; i++) g.tick(1 / 60)
+  const speed = g.speed
+  g.gas = false
+  g.tick(0.1)
+  assert.ok(g.speed < speed && g.speed > 0)
+  for (let j = 0; j < 4; j++) {
+    g.grace = 0
+    g.spawn(0, 0, 'Bike')
+    g.tick(0.01)
+  }
+  assert.equal(g.crashes, 4)
+  assert.equal(g.mode, 'driving')
+  assert.equal(g.fares.seconds, 15)
+})
