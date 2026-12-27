@@ -77,13 +77,30 @@
       </button>
     </main>
     <section id="ride">
-      <div id="stats"></div>
+      <div id="stats">
+        <small>Score</small>
+        <strong id="score"></strong> <b id="combo"></b>
+        <div id="lives"></div>
+      </div>
+      <div id="job">
+        <span id="guide"></span>
+        <div><small id="direction"></small><strong id="destination"></strong></div>
+        <b id="time"></b>
+      </div>
+      <div id="speedo"><strong id="speed"></strong> km/h<small id="meters"></small></div>
+      <div id="cash"><strong id="money"></strong><small id="fare"></small></div>
+      <div id="advice"></div>
       <div id="notice"></div>
       <button id="toggle" aria-label="Pause or resume">
         <svg><use href="#pause" /></svg>
       </button>
       <button id="horn">Horn</button>
     </section>
+    <div id="finish" class="overlay">
+      <h2>Run complete</h2>
+      <div id="result"></div>
+      <button class="primary" id="again">Play again</button>
+    </div>
     <div id="loading" role="status">
       <h1>Monsoon <strong>Tuk-Tuk</strong></h1>
       <progress aria-label="Loading street" max="100"></progress>

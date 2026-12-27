@@ -1,0 +1,54 @@
+import { Drive, laneWidth } from '../game/drive'
+export function instruments(game: Drive) {
+  const get = (id: string) => document.getElementById(id)!
+  const set = (id: string, value: string) => {
+    const node = get(id)
+    if (node.textContent !== value) node.textContent = value
+  }
+  const touch = matchMedia('(pointer:coarse)').matches
+  const job = get('job')
+  return () => {
+    if (game.mode === 'home') return
+    const f = game.fares
+    const inLane = Math.abs(game.x - f.side * laneWidth) < 1.13
+    const stop = Math.abs(f.remaining) <= 6
+    const brake = f.remaining <= game.speed ** 2 / 38 + 6
+    const side = f.side === -1 ? 'Left' : 'Right'
+    const action = f.onboard ? 'Drop off' : stop ? 'Stop here' : 'Pick up'
+    set('guide', inLane ? '↑' : f.side < 0 ? '←' : '→')
+    set('direction', action + ' · ' + Math.max(0, Math.round(f.remaining)) + ' m')
+    set('destination', f.name)
+    set('time', Math.ceil(f.seconds) + 's')
+    job.classList.toggle('aboard', f.onboard)
+    job.classList.toggle('urgent', f.seconds < 5)
+    set('score', game.score.toLocaleString('en-US'))
+    set('combo', '×' + game.multiplier)
+    set('lives', '♥ '.repeat(3 - game.crashes).trim())
+    get('lives').setAttribute('aria-label', 3 - game.crashes + ' crashes remaining')
+    set('money', 'Rs ' + f.money.toLocaleString('en-US'))
+    set('fare', 'Fare · Rs ' + f.price)
+    set('speed', Math.round(game.speed * 3.6).toString())
+    set('meters', Math.floor(game.distance) + ' m')
+    set(
+      'notice',
+      game.mode === 'paused' ? 'Paused' : game.noticeTime ? game.notice : game.horn ? 'Beep!' : '',
+    )
+    set(
+      'advice',
+      !inLane
+        ? (touch ? 'Swipe ' + side : side + ' lane') +
+            (f.onboard ? ' · Cross the zone' : ' · Stop by the passenger')
+        : f.onboard
+          ? 'Drive through the green zone'
+          : brake
+            ? touch
+              ? 'Hold to brake'
+              : 'Hold ↓ or S to brake'
+            : game.brake
+              ? 'Release to move'
+              : 'Brake in the yellow zone',
+    )
+    get('advice').classList.toggle('brake', brake && !f.onboard && inLane)
+    if (game.mode === 'over') set('result', game.score + ' points · Rs ' + f.money)
+  }
+}

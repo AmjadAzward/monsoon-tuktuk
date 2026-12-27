@@ -374,3 +374,208 @@ body:not([data-mode='home']) main,
     bottom: calc(var(--pad) + 74px);
   }
 }
+#ride {
+  background: linear-gradient(#020811ae, transparent 24%, transparent 74%, #0208119c);
+}
+#ride strong {
+  font: italic 900 37px/1 'Barlow Condensed';
+  letter-spacing: 0.01em;
+}
+#ride small {
+  display: block;
+  font: 800 15px 'Barlow Condensed';
+  letter-spacing: 0.09em;
+  color: #dce6e9;
+}
+#combo {
+  display: inline-block;
+  vertical-align: 6px;
+  font: italic 900 20px/1 'Barlow Condensed';
+  padding: 2px 8px 4px;
+  border-radius: 7px;
+  background: var(--gold);
+  color: #130d08;
+  text-shadow: none;
+}
+#lives {
+  color: #ff5948;
+  font: 24px system-ui;
+}
+#job,
+#advice,
+#notice:not(:empty) {
+  background: var(--glass);
+  border: 1px solid #ffffff38;
+  border-radius: 22px;
+  padding: 10px 20px;
+  backdrop-filter: blur(10px);
+}
+#job,
+#advice {
+  position: absolute;
+  left: 50%;
+  translate: -50%;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  white-space: nowrap;
+}
+#job {
+  top: var(--pad);
+  --job: var(--gold);
+}
+#job.aboard {
+  --job: #3effd3;
+}
+#job #direction,
+#time {
+  color: var(--job);
+}
+#job strong {
+  font-size: 25px;
+}
+#guide {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: var(--job);
+  color: #071520;
+  font: bold 30px/40px system-ui;
+  text-align: center;
+  text-shadow: none;
+}
+#time {
+  border-left: 1px solid #fff5;
+  padding-left: 14px;
+  text-transform: lowercase;
+  font-size: 26px;
+}
+#job.urgent #time {
+  color: #ff644c;
+}
+#notice {
+  top: 22%;
+  white-space: nowrap;
+}
+#speedo,
+#cash,
+#advice {
+  position: absolute;
+  bottom: var(--pad);
+}
+#speedo {
+  left: var(--pad);
+  color: var(--gold);
+  font-size: 17px;
+}
+#speedo strong {
+  color: white;
+  font-size: 53px;
+}
+#cash {
+  right: calc(var(--pad) + 95px);
+  text-align: right;
+  color: var(--gold);
+}
+#cash strong {
+  font-size: 30px;
+}
+#advice {
+  font-size: 17px;
+  letter-spacing: 0.045em;
+  border-radius: 40px;
+}
+#advice.brake {
+  background: var(--gold);
+  color: #170e09;
+  text-shadow: none;
+}
+#horn {
+  width: 74px;
+  height: 56px;
+  font: 800 18px 'Barlow Condensed';
+  text-transform: uppercase;
+}
+.overlay {
+  display: none;
+  position: fixed;
+  inset: 0;
+  background: #020810a8;
+  backdrop-filter: blur(8px);
+  align-content: center;
+  justify-items: center;
+  gap: 24px;
+}
+[data-mode='over'] #finish {
+  display: grid;
+}
+@media (max-width: 760px) {
+  #job {
+    top: calc(var(--pad) + 70px);
+    gap: 10px;
+    padding: 6px 14px;
+    border-radius: 16px;
+  }
+  #job strong {
+    font-size: 19px;
+  }
+  #job small,
+  #ride small {
+    font-size: 12px;
+  }
+  #stats strong,
+  #speedo strong,
+  #cash strong {
+    font-size: 26px;
+  }
+  #guide {
+    width: 32px;
+    height: 32px;
+    font-size: 23px;
+    line-height: 30px;
+  }
+  #time {
+    font-size: 21px;
+  }
+  #cash {
+    top: var(--pad);
+    right: calc(var(--pad) + 60px);
+    bottom: auto;
+  }
+  #lives {
+    font-size: 16px;
+  }
+  #notice {
+    top: 31%;
+    font-size: 17px;
+  }
+  #advice {
+    bottom: calc(var(--pad) + 74px);
+    font-size: 14px;
+    padding: 9px 12px;
+  }
+}
+@media (max-height: 540px) {
+  #job {
+    top: 12px;
+    padding: 5px 12px;
+  }
+  #notice {
+    top: 24%;
+    font-size: 16px;
+  }
+  #advice {
+    bottom: 12px;
+    font-size: 13px;
+  }
+  #cash {
+    top: var(--pad);
+    right: calc(var(--pad) + 60px);
+    bottom: auto;
+  }
+  #speedo strong,
+  #cash strong,
+  #stats strong {
+    font-size: 24px;
+  }
+}

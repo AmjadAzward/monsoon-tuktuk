@@ -1,3 +1,4 @@
+import { Fares } from './fares.ts'
 export const laneWidth = 3.44
 export const types = ['Car', 'Bus', 'Bike'] as const
 export type Kind = (typeof types)[number]
@@ -22,6 +23,15 @@ export class Drive {
   elapsed = 0
   brake = false
   crashes = 0
+  fares = new Fares()
+  points = 0
+  multiplier = 1
+  near = 0
+  passes = 0
+  get score() {
+    return Math.floor(this.points)
+  }
+
   grace = 0
   horn = 0
   notice = ''
@@ -67,6 +77,7 @@ export class Drive {
       })
   }
   change(direction: number) {
+    if (this.fares.onboard && Math.abs(this.x - this.lane * laneWidth) > 1) this.fares.roughness += 0.08
     this.lane = Math.max(-1, Math.min(1, this.lane + direction))
   }
   pause() {
@@ -84,7 +95,10 @@ export class Drive {
     this.horn = Math.max(0, this.horn - dt)
     this.noticeTime = Math.max(0, this.noticeTime - dt)
     this.speed = Math.min(this.cruise, Math.max(0, this.speed + dt * (this.brake ? -19 : 6)))
+    if (this.fares.hold > 0) this.speed = 0
     this.distance += this.speed * dt
+    this.points += this.speed * dt * this.multiplier
+
     const delta = this.lane * laneWidth - this.x
     this.x += Math.sign(delta) * Math.min(Math.abs(delta) * (1 - Math.exp(-11 * dt)), dt * 10)
     let farthest = 0
@@ -103,16 +117,32 @@ export class Drive {
         if (gap < 0 && !this.grace) {
           v.live = false
           this.crashes++
+          this.multiplier = 1
+          this.fares.roughness += 0.68
           this.speed *= 0.25
           this.grace = 2
           this.announce('Crash!')
+          if (this.crashes >= 3) {
+            this.mode = 'over'
+            this.speed = 0
+            this.grace = 0
+            this.brake = false
+            return
+          }
         }
       }
       if (!v.passed && v.ahead < -end) {
         v.passed = true
-        if (v.closest >= 0 && v.closest < 0.85) this.announce('Near miss')
+        this.passes++
+        if (!this.grace && v.closest >= 0 && v.closest < 0.87) {
+          this.near++
+          this.multiplier = Math.min(8, this.multiplier + 1)
+          this.points += 40 * this.multiplier
+          this.announce('Near miss · ×' + this.multiplier)
+        }
       }
     }
+    this.fares.tick(this, dt)
     const spacing = 27 - 12 * this.difficulty
     if (farthest < 94 - spacing) {
       const lane = Math.floor(Math.random() * 3) - 1

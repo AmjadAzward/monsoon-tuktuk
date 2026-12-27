@@ -34,3 +34,5 @@ Photoreal cinematic rainy nocturnal skyline of Colombo Sri Lanka, wide horizonta
 ## Traffic
 
 The three-wheeler, saloon, bus and motorbike with rider share one compressed GLB. Original geometry and materials are authored locally in `scripts/model.mjs` and `scripts/fleet.mjs`. No third-party vehicle assets are required.
+
+The waiting passenger with a raincoat and umbrella is an original mesh in the same GLB, authored in `scripts/fleet.mjs`. The fare marker and road markings are generated in `src/render/stop.ts`.

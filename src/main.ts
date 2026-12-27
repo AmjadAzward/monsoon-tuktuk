@@ -1,3 +1,5 @@
+import { instruments } from './ui/hud'
+import { stopMarker } from './render/stop'
 import { Drive } from './game/drive'
 import { controls } from './game/input'
 import { rigVehicles } from './render/ride'
@@ -48,14 +50,15 @@ async function init() {
   const asphalt = wetRoad(art.road, low)
   scene.add(asphalt.road)
   const game = new Drive()
+  const marker = stopMarker(scene, art.tuk, game)
   const vehicles = rigVehicles(scene, art.tuk, game)
   const start = () => {
     game.start()
     document.body.dataset.mode = game.mode
   }
   controls(game, start, () => game.pause())
-  const hud = document.getElementById('stats')!
-  const notice = document.getElementById('notice')!
+  document.getElementById('again')!.onclick = start
+  const hud = instruments(game)
   if (import.meta.env.DEV) Object.assign(window, { drive: game })
   const rain = monsoon(scene, low)
   const update = viewer(cam, rain.density)
@@ -79,15 +82,8 @@ async function init() {
     asphalt.travel.value = game.distance
     asphalt.driver.value = game.x
     vehicles(cam, dt)
-    hud.textContent =
-      Math.round(game.speed * 3.6) +
-      ' km/h • ' +
-      Math.floor(game.distance) +
-      ' m • ' +
-      game.crashes +
-      ' crashes'
-    notice.textContent =
-      game.mode === 'paused' ? 'Paused' : game.noticeTime ? game.notice : game.horn ? 'Beep!' : ''
+    marker()
+    hud()
     render()
     requestAnimationFrame(frame)
   }

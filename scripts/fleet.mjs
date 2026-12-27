@@ -106,4 +106,45 @@ export function fleet({
   form(trim, 0, 1.689, 0.006, 0.396, 0.413, 0.425, 0.186)
   form(glass, 0, 1.697, -0.098, 0.405, 0.167, 0.336, 0.076)
   form(ivory, 0, 1.641, 0.212, 0.18, 0.026, 0.019)
+
+  select('Passenger')
+  const skin = finish('Skin', 0x95502e, 0.63)
+  const raincoat = finish('Raincoat', 0xeba41d, 0.42)
+  const canopy = finish('Umbrella', 0xf43223, 0.37)
+  for (const side of [-1, 1]) {
+    const x = side * 0.102
+    form(trim, x, 0.069, 0.027, 0.141, 0.13, 0.266, 0.058)
+    pipe(blue, 0.085, [x, 0.122, 0], [x, 0.47, 0.024], [x, 0.88, -0.009])
+    pipe(
+      raincoat,
+      0.072,
+      [side * 0.184, 1.344, 0],
+      [side * 0.264, 1.102, 0],
+      [side * 0.214, side === 1 ? 1.281 : 0.928, 0.158],
+    )
+    add(skin, new T.SphereGeometry(0.067, 10, 8), side * 0.214, side === 1 ? 1.281 : 0.928, 0.158)
+    add(trim, new T.SphereGeometry(0.013, 8, 6), side * 0.046, 1.587, 0.121)
+  }
+  shell(raincoat, [
+    [0.704, 0.218, -0.14, 0.149, 0.67],
+    [1.065, 0.187, -0.119, 0.136, 0.79],
+    [1.33, 0.222, -0.124, 0.14, 0.68],
+    [1.414, 0.101, -0.079, 0.09, 0.76],
+    [1.446, 0, 0, 0],
+  ])
+  form(skin, 0, 1.553, 0, 0.249, 0.326, 0.26, 0.116)
+  form(trim, 0, 1.676, -0.029, 0.278, 0.167, 0.249, 0.081)
+  pipe(chrome, 0.012, [0.214, 1.143, 0.158], [0.214, 2.206, 0.158])
+  for (let i = 0; i < 10; i++) {
+    const a = (i * pi) / 5
+    const cap = new T.SphereGeometry(0.667, 5, 6, a, pi / 5, 0, pi / 2).scale(1, 0.43, 1)
+    add(i % 2 ? canopy : raincoat, cap, 0.214, 1.867, 0.158)
+    pipe(
+      trim,
+      0.007,
+      [0.214, 2.158, 0.158],
+      [0.214 - 0.48 * Math.cos(a), 2.076, 0.158 + 0.48 * Math.sin(a)],
+      [0.214 - 0.667 * Math.cos(a), 1.867, 0.158 + 0.667 * Math.sin(a)],
+    )
+  }
 }
