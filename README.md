@@ -153,3 +153,7 @@ Rain reduces steering grip and increases braking distance. Hills affect accelera
 ### Passenger requests
 
 Tap the trip card to review, accept or skip a booking. A pickup also accepts the request. Tap again during the ride to reply to your passenger. VIP, tourist, group and airport requests depend on destination and capacity. Heavy rain and rush hour each add 25% to the quoted price. Driver ratings reflect speed, comfort and punctuality and appear in Career.
+
+### Explore island
+
+Open the location picker and select Explore island. This unranked, stylized island brings four landmarks together on a fictional road grid. Hold A/D or the steering arrows to turn. Use W or Gas to accelerate, hold S or Brake to reverse and use Shift or E-Brake to stop. Switch views for an overhead camera. Stars mark landmarks. Stop by P (petrol), G (garage) or F (food) and tap the shop or press F for free service. Tea boosts acceleration for 30 seconds. Watch for changing road hazards and wait for the rail barriers to lift.

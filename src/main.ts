@@ -1,3 +1,4 @@
+import { island } from './render/world'
 import { serviceBay, damage } from './render/service'
 import { junctions } from './render/junction'
 import { roadView } from './render/path'
@@ -88,6 +89,7 @@ async function init() {
     resize()
   }
   const menu = menus(game, art.city.image as CanvasImageSource, apply)
+  let explore: ReturnType<typeof island> | undefined
   let redraw = true
   function resize() {
     redraw = true
@@ -120,6 +122,15 @@ async function init() {
       return
     }
     redraw = false
+    if (game.world) {
+      explore ??= island(art.env)
+      vehicles(cam, dt)
+      fitLights()
+      hud()
+      explore(game.world, art.tuk, cam.aspect, prefs.cockpit, renderer)
+      requestAnimationFrame(frame)
+      return
+    }
     roadView.update(game.route, game.distance)
     asphalt.shape()
     route(game.route, game.distance, prefs.cockpit && game.mode !== 'home', daylight)

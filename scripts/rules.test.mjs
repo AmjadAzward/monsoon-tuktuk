@@ -737,3 +737,28 @@ test('demand locks at quote time and passengers rate driving and reply', () => {
   assert.ok(g.fares.lastStars >= 1 && g.fares.lastStars < 5)
   assert.equal(g.fares.completed, 1)
 })
+
+import { World } from '../src/game/world.ts'
+test('island services, reversing and closed railway crossing', () => {
+  const g = road(),
+    w = (g.world = new World())
+  g.free = true
+  g.fuel = 4
+  w.z = 130
+  g.service()
+  assert.equal(g.fuel, 1200)
+  g.brake = true
+  g.tick(0.01)
+  assert.ok(w.z > 130)
+  g.brake = false
+  w.z = -43.95
+  w.velocity = 12
+  w.time = 12
+  g.tick(0.01)
+  assert.equal(w.z, -43.95)
+  assert.equal(g.crashes, 1)
+  w.time = 25
+  w.velocity = 12
+  g.tick(0.01)
+  assert.ok(w.z < -44)
+})

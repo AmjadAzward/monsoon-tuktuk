@@ -1,3 +1,4 @@
+import { islandHUD } from './island'
 import { gps } from './gps'
 import { Drive, laneWidth, escapeSpeed, captureSeconds } from '../game/drive'
 export function instruments(game: Drive) {
@@ -11,6 +12,7 @@ export function instruments(game: Drive) {
   const job = get('job')
   return () => {
     if (game.mode === 'home') return
+    if (game.world) return islandHUD(game, set)
     map()
     const service = get('service') as HTMLButtonElement
     service.hidden =

@@ -22,7 +22,20 @@ export function controls(game: Drive, start: () => void, pause: () => void) {
   })
   for (const side of [-1, 1]) {
     const button = document.getElementById(side < 0 ? 'lane-left' : 'lane-right')!
-    button.onpointerdown = () => game.change(side)
+    const key = side < 0 ? 'left' : 'right'
+    button.onpointerdown = (e) => {
+      if (!game.world) return game.change(side)
+      button.setPointerCapture(e.pointerId)
+      down.add(key)
+      sync()
+    }
+    button.onlostpointercapture =
+      button.onpointercancel =
+      button.onpointerup =
+        () => {
+          down.delete(key)
+          sync()
+        }
     button.onclick = (e) => {
       if (e.detail === 0) game.change(side)
     }
@@ -37,6 +50,10 @@ export function controls(game: Drive, start: () => void, pause: () => void) {
       button.classList.toggle('held', pointers.size > 0)
       return pointers.size > 0
     })
+    if (game.world)
+      game.world.steer =
+        Number(down.has('right') || down.has('d') || down.has('arrowright')) -
+        Number(down.has('left') || down.has('a') || down.has('arrowleft'))
     game.emergency = down.has('shift') || emergency
     game.brake = game.emergency || brake || holding || down.has('s') || down.has('arrowdown')
     game.gas = gas || down.has('w') || down.has('arrowup')
@@ -64,6 +81,11 @@ export function controls(game: Drive, start: () => void, pause: () => void) {
     }
     if (game.mode !== 'driving') return
     if (['arrowup', 'arrowleft', 'arrowright', 'arrowdown', ' '].includes(k)) e.preventDefault()
+    if (game.world && ['a', 'd', 'arrowleft', 'arrowright'].includes(k)) {
+      down.add(k)
+      sync()
+      return
+    }
     if (k === 'a' || k === 'arrowleft') game.change(-1)
     if (k === 'd' || k === 'arrowright') game.change(1)
     if (['shift', 's', 'w', 'arrowup', 'arrowdown'].includes(k)) {

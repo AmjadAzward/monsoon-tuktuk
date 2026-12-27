@@ -1,3 +1,4 @@
+import type { World } from './world.ts'
 import { Route, districtLength, junction, type Turn } from './route.ts'
 import { vehicles, type Ride } from './vehicles.ts'
 import { traffic } from './traffic.ts'
@@ -35,6 +36,7 @@ export type Vehicle = {
 }
 export type Mode = 'home' | 'driving' | 'paused' | 'over'
 export class Drive {
+  world: World | null = null
   mode: Mode = 'home'
   route = new Route()
   plannedTurn: Turn = 0
@@ -123,6 +125,7 @@ export class Drive {
     )
   }
   service() {
+    if (this.world) return this.world.interact(this)
     if (!this.canService) return
     this.crashes = 0
     this.fuel = 1200
@@ -369,6 +372,10 @@ export class Drive {
     return free
   }
   change(direction: number) {
+    if (this.world) {
+      this.world.pulse = direction * 0.22
+      return
+    }
     const next = Math.max(-1, Math.min(1, this.lane + direction))
     if (next === this.lane || this.mode !== 'driving') return
     this.signalStart = this.elapsed
@@ -406,6 +413,7 @@ export class Drive {
     this.grace = Math.max(0, this.grace - dt)
     this.horn = Math.max(0, this.horn - dt)
     this.noticeTime = Math.max(0, this.noticeTime - dt)
+    if (this.world) return this.world.tick(this, dt)
     const previousSpeed = this.speed
     const grade = this.route.point(this.distance + 1).y - this.route.point(this.distance).y
     const acceleration =

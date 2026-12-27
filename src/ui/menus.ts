@@ -1,3 +1,4 @@
+import { World } from '../game/world'
 import { dispatch } from './dispatch'
 import { locations } from './locations'
 import { Route } from '../game/route'
@@ -38,15 +39,24 @@ export function menus(game: Drive, sky: CanvasImageSource, apply: () => void) {
     },
     true,
   )
-  function start(free = false) {
+  function start(free = false, explore = false) {
     if (settings.open) return
     activate()
     document.body.classList.remove('clean')
     game.start(free, prefs.throttle === 'default' ? free : prefs.throttle === 'manual', prefs.response)
+    if (explore) {
+      game.world = new World()
+      game.manual = true
+      game.speed = 0
+      game.announce('Hold to steer · Brake to reverse', 4)
+    }
+    document.body.classList.toggle('exploring', explore)
     document.body.classList.toggle('free', free)
-    el('paused').querySelector('p')!.textContent = free
-      ? 'Explore without deadlines or a crash limit. End the ride whenever you like.'
-      : 'Stop in yellow to pick up a passenger. Drive through green to collect the fare.'
+    el('paused').querySelector('p')!.textContent = explore
+      ? 'Hold arrows to turn, brake to reverse. Stop beside P for fuel, G for repairs or F for tea. Use F or tap the shop. Camera switches to overhead.'
+      : free
+        ? 'Explore without deadlines or a crash limit. End the ride whenever you like.'
+        : 'Stop in yellow to pick up a passenger. Drive through green to collect the fare.'
     el('finish').querySelector('h2')!.textContent = free ? 'Free ride complete' : 'Run complete'
     game.engine = driver.equipped.Engine
     document.body.dataset.mode = game.mode
@@ -55,7 +65,11 @@ export function menus(game: Drive, sky: CanvasImageSource, apply: () => void) {
     if (!document.querySelector('dialog[open]')) game.pause()
   }
   controls(game, start, pause)
-  el('again').onclick = () => start(game.free)
+  el('again').onclick = () => start(game.free, !!game.world)
+  el('explore').onclick = () => {
+    ;(el('places') as HTMLDialogElement).close()
+    start(true, true)
+  }
   el('free').onclick = () => start(true)
   const throttle = el('throttle') as HTMLSelectElement
   const response = el('response') as HTMLSelectElement
@@ -63,7 +77,11 @@ export function menus(game: Drive, sky: CanvasImageSource, apply: () => void) {
   response.value = String(prefs.response)
   throttle.onchange = () => {
     save('throttle', (prefs.throttle = throttle.value))
-    game.manual = prefs.throttle === 'default' ? game.free : prefs.throttle === 'manual'
+    game.manual = game.world
+      ? true
+      : prefs.throttle === 'default'
+        ? game.free
+        : prefs.throttle === 'manual'
   }
   response.onchange = () => save('response', (game.response = prefs.response = Number(response.value)))
   el('resume').onclick = pause
@@ -75,6 +93,7 @@ export function menus(game: Drive, sky: CanvasImageSource, apply: () => void) {
         game.speed = 0
         return
       }
+      document.body.classList.remove('exploring')
       Object.assign(game, new Drive(), { vehicle: game.vehicle, route: new Route(game.route.start) })
     }
   function refresh() {
