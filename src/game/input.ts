@@ -2,6 +2,22 @@ import type { Drive } from './drive'
 export function controls(game: Drive, start: () => void, pause: () => void) {
   const canvas = document.querySelector('canvas')!
   const down = new Set<string>()
+  let emergencyPointer = -1
+  const handbrake = document.getElementById('handbrake')!
+  handbrake.onpointerdown = (e) => {
+    emergencyPointer = e.pointerId
+    handbrake.setPointerCapture(e.pointerId)
+    sync()
+  }
+  handbrake.onlostpointercapture =
+    handbrake.onpointerup =
+    handbrake.onpointercancel =
+      (e) => {
+        if (e.pointerId === emergencyPointer) {
+          emergencyPointer = -1
+          sync()
+        }
+      }
   let gasPointer = -1
   const pedal = document.getElementById('gas')!
   pedal.onpointerdown = (e) => {
@@ -24,7 +40,8 @@ export function controls(game: Drive, start: () => void, pause: () => void) {
     holding = false
   let hold = 0
   function sync() {
-    game.brake = holding || down.has('s') || down.has('arrowdown')
+    game.emergency = down.has('shift') || emergencyPointer !== -1
+    game.brake = game.emergency || holding || down.has('s') || down.has('arrowdown')
     game.gas = gasPointer !== -1 || down.has('w') || down.has('arrowup')
   }
   function release() {
@@ -40,6 +57,7 @@ export function controls(game: Drive, start: () => void, pause: () => void) {
     if (k === 'enter' && game.mode === 'home' && !(e.target instanceof HTMLButtonElement)) start()
     if (k === 'escape') {
       down.clear()
+      emergencyPointer = -1
       gasPointer = -1
       release()
       pause()
@@ -49,7 +67,7 @@ export function controls(game: Drive, start: () => void, pause: () => void) {
     if (['arrowup', 'arrowleft', 'arrowright', 'arrowdown', ' '].includes(k)) e.preventDefault()
     if (k === 'a' || k === 'arrowleft') game.change(-1)
     if (k === 'd' || k === 'arrowright') game.change(1)
-    if (['s', 'w', 'arrowup', 'arrowdown'].includes(k)) {
+    if (['shift', 's', 'w', 'arrowup', 'arrowdown'].includes(k)) {
       down.add(k)
       sync()
     }
@@ -88,6 +106,7 @@ export function controls(game: Drive, start: () => void, pause: () => void) {
   }
   addEventListener('blur', () => {
     down.clear()
+    emergencyPointer = -1
     gasPointer = -1
     release()
     if (game.mode === 'driving') pause()
@@ -98,6 +117,7 @@ export function controls(game: Drive, start: () => void, pause: () => void) {
   document.getElementById('start')!.onclick = () => start()
   document.getElementById('toggle')!.onclick = () => {
     down.clear()
+    emergencyPointer = -1
     gasPointer = -1
     release()
     pause()

@@ -71,6 +71,36 @@ export class Drive {
   distance = 0
   elapsed = 0
   brake = false
+  emergency = false
+  wet = 0
+  lateral = 0
+  drift = 0
+  suspension = 0
+  private springVelocity = 0
+  pitch = 0
+  get brakeForce() {
+    return (this.emergency ? 30 : 19) * (1 - this.wet * 0.21)
+  }
+  private handle(dt: number, previous: number) {
+    const speed = this.speed
+    const steering = this.response * this.spec.steering
+    const grip = 1 - this.wet * Math.min(0.36, speed / 85)
+    const delta = this.lane * laneWidth - this.x
+    const desired = Math.max(-10, Math.min(10, 11 * delta)) * steering
+    // The rear tyres regain grip progressively after a handbrake turn.
+    const sliding = this.emergency && speed > 10 && Math.abs(delta) > 0.15
+    this.drift +=
+      ((sliding ? Math.sign(delta) : 0) - this.drift) * (1 - Math.exp(-dt * (sliding ? 14 : 4)))
+    const response = (30 * grip) / (1 + Math.abs(this.drift) * 3)
+    this.lateral += (desired - this.lateral) * (1 - Math.exp(-dt * response))
+    this.x = Math.max(-4, Math.min(4, this.x + this.lateral * dt))
+    // Damped suspension absorbs road seams and the weight shift under braking.
+    const surface = Math.sin(this.distance * 1.5) * 0.013 * Math.min(1, speed / 12)
+    this.springVelocity += ((surface - this.suspension) * 610 - 22 * this.springVelocity) * dt
+    this.suspension += this.springVelocity * dt
+    const load = Math.max(-0.066, Math.min(0.034, ((speed - previous) * 0.003) / Math.max(0.001, dt)))
+    this.pitch += (load - this.pitch) * (1 - Math.exp(-8 * dt))
+  }
   free = false
   manual = false
   gas = false
@@ -156,7 +186,7 @@ export class Drive {
     return phaseAt(nextLight(this.front), this.elapsed)
   }
   get stoppingDistance() {
-    return this.speed ** 2 / 38
+    return this.speed ** 2 / (2 * this.brakeForce)
   }
   get lightVisible() {
     return this.lightAhead <= Math.max(65, this.stoppingDistance + this.speed * 1.4 + 5)
@@ -205,7 +235,7 @@ export class Drive {
     this.policeResult = surrender ? 'Surrendered' : 'Arrested'
     this.mode = 'over'
     this.speed = this.grace = this.chase = 0
-    this.brake = this.gas = false
+    this.emergency = this.brake = this.gas = false
   }
   private pursue(dt: number) {
     if (!this.chase) return
@@ -346,7 +376,7 @@ export class Drive {
     this.lane = next
   }
   pause() {
-    this.brake = this.gas = false
+    this.emergency = this.brake = this.gas = false
     if (this.mode === 'paused') this.mode = 'driving'
     else if (this.mode === 'driving') this.mode = 'paused'
   }
@@ -375,7 +405,12 @@ export class Drive {
     this.grace = Math.max(0, this.grace - dt)
     this.horn = Math.max(0, this.horn - dt)
     this.noticeTime = Math.max(0, this.noticeTime - dt)
-    const acceleration = this.brake ? -19 : this.gas ? 7.4 : this.manual ? -3.6 : 6
+    const previousSpeed = this.speed
+    const grade = this.route.point(this.distance + 1).y - this.route.point(this.distance).y
+    const acceleration =
+      this.brake || this.emergency
+        ? -this.brakeForce
+        : (this.gas ? 7.4 : this.manual ? -3.6 : 6) - grade * 6
     this.speed = Math.min(
       this.manual || this.gas ? this.topSpeed : Math.max(this.cruise, this.speed - 3.6 * dt),
       Math.max(
@@ -417,11 +452,7 @@ export class Drive {
     this.distance += travel
     this.points += travel * this.multiplier
 
-    const steering = this.response * this.spec.steering
-    const delta = this.lane * laneWidth - this.x
-    this.x +=
-      Math.sign(delta) *
-      Math.min(Math.abs(delta) * (1 - Math.exp(-11 * dt * steering)), dt * 10 * steering)
+    this.handle(dt, previousSpeed)
     let farthest = 0
     for (const v of this.fleet) {
       if (!v.live) continue
@@ -443,6 +474,7 @@ export class Drive {
           this.multiplier = 1
           this.fares.roughness += 0.68
           this.speed *= 0.25
+          this.springVelocity = -1.25
           if (v.blockade && this.chase) return this.caught(false)
           if (this.chase) {
             this.capture = Math.min(1, this.capture + 0.3)

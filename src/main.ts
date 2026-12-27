@@ -109,6 +109,7 @@ async function init() {
     const weather = game.mode === 'home' ? update(dt) : game.mode === 'driving'
     if (weather) rain.clock.value += dt
     const { wet, daylight } = weatherCycle()
+    game.wet = wet
     menu(dt, weather ? wet : 0)
     if (!redraw && (game.mode === 'paused' || game.mode === 'over')) {
       requestAnimationFrame(frame)

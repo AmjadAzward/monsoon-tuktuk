@@ -140,3 +140,7 @@ Posted game limits range from 40 km/h on hill roads to 100 km/h on expressways. 
 ### Repairs and fuel
 
 Each crash dents the vehicle and reduces top speed by 14% up to 28%. Two hits knock out the headlights and cause engine smoke. The green square on GPS marks a combined fuel and repair bay. Stop on the right under its canopy and hold the brake. Press **F** or tap **Repair + refuel** to restore the vehicle and fill the tank for free. Service is unavailable during a pursuit.
+
+### Grip and braking
+
+Rain reduces steering grip and increases braking distance. Hills affect acceleration, and the suspension reacts to bumps, braking and impacts. Hold **Shift** or **E-Brake** for emergency braking. Change lanes under emergency braking above 36 km/h to initiate a drift, then release to recover grip. The ride remains lane-based.

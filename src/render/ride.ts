@@ -147,13 +147,14 @@ export function rigVehicles(scene: T.Scene, tuk: T.Group, game: Drive) {
     }
 
     const turn = home ? 0 : T.MathUtils.clamp((x - game.lane * laneWidth) * 0.65, -1, 1)
-    const bump = home ? 0 : Math.sin(game.distance * 1.5) * Math.min(0.014, game.speed * 0.001)
+    const bump = home ? 0 : game.suspension
     const shake = home ? 0 : Math.max(0, game.grace - 1.54) * 0.42
     original.visible = game.vehicle === 'Tuk-tuk'
     for (const option of options) option(game, turn, bump, shake)
     blink(game.indicator)
     tuk.position.x = x
-    tuk.rotation.y = turn * 0.16
+    tuk.rotation.y = turn * 0.16 - game.drift * 0.27
+    chassis.rotation.x = game.pitch
     chassis.rotation.z = -turn * 0.083 + shake * 0.44
     const damage = Math.min(game.crashes, 2)
     plate.rotation.z = damage * 0.072

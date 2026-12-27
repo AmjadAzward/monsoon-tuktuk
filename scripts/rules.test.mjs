@@ -676,3 +676,33 @@ test('service requires a voluntary stop in the correct lane and restores full pe
   assert.equal(g.crashes, 0)
   assert.equal(g.topSpeed, top)
 })
+
+test('rain extends stopping distance and emergency braking shortens it', () => {
+  function stop(wet, emergency) {
+    const g = road()
+    g.speed = 22
+    g.wet = wet
+    g.brake = true
+    g.emergency = emergency
+    const expected = g.stoppingDistance
+    for (let i = 0; i < 200; i++) g.tick(0.01)
+    assert.ok(Math.abs(g.distance - expected) < 0.2)
+    assert.equal(g.speed, 0)
+    return g.distance
+  }
+  assert.ok(stop(1, false) > stop(0, false))
+  assert.ok(stop(1, true) < stop(1, false))
+})
+test('a handbrake slide settles back into the selected lane', () => {
+  const g = road()
+  g.speed = 24
+  g.wet = 1
+  g.change(1)
+  g.emergency = true
+  for (let i = 0; i < 20; i++) g.tick(0.01)
+  assert.ok(g.drift > 0.5 && g.pitch < 0)
+  g.emergency = false
+  for (let i = 0; i < 155; i++) g.tick(0.01)
+  assert.ok(Math.abs(g.x - 3.44) < 0.02)
+  assert.ok(Math.abs(g.drift) < 0.01)
+})

@@ -104,6 +104,7 @@ export function playerModel(root: T.Group, kind: Alternative, template: T.Group,
     blink(game.indicator)
     if (kind === 'Bike') pillion.visible = game.fares.onboard
     plate.rotation.z = damage * 0.072
+    body.rotation.x = game.pitch
     body.position.y = bump - damage * 0.01
     body.rotation.z = kind === 'Bike' ? turn * 0.26 : -turn * 0.044 + shake * 0.32
     for (const axle of wheels) axle.rotation.x = -game.distance / layout.wheel

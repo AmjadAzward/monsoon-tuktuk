@@ -214,8 +214,8 @@ export function cabin(
     const jolt = Math.max(0, game.grace - 1.6) * Math.sin(game.elapsed * 102)
     cam.position.set(game.x, game.spec.eye + 0.012 * Math.sin(game.distance * 1.42) + jolt * 0.12, -0.39)
     cam.rotation.set(
-      -0.077,
-      0,
+      -0.077 + game.pitch * 0.44,
+      -game.drift * 0.12,
       T.MathUtils.clamp((game.x - game.lane * 3.44) * 0.017, -0.045, 0.045) + jolt * 0.1,
     )
     cam.updateProjectionMatrix()
