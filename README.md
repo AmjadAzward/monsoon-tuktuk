@@ -13,6 +13,8 @@ Choose **Start ride**. The tuk-tuk accelerates automatically. Move left for the 
 | Action | Keyboard | Touch |
 | --- | --- | --- |
 | Steer one lane | Left / Right or A / D | Swipe horizontally |
+| Accelerate | Hold W or Up | Hold Gas in manual mode |
+| Chase or cockpit view | C | Camera button |
 | Brake | Hold Down or S | Hold the road |
 | Horn | Space | Horn |
 | Pause or resume | Esc | Pause, then Resume ride |
@@ -20,7 +22,23 @@ Choose **Start ride**. The tuk-tuk accelerates automatically. Move left for the 
 
 A missed pickup or expired fare costs the fare. Close passes increase the score multiplier up to 8×. Collisions reset it and take one heart. The third collision ends the run. Faster trips with fewer impacts, hard braking and sudden changes of direction earn larger tips.
 
-**Save PNG** downloads a 1080 × 720 score card. Devices with file sharing also show **Share**. Best scores and preferences stay in the browser's local storage. The title screen has four camera views, rain controls, fullscreen where available and a hide-interface button. Tap the scene to restore the controls.
+**Free ride** starts with manual throttle. Hold Gas, W or Up to move and release to coast. Explore without deadlines, fuel use or a crash limit. Pause and choose **End ride** to finish. Change the throttle mode and steering response in Settings.
+
+Traffic signals before merging and can move aside for the horn. Buses stop on the left. At occupied crossings the tuk-tuk brakes automatically and the passenger clock freezes. Career runs start with 1,200 m of fuel. Each delivery restores up to 400 m. An empty tank limits speed to about 32 km/h until the next delivery.
+
+Switch to the cockpit to see the wiper, speedometer, mirrors and turn signals. Impacts crack the glass and knock the plate out of alignment for the rest of the run. Settings has independent controls for changing rain, the day and night cycle and lightning. Reduced motion disables lightning.
+
+![Driver view in the rain](previews/cockpit.jpg)
+
+## Career and garage
+
+New drivers get Rs 300. Open **Garage** to preview paint, rims, lights and engines. Buying a part equips it. Switching between owned parts is free. Engine upgrades improve acceleration.
+
+Career runs award 1 XP per 10 m, 80 per delivery and 15 per near miss. Every 500 XP earns a level. Check **Career** for achievements, tips and daily earnings. Completing the daily goal pays Rs 200 and 100 XP once. Runs count toward the day they finish, with a reset at midnight in Colombo. Free rides are unranked and do not add earnings or XP.
+
+The browser stores your career, purchases, best score and preferences locally. Clearing site data removes them. At the end of a career ride, **Post score** lets you submit a nickname and score to **Top 25**. The server checks the run totals and keeps one best result per browser ID. The public list shows only nicknames and scores. This is a casual leaderboard. Players control their browser and can alter local data.
+
+**Save PNG** downloads a 1080 × 720 score card. Devices with file sharing also show **Share**. The title screen has four camera views, rain controls, fullscreen where available and a hide-interface button. Tap the scene to restore the controls.
 
 ## Local development
 
@@ -40,6 +58,7 @@ npm test
 npx playwright install chromium
 npm run check:scene
 npm run check:ride
+npm run check:features
 npm run check:mobile
 ```
 
@@ -47,11 +66,12 @@ Keep the development server at `http://localhost:5173/` for the browser checks. 
 
 - The scene check saves screenshots to the system temporary directory or `SHOTS`. It exercises camera controls, fullscreen, WebGPU where available and forced WebGL 2.
 - The ride checks cover steering, braking, fares, timers, collisions, pause, stored preferences, replay and PNG export.
+- The feature checks cover the garage, cockpit, changing weather, free rides, local career progress and score sharing between two browser contexts.
 - The mobile check sends touch events in Chromium, rotates the viewport and tests the pickup and replay flows. Emulation does not measure a physical phone's GPU or battery life.
 
 ## Rendering and assets
 
-Three.js runs an endless route of five reusable street variants. A moving window keeps three blocks active. The game reuses vehicles, applies distance-based detail and instances the shop structures, palms, lamps, kerbs and weather particles. The skyline is a scenic backdrop and shop interiors use textured elevations. The route is fictional.
+Three.js runs an endless route of five reusable street variants. A moving window keeps three blocks active, plus one behind the cockpit for the mirrors. The game reuses vehicles, applies distance-based detail and instances the shop structures, palms, lamps, kerbs and weather particles. The skyline is a scenic backdrop and shop interiors use textured elevations. The route is fictional.
 
 Automatic quality uses screen width, input type and available CPU cores. The Settings menu overrides it. Low reduces resolution, reflection detail and rain density and disables bloom and lens effects. Use `?gl` to test WebGL 2 or `?low` to force the lightest preset. The client includes Three.js and both rendering backends, so the production build reports a large JavaScript chunk.
 
@@ -65,4 +85,8 @@ See [CREDITS.md](CREDITS.md) for sources, licences and image-generation prompts.
 
 ## Deployment
 
-The GitHub repository is connected to the Vercel project `monsoon-tuktuk`. The production branch is `main`. Vercel runs `npm run build` and publishes `dist/`. The site uses static files and requires no runtime credentials. For a manual release from a linked, authenticated workspace, run `npx vercel deploy --prod`.
+The GitHub repository is connected to the Vercel project `monsoon-tuktuk`. The production branch is `main`. Vercel runs `npm run build` and publishes `dist/`. The leaderboard runs at `api/leaderboard.js`. The linked private Vercel Blob store supplies `BLOB_READ_WRITE_TOKEN` to the production function. Keep that value server-side. The board uses conditional writes so simultaneous submissions can retry without losing another score.
+
+Vite dev and preview each use an in-memory board that resets on restart. The game remains playable when the online board is unavailable. To verify the linked store, run `npx vercel env run -e production -- node scripts/blob-check.mjs`. It writes and deletes a temporary test file separate from the standings.
+
+For a manual release from a linked, authenticated workspace, run `npx vercel deploy --prod`.
