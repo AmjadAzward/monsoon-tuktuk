@@ -1,3 +1,5 @@
+import { cabin } from './render/cabin'
+import { storm } from './render/storm'
 import { garage } from './ui/garage'
 import { instruments } from './ui/hud'
 import { stopMarker } from './render/stop'
@@ -58,12 +60,14 @@ async function init() {
   const marker = stopMarker(scene, art.tuk, game)
   const vehicles = rigVehicles(scene, art.tuk, game)
   garage(art.tuk)
+  const cockpit = cabin(scene, cam, art.tuk, renderer, game)
+  const weatherCycle = storm(scene, rim, game)
   const hud = instruments(game)
   if (import.meta.env.DEV) Object.assign(window, { drive: game })
   const rain = monsoon(scene)
   const update = viewer(cam)
   const pipelines = new Map<boolean, ReturnType<typeof film>>()
-  let render: () => void
+  let render: (wet: number) => void
   function apply() {
     quality = level()
     const low = quality === 'low'
@@ -95,7 +99,8 @@ async function init() {
     }
     const weather = game.mode === 'home' ? update(dt) : game.mode === 'driving'
     if (weather) rain.clock.value += dt
-    menu(dt, weather)
+    const wet = weatherCycle()
+    menu(dt, weather ? wet : 0)
     if (!redraw && (game.mode === 'paused' || game.mode === 'over')) {
       requestAnimationFrame(frame)
       return
@@ -108,8 +113,11 @@ async function init() {
     rain.speed.value = game.speed
     vehicles(cam, dt)
     marker()
+    rain.density(wet * { high: 1, medium: 0.65, low: 0.3 }[quality])
+    rain.speed.value *= 0.27 + 0.73 * wet
+    cockpit(wet, dt)
     hud()
-    render()
+    render(wet)
     requestAnimationFrame(frame)
   }
   frame(last)

@@ -35,6 +35,8 @@ try {
   await page.keyboard.press('a')
   await page.waitForTimeout(1000)
   await snap('free')
+  await page.keyboard.press('c')
+  await snap('cockpit')
   console.log(
     'fps',
     await page.evaluate(async () => {
@@ -60,6 +62,8 @@ try {
   })
   await page.waitForFunction(() => drive.crossing > 0)
   await snap('crossing')
+  await page.evaluate(() => (drive.elapsed = 51))
+  await snap('clear')
 } finally {
   console.log(errors.slice(0, 4))
   await browser.close()

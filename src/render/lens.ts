@@ -58,19 +58,20 @@ export function film(renderer: T.WebGPURenderer, scene: T.Scene, cam: T.Camera, 
   const pipeline = new T.RenderPipeline(renderer)
   const main = pass(scene, cam)
   const color = main.getTextureNode()
-  const shift = uniform(0)
+  const shift = uniform(0),
+    water = uniform(1)
   const radius = length(screenUV.sub(0.5))
   const vignette = smoothstep(0.21, 0.78, radius).mul(-0.58).add(1)
   let result = color.rgb
   if (!low) {
     const bead = texture(droplets(), screenUV)
-    const warp = bead.rg.sub(0.502).mul(bead.b).mul(vec2(0.064, 0.093))
+    const warp = bead.rg.sub(0.502).mul(bead.b.mul(water)).mul(vec2(0.064, 0.093))
     const uv = screenUV.add(warp)
     const farFocus = smoothstep(20, 70, main.getViewZNode().negate()).mul(0.00068)
     const blur = farFocus
       .add(smoothstep(0.25, 0.72, radius).mul(0.00078))
       .add(shift)
-      .add(bead.b.mul(0.0024))
+      .add(bead.b.mul(water).mul(0.0024))
     const axis = vec2(blur, blur.mul(0.64))
     const edges = color.sample(uv.add(axis)).rgb.add(color.sample(uv.sub(axis)).rgb)
     const grain = fract(sin(dot(screenUV, vec2(732.5, 841.2))).mul(4532.1))
@@ -80,13 +81,14 @@ export function film(renderer: T.WebGPURenderer, scene: T.Scene, cam: T.Camera, 
       .sample(uv)
       .rgb.mul(0.54)
       .add(edges.mul(0.23))
-      .mul(float(1).sub(bead.b.mul(0.18)))
+      .mul(float(1).sub(bead.b.mul(water).mul(0.18)))
       .add(bloom(color, 0.31, 0.39, 0.75).rgb)
       .add(grain)
   }
   pipeline.outputNode = vec4(result.mul(vignette).mul(vec3(0.94, 1, 1.04)), 1)
   const last = cam.position.clone()
-  return () => {
+  return (wet: number) => {
+    water.value = wet
     shift.value = Math.min(0.003, cam.position.distanceTo(last) * 0.013)
     last.copy(cam.position)
     pipeline.render()

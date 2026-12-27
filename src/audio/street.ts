@@ -57,7 +57,7 @@ export function soundscape() {
     passes = 0,
     aboard = false,
     fares = 0,
-    thunder = 8
+    thunder = -1
   return {
     unlock() {
       if (ctx.state === 'suspended') void ctx.resume()
@@ -90,14 +90,21 @@ export function soundscape() {
       if (g.passes > passes) burst('bandpass', 2300, 170, 0.25, 0.8, true)
       if (g.fares.onboard && !aboard) burst('sine', 540, 845, 0.13, 0.28)
       if (g.fares.completed > fares) burst('triangle', 525, 1510, 0.15, 0.39)
+      if (g.elapsed < 1) thunder = -1
       horn = g.horn > 0
       hits = g.crashes
       passes = g.passes
       aboard = g.fares.onboard
       fares = g.fares.completed
-      if (live && (thunder -= dt) <= 0) {
+      if (
+        live &&
+        amount > 0.08 &&
+        g.elapsed % 84 >= 12 &&
+        g.elapsed % 84 < 13 &&
+        Math.floor(g.elapsed / 84) !== thunder
+      ) {
         burst('lowpass', 185, 46, 0.77, 3.8, true)
-        thunder = 16 + Math.random() * 26
+        thunder = Math.floor(g.elapsed / 84)
       }
     },
   }

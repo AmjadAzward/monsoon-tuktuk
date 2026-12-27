@@ -1102,3 +1102,35 @@ dialog {
     font-size: 15px;
   }
 }
+#view {
+  position: absolute;
+  top: var(--pad);
+  right: calc(var(--pad) + 56px);
+  padding: 12px;
+  border-radius: 50%;
+  background: var(--glass);
+  border: 1px solid #fff6;
+}
+#settings input {
+  accent-color: var(--gold);
+  width: 21px;
+  height: 21px;
+}
+@media (max-width: 760px), (max-height: 540px) {
+  #view {
+    top: auto;
+    bottom: calc(var(--pad) + 80px);
+    right: var(--pad);
+    padding: 9px;
+  }
+}
+@media (max-height: 540px) {
+  #view {
+    top: var(--pad);
+    bottom: auto;
+    right: calc(var(--pad) + 56px);
+  }
+  #cash {
+    right: calc(var(--pad) + 112px);
+  }
+}

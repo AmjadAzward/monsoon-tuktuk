@@ -17,6 +17,9 @@ export function save(key: string, value: string | number) {
 const stored = read('quality') as Quality
 export const prefs = {
   quality: quality.includes(stored) ? stored : 'auto',
+  cockpit: read('cockpit') === '1',
+  dynamic: read('dynamic') !== '0',
+  flashes: read('flashes') !== '0',
   muted: read('muted') === '1',
   rain: Math.max(0, Math.min(2, Number(read('rain')) || 0)) | 0,
   throttle: read('throttle') || 'default',

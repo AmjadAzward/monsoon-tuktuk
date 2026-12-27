@@ -124,6 +124,9 @@
       <div id="cash"><strong id="money"></strong><small id="fare"></small></div>
       <div id="advice"></div>
       <div id="notice"></div>
+      <button id="view" title="Switch camera (C)">
+        <svg><use href="#cam" /></svg>
+      </button>
       <button id="toggle" aria-label="Pause or resume">
         <svg><use href="#pause" /></svg>
       </button>
@@ -197,11 +200,13 @@
             <option value="1.35">Quick</option>
           </select></label
         >
+        <label>Changing weather<input id="dynamic" type="checkbox" /></label>
+        <label>Lightning<input id="flashes" type="checkbox" /></label>
         <div class="help">
           <h3>How to ride</h3>
           <p>
             Career accelerates automatically. In Free Ride, hold W or ↑ for gas. Steer with ← → or A / D.
-            Hold ↓ or S to brake. Space sounds the horn. Esc pauses.
+            Hold ↓ or S to brake. C switches cameras. Space sounds the horn. Esc pauses.
           </p>
           <p>On touchscreens, swipe to steer and hold to brake.</p>
           <p>

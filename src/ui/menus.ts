@@ -9,6 +9,11 @@ export function menus(game: Drive, sky: CanvasImageSource, apply: () => void) {
   const el = (id: string) => document.getElementById(id)!
   const settings = el('settings') as HTMLDialogElement
   const graphics = el('graphics') as HTMLSelectElement
+  for (const key of ['dynamic', 'flashes'] as const) {
+    const node = el(key) as HTMLInputElement
+    node.checked = prefs[key]
+    node.onchange = () => save(key, Number((prefs[key] = node.checked)))
+  }
   let audio: ReturnType<typeof soundscape> | undefined
   function activate() {
     if (window.AudioContext) audio ??= soundscape()
@@ -100,7 +105,7 @@ export function menus(game: Drive, sky: CanvasImageSource, apply: () => void) {
   })
   refresh()
   let over = false
-  return (dt: number, weather: boolean) => {
+  return (dt: number, weather: number) => {
     if (game.mode === 'over' && !over) {
       bank(game)
       if (!game.free) prefs.best = Math.max(prefs.best, game.score)
@@ -109,6 +114,6 @@ export function menus(game: Drive, sky: CanvasImageSource, apply: () => void) {
       shareCard(card(game, sky))
     }
     over = game.mode === 'over'
-    audio?.update(game, prefs.muted, weather ? rainModes[prefs.rain][1] : 0, dt)
+    audio?.update(game, prefs.muted, weather, dt)
   }
 }
