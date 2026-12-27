@@ -154,6 +154,7 @@ export function cabin(
   }
   meter(0.174, rubber, 0)
   meter(0.152, nickel, 0.024)
+  const dialMax = 180
   const face = canvasMap(512, 512, (c) => {
     c.fillStyle = '#07151c'
     c.fillRect(0, 0, 512, 512)
@@ -161,15 +162,15 @@ export function cabin(
     c.textBaseline = 'middle'
     c.fillStyle = '#9bfbe8'
     c.font = 'bold 32px Arial'
-    for (let i = 0; i <= 50; i++) {
-      const a = ((i / 50) * 1.5 + 0.75) * Math.PI
+    for (let i = 0; i <= 45; i++) {
+      const a = ((i / 45) * 1.5 + 0.75) * Math.PI
       c.save()
       c.translate(256, 256)
       c.rotate(a)
-      c.fillStyle = i > 39 ? '#ff6633' : '#9bfbe8'
+      c.fillStyle = i > 34 ? '#ff6633' : '#9bfbe8'
       c.fillRect(190, -2, i % 5 === 0 ? 35 : 14, 6)
       c.restore()
-      if (i % 5 === 0) c.fillText(String(i * 2), 256 + 157 * Math.cos(a), 256 + 157 * Math.sin(a))
+      if (i % 5 === 0) c.fillText(String(i * 4), 256 + 157 * Math.cos(a), 256 + 157 * Math.sin(a))
     }
     c.fillText('KM/H', 256, 365)
   })
@@ -228,7 +229,7 @@ export function cabin(
     wheel.scale.set(Math.min(1.45, 1 / aspect), 1, 1)
     dash.position.set(0, wheel.visible ? -0.61 : -0.55, -0.765)
     dash.scale.set(Math.min(1.22, 1 / aspect), Math.min(1, aspect * 1.2), 1)
-    needle.rotation.z = (0.75 - (1.5 * game.speed * 3.6) / 100) * Math.PI
+    needle.rotation.z = (0.75 - (1.5 * game.speed * 3.6) / dialMax) * Math.PI
     lights.forEach((lamp, i) => (lamp.visible = game.indicator === (i ? 1 : -1)))
     if (game.mode === 'driving') sweep += dt * (wet > 0.05 ? 2 + wet * 3 : 0)
     wiper.rotation.z = wet < 0.05 ? -1.39 : -0.56 - 0.87 * Math.cos(sweep)

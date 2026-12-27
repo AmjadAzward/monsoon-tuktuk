@@ -1,7 +1,17 @@
 // Sizes are half extents in metres. Capacity excludes the driver.
 export const vehicles = {
-  'Tuk-tuk': { seats: 3, width: 0.655, length: 1.19, acceleration: 1, steering: 1, eye: 1.54, pitch: 1 },
+  'Tuk-tuk': {
+    topKmh: 90,
+    seats: 3,
+    width: 0.655,
+    length: 1.19,
+    acceleration: 1,
+    steering: 1,
+    eye: 1.54,
+    pitch: 1,
+  },
   Car: {
+    topKmh: 150,
     seats: 4,
     width: 0.91,
     length: 2.02,
@@ -10,8 +20,18 @@ export const vehicles = {
     eye: 1.23,
     pitch: 0.82,
   },
-  Bike: { seats: 1, width: 0.39, length: 1, acceleration: 1.28, steering: 1.22, eye: 1.7, pitch: 1.45 },
+  Bike: {
+    topKmh: 165,
+    seats: 1,
+    width: 0.39,
+    length: 1,
+    acceleration: 1.28,
+    steering: 1.22,
+    eye: 1.7,
+    pitch: 1.45,
+  },
   Van: {
+    topKmh: 115,
     seats: 6,
     width: 0.95,
     length: 2.33,

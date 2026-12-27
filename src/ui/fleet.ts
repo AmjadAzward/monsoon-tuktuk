@@ -13,6 +13,10 @@ export function picker(game: Drive) {
     const ride = b.dataset.ride as Ride
     const count = vehicles[ride].seats
     b.setAttribute('aria-label', ride + ', ' + count + (count === 1 ? ' passenger' : ' passengers'))
+    const speed = document.createElement('small')
+    speed.textContent = vehicles[ride].topKmh + ' km/h'
+    b.querySelector('span')!.append(speed)
+    b.setAttribute('aria-label', b.getAttribute('aria-label') + ', ' + speed.textContent)
     b.onclick = () => {
       choose(ride)
       save('vehicle', ride)

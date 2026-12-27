@@ -14,7 +14,7 @@ export function validRun(entry) {
   return (
     seconds <= 86400 &&
     meters >= 1 &&
-    meters <= 24 * seconds &&
+    meters <= (165 / 3.6) * seconds &&
     fares * 150 <= meters &&
     cash >= 150 * fares &&
     cash <= 600 * fares &&

@@ -93,10 +93,15 @@ export class Drive {
   get difficulty() {
     return Math.min(1, this.distance / 2400)
   }
+  get topSpeed() {
+    return this.spec.topKmh / 3.6
+  }
   get cruise() {
     if (!this.free && !this.fuel) return 9
-    if (this.manual) return 24
-    return 13 + this.difficulty * 11
+    if (this.manual) return this.topSpeed
+    // Keep the opening pickup approachable, then accelerate toward the vehicle limit.
+    const start = 13 + (this.topSpeed - 25) * 0.23
+    return start + (this.topSpeed - start) * Math.min(1, this.distance / 1200)
   }
   announce(text: string, duration = 1.4) {
     this.notice = text
@@ -160,7 +165,7 @@ export class Drive {
     this.noticeTime = Math.max(0, this.noticeTime - dt)
     const acceleration = this.brake ? -19 : this.gas ? 7.4 : this.manual ? -3.6 : 6
     this.speed = Math.min(
-      this.manual || this.gas ? 24 : Math.max(this.cruise, this.speed - 3.6 * dt),
+      this.manual || this.gas ? this.topSpeed : Math.max(this.cruise, this.speed - 3.6 * dt),
       Math.max(
         0,
         this.speed +
@@ -171,10 +176,12 @@ export class Drive {
     if (!this.free && !this.fuel) this.speed = Math.min(this.speed, Math.max(9, this.speed - 12 * dt))
     if (this.crossingAhead < -10) this.crossAt += crossingSpacing
     const ahead = this.crossingAhead
+    // Start yielding earlier at high speeds to avoid snapping down to city speed.
+    const approach = Math.max(33, (this.speed * this.speed) / 36 + 5)
     if (
       this.distance > 100 &&
       ahead > 19 &&
-      ahead < 33 &&
+      ahead < approach &&
       this.crossed !== this.crossAt &&
       !this.fleet.some((v) => v.live && Math.abs(v.ahead - ahead) < 9)
     ) {
@@ -183,7 +190,7 @@ export class Drive {
     }
     if (this.crossing > 0) {
       this.crossing = Math.max(0, this.crossing - dt)
-      this.speed = Math.min(this.speed, Math.sqrt(22 * Math.max(0, ahead - 4)))
+      this.speed = Math.min(this.speed, Math.sqrt(36 * Math.max(0, ahead - 4)))
       if (!this.free) this.fares.seconds += dt
     }
     if (this.fares.hold > 0) this.speed = 0

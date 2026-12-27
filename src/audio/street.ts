@@ -69,7 +69,7 @@ export function soundscape() {
     update(g: Drive, muted: boolean, amount: number, dt: number) {
       const now = ctx.currentTime
       const live = g.mode === 'driving'
-      const rpm = live ? g.speed / 24 : 0
+      const rpm = live ? g.speed / g.topSpeed : 0
       const set = (param: AudioParam, value: number) => param.setTargetAtTime(value, now, 0.055)
       set(master.gain, muted || document.hidden ? 0 : g.mode === 'paused' ? 0.16 : 0.58)
       set(rain.gain, 0.066 * amount)

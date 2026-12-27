@@ -264,3 +264,23 @@ test('a narrow gap fits a bike but clips a van', () => {
     assert.equal(g.crashes, kind === 'Bike' ? 0 : 1)
   }
 })
+
+test('each vehicle reaches its own limit with gas or late in auto cruise', () => {
+  for (const kind of rides) {
+    for (const manual of [false, true]) {
+      const g = new Drive()
+      g.start(true, manual, 1, kind)
+      g.distance = 1400
+      g.crossAt = 3000
+      g.gas = manual
+      for (let i = 0; i < 720; i++) {
+        g.fleet.forEach((v) => (v.live = false))
+        g.tick(1 / 90)
+      }
+      assert.equal(Math.round(g.speed * 3.6), vehicles[kind].topKmh)
+    }
+  }
+  assert.equal(new Set(rides.map((k) => vehicles[k].topKmh)).size, 4)
+  assert.ok(validRun({ ...run, meters: 440, score: 440, cash: 0, fares: 0, seconds: 10 }))
+  assert.ok(!validRun({ ...run, meters: 460, score: 460, cash: 0, fares: 0, seconds: 10 }))
+})

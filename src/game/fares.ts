@@ -39,7 +39,9 @@ export class Fares {
         (stops.indexOf(this.name) + 1 + Math.floor(Math.random() * (stops.length - 1))) % stops.length
       ]
     this.side = Math.random() < 0.5 ? -1 : 1
-    this.remaining = Math.round(48 + Math.random() * 26 + game.difficulty * 26)
+    // Include time to change lanes before braking for a high-speed pickup.
+    const approach = game.speed ** 2 / 38 + game.speed * 1.25
+    this.remaining = Math.round(Math.max(approach, 48 + Math.random() * 26 + game.difficulty * 26))
     this.budget = this.seconds = 13 - game.difficulty * 3
     this.offer(150 + Math.floor(Math.random() * 7) * 30, 1 + Math.floor(Math.random() * game.spec.seats))
   }

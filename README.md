@@ -10,12 +10,12 @@ Drive a tuk-tuk, car, bike or passenger van through Pettah, Colombo. Pick up pas
 
 Select a vehicle on the title screen, then choose **Start ride**. Your browser remembers your choice. All four vehicles are available immediately for passenger trips and Free Ride. Garage upgrades apply across the fleet.
 
-| Vehicle | Passenger seats | Handling |
-| --- | ---: | --- |
-| Tuk-tuk | 3 | Balanced steering and acceleration |
-| Car | 4 | Faster acceleration and a wider body |
-| Bike | 1 | Quick steering and a narrow profile |
-| Van | 6 | Slower acceleration and extra room for groups |
+| Vehicle | Passenger seats | Top speed | Handling |
+| --- | ---: | ---: | --- |
+| Tuk-tuk | 3 | 90 km/h | Balanced steering and acceleration |
+| Car | 4 | 150 km/h | Faster acceleration and a wider body |
+| Bike | 1 | 165 km/h | Quick steering and a narrow profile |
+| Van | 6 | 115 km/h | Slower acceleration and extra room for groups |
 
 Each accepted lane change automatically flashes the matching rear indicator and cockpit arrow twice. The pickup prompt shows the group size. Each extra passenger adds Rs 15 to the base fare, up to Rs 330 before tips. Group bookings count as one trip, and the career log counts everyone you deliver.
 

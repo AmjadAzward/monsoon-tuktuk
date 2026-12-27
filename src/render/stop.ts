@@ -79,7 +79,7 @@ export function stopMarker(scene: T.Scene, tuk: T.Group, game: Drive) {
     )
     walker.rotation.y = 1.57
     const f = game.fares
-    root.visible = !game.free && game.mode !== 'home' && f.remaining < 72
+    root.visible = !game.free && game.mode !== 'home' && f.remaining < Math.max(72, game.speed * 2.6)
     root.position.set(f.side * laneWidth, 0, -f.remaining)
     const tint = f.onboard ? 0x37ffd6 : 0xffbd19
     zone.material.color.setHex(tint).multiplyScalar(1.38)
