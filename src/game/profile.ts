@@ -36,6 +36,8 @@ function initial() {
     owned: slots.map((s) => s + 0),
     equipped: { Paint: 0, Rims: 0, Lights: 0, Engine: 0 },
     earnings: 0,
+    stars: 0,
+    rated: 0,
     passengers: 0,
     rides: 0,
     tips: 0,
@@ -127,6 +129,8 @@ export function bank(g: Drive, now = Date.now()) {
   driver.earnings += g.fares.money
   driver.cash += g.fares.money
   driver.tips += g.fares.tips
+  driver.stars += g.fares.stars
+  driver.rated += g.fares.completed
   driver.rides += g.fares.completed
   driver.passengers += g.fares.passengers
   driver.distance += meters

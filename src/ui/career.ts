@@ -23,6 +23,7 @@ export function careerMenus(game: Drive) {
     el('xp').style.width = (xp % 500) / 5 + '%'
     el('next-level').textContent = number(xp) + ' XP · ' + (500 - (xp % 500)) + ' to next level'
     const figures = [
+      ['Rating', driver.rated ? (driver.stars / driver.rated).toFixed(1) + ' / 5' : 'New'],
       ['Wallet', 'Rs ' + number(driver.cash)],
       ['Today', 'Rs ' + number(driver.today.earnings)],
       ['Lifetime fares', 'Rs ' + number(driver.earnings)],

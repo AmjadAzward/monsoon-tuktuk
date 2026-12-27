@@ -1,3 +1,4 @@
+import { dispatch } from './dispatch'
 import { locations } from './locations'
 import { Route } from '../game/route'
 import { picker } from './fleet'
@@ -11,6 +12,7 @@ import { card, shareCard } from './card'
 
 export function menus(game: Drive, sky: CanvasImageSource, apply: () => void) {
   const el = (id: string) => document.getElementById(id)!
+  dispatch(game)
   careerMenus(game)
   picker(game)
   locations(game)
@@ -50,7 +52,7 @@ export function menus(game: Drive, sky: CanvasImageSource, apply: () => void) {
     document.body.dataset.mode = game.mode
   }
   function pause() {
-    if (!settings.open) game.pause()
+    if (!document.querySelector('dialog[open]')) game.pause()
   }
   controls(game, start, pause)
   el('again').onclick = () => start(game.free)

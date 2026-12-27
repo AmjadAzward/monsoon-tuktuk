@@ -1,0 +1,32 @@
+#job {
+  pointer-events: auto;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+#ride #booking {
+  color: #7de7ff;
+  font-size: 11px;
+  line-height: 1;
+}
+#trip-message {
+  background: #112f39;
+  padding: 14px;
+  border-radius: 12px;
+}
+#trip-cost,
+#trip-type {
+  color: var(--gold);
+}
+@media (max-width: 760px) and (orientation: portrait) {
+  #ride #job {
+    padding: 3px 9px;
+  }
+  #ride #job strong {
+    font-size: 17px;
+  }
+}
+@media (orientation: landscape) and (max-height: 520px) {
+  #ride #job {
+    padding: 3px 8px;
+  }
+}

@@ -16,7 +16,8 @@
     "check:tour": "node scripts/tour.mjs",
     "check:lights": "node scripts/lights.mjs",
     "check:locations": "node scripts/locations.mjs",
-    "check:touch": "node scripts/touch.mjs"
+    "check:touch": "node scripts/touch.mjs",
+    "check:expansion": "node scripts/expansion.mjs"
   },
   "dependencies": {
     "@vercel/blob": "^3.0.1",

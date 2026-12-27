@@ -31,7 +31,7 @@ Select a vehicle on the title screen, then choose **Start ride**. Your browser r
 | Bike | 1 | 165 km/h | Quick steering and a narrow profile |
 | Van | 6 | 115 km/h | Slower acceleration and extra room for groups |
 
-Each accepted lane change automatically flashes the matching rear indicator and cockpit arrow twice. The pickup prompt shows the group size. Each extra passenger adds Rs 15 to the base fare, up to Rs 330 before tips. Group bookings count as one trip, and the career log counts everyone you deliver.
+Each accepted lane change automatically flashes the matching rear indicator and cockpit arrow twice. The pickup prompt shows the group size. Each extra passenger adds Rs 15 to the base fare, up to Rs 330 before premiums, demand and tips. Group bookings count as one trip, and the career log counts everyone you deliver.
 
 In career mode the vehicle accelerates automatically. Move left for the first passenger and brake when the yellow prompt appears. Keep holding until the pickup changes to a green destination. Release the brake, avoid traffic and drive through the marked green lane before time runs out.
 
@@ -149,3 +149,7 @@ Each crash dents the vehicle and reduces top speed by 14% up to 28%. Two hits kn
 ### Grip and braking
 
 Rain reduces steering grip and increases braking distance. Hills affect acceleration, and the suspension reacts to bumps, braking and impacts. Hold **Shift** or **E-Brake** for emergency braking. Change lanes under emergency braking above 36 km/h to initiate a drift, then release to recover grip. The ride remains lane-based.
+
+### Passenger requests
+
+Tap the trip card to review, accept or skip a booking. A pickup also accepts the request. Tap again during the ride to reply to your passenger. VIP, tourist, group and airport requests depend on destination and capacity. Heavy rain and rush hour each add 25% to the quoted price. Driver ratings reflect speed, comfort and punctuality and appear in Career.

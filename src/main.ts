@@ -153,3 +153,4 @@ init().catch((e) => {
   document.querySelector('#loading')!.textContent = 'Could not load the street. ' + e.message
   console.error(e)
 })
+import './expansion.css'

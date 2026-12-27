@@ -159,6 +159,7 @@ export class Drive {
     this.wanted = Math.min(3, this.wanted + 1)
     this.chase = chaseSeconds
     this.announce(reason + ' · Police chase!', 2)
+    if (this.fares.onboard) this.fares.react(this, 'Police! Please pull over!')
     if (this.wanted < 3 || this.blockade) return
     // Block one lane with advance warning and leave two escape routes.
     const ahead = Math.max(65, this.speed * 2)
@@ -328,7 +329,7 @@ export class Drive {
   }
   start(free = false, manual = free, response = 1, vehicle: Ride = this.vehicle) {
     const start = this.route.start
-    Object.assign(this, new Drive())
+    Object.assign(this, new Drive(), { wet: this.wet })
     if (start) this.route = new Route(start)
     this.vehicle = vehicle
     this.fares.first(vehicle, this)
@@ -482,6 +483,7 @@ export class Drive {
           }
           this.grace = 2
           this.announce('Crash!')
+          this.fares.react(this, 'Are you okay? Watch the road!')
           if (!this.free && this.crashes >= 3) {
             this.mode = 'over'
             this.speed = 0

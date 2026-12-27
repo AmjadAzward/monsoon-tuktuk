@@ -159,9 +159,9 @@
         <div id="lives"></div>
         <small id="area"></small>
       </div>
-      <div id="job">
+      <div id="job" role="button" tabindex="0" aria-label="Review booking or talk to passenger">
         <span id="guide"></span>
-        <div><small id="direction"></small><strong id="destination"></strong></div>
+        <div><small id="direction"></small><strong id="destination"></strong><small id="booking"></small></div>
         <b id="time"></b>
       </div>
       <div id="speedo"><b id="limit"></b><span id="camera-info"></span><br />
@@ -231,6 +231,17 @@
         </div>
       </section>
     </div>
+    <dialog id="dispatch">
+      <section class="panel">
+        <small id="trip-type"></small>
+        <h2 id="trip-title"></h2>
+        <p id="trip-route"></p><h3 id="trip-cost"></h3>
+        <p id="trip-message"></p>
+        <button class="primary" id="accept">Accept trip</button>
+        <button class="secondary" id="skip">Skip request</button>
+        <button class="quit" id="dispatch-close">Back</button>
+      </section>
+    </dialog>
     <dialog id="workshop">
       <section class="panel">
         <div class="heading">

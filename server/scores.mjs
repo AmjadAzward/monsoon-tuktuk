@@ -17,7 +17,7 @@ export function validRun(entry) {
     meters <= (165 / 3.6) * seconds &&
     fares * 150 <= meters &&
     cash >= 150 * fares &&
-    cash <= 600 * fares &&
+    cash <= 1012 * fares &&
     near <= Math.floor(meters / 8) + 1 &&
     score >= meters + cash + 40 * near &&
     score <= 8 * (meters + 1 + cash + 40 * near)

@@ -2,6 +2,62 @@ import { districtLength } from './route.ts'
 import { vehicles, type Ride } from './vehicles.ts'
 import type { Drive } from './drive'
 export class Fares {
+  accepted = false
+  category = 'City ride'
+  rider = 'Nila'
+  surge = 1
+  message = 'Can you pick me up here?'
+  lastStars = 0
+  stars = 0
+  private fastTime = 0
+  private responded = false
+  private talked = false
+  private serial = 0
+  quote(game: Drive) {
+    this.surge = 1 + (game.rushHour ? 0.25 : 0) + (game.wet >= 0.75 ? 0.25 : 0)
+    const scene = game.route.district(this.dropAt).scene
+    this.category =
+      scene === 'air'
+        ? 'Airport transfer'
+        : this.party >= 3
+          ? 'Group'
+          : this.serial % 3 === 1
+            ? 'VIP'
+            : this.serial % 3 === 2
+              ? 'Tourist'
+              : 'City ride'
+    const premium =
+      this.category === 'VIP'
+        ? 60
+        : this.category === 'Airport transfer'
+          ? 50
+          : this.category === 'Tourist'
+            ? 30
+            : 0
+    this.price = Math.round((this.price + premium) * this.surge)
+    this.rider = ['Nila', 'Dilan', 'Zara', 'Amal', 'Meera'][this.serial % 5]
+    this.message =
+      this.category === 'Airport transfer'
+        ? 'I have a flight to catch.'
+        : this.category === 'Tourist'
+          ? 'Can we take the scenic route?'
+          : this.party > 1
+            ? 'We’re waiting together.'
+            : 'Can you pick me up here?'
+    this.accepted = this.responded = this.talked = false
+    this.fastTime = 0
+  }
+  reply(game: Drive) {
+    if (!this.onboard) return
+    this.responded = true
+    this.message = 'Thanks, I appreciate that!'
+    game.announce(this.rider + ' · ' + this.message, 2)
+  }
+  react(game: Drive, text: string) {
+    if (!this.onboard) return
+    this.message = text
+    game.announce(this.rider + ' · ' + text, 2.1)
+  }
   onboard = false
   name = ''
   private dropAt = 0
@@ -52,6 +108,7 @@ export class Fares {
   first(vehicle: Ride, game: Drive) {
     this.offer(180, vehicle === 'Tuk-tuk' ? 1 : vehicles[vehicle].seats)
     this.destination(game)
+    this.quote(game)
   }
   money = 0
   tips = 0
@@ -59,6 +116,7 @@ export class Fares {
   roughness = 0
   lastTip = 0
   next(game: Drive) {
+    this.serial++
     this.onboard = false
     this.side = Math.random() < 0.5 ? -1 : 1
     // Include time to change lanes before braking for a high-speed pickup.
@@ -69,9 +127,20 @@ export class Fares {
     this.budget = this.seconds = 13 - game.difficulty * 3
     this.offer(150 + Math.floor(Math.random() * 7) * 30, 1 + Math.floor(Math.random() * game.spec.seats))
     this.destination(game)
+    this.quote(game)
   }
   tick(game: Drive, dt: number) {
     this.remaining -= game.speed * dt
+    if (this.onboard) {
+      if (game.speed * 3.6 > game.speedLimit + 5) {
+        this.fastTime += dt
+        this.roughness += dt * 0.045
+        if (this.fastTime > 1 && !this.talked) {
+          this.talked = true
+          this.react(game, 'Please slow down!')
+        }
+      }
+    }
     // A legal stop at a signal or occupied crossing shouldn't cost fare time or tips.
     const waiting =
       game.light !== 'green' &&
@@ -84,6 +153,8 @@ export class Fares {
       this.next(game)
     } else if (inZone && !this.onboard && game.brake && game.speed < 0.65) {
       this.onboard = true
+      this.accepted = true
+      this.message = 'Thanks! Take us to ' + this.name + '.'
       this.roughness = 0
       this.side = -this.side
       this.remaining = this.dropAt - game.distance
@@ -94,11 +165,21 @@ export class Fares {
       this.passengers += this.party
       const fast = this.seconds / this.budget
       const tip = Math.round(this.price * (0.18 + 0.55 * fast) * Math.max(0, 1 - this.roughness))
+      this.lastStars = Math.max(
+        1,
+        Math.min(
+          5,
+          Math.round(
+            5 - Math.min(4, this.roughness * 3.7) - (fast < 0.12 ? 1 : 0) + (this.responded ? 0.25 : 0),
+          ),
+        ),
+      )
+      this.stars += this.lastStars
       this.lastTip = tip
       this.money += this.price + tip
       this.tips += tip
       game.points += (this.price + tip) * game.multiplier
-      game.announce('Rs ' + this.price + ' earned' + (tip ? ' + ' + tip + ' tip' : ''), 2.8)
+      game.announce(this.lastStars + ' ★ · Rs ' + this.price + (tip ? ' + ' + tip + ' tip' : ''), 2.8)
       this.next(game)
     } else if (!waiting && this.onboard && game.brake && game.speed > 8) this.roughness += dt * 0.23
   }

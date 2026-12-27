@@ -245,7 +245,18 @@ test('bookings respect capacity and count each delivered passenger exactly once'
     for (let i = 0; i < 100; i++) {
       g.fares.next(g)
       assert.ok(g.fares.party >= 1 && g.fares.party <= vehicles[kind].seats)
-      assert.ok(g.fares.price <= 330)
+      assert.ok(
+        g.fares.price <=
+          (330 +
+            (g.fares.category === 'VIP'
+              ? 60
+              : g.fares.category === 'Airport transfer'
+                ? 50
+                : g.fares.category === 'Tourist'
+                  ? 30
+                  : 0)) *
+            g.fares.surge,
+      )
     }
     g.start(true)
     assert.equal(g.vehicle, kind)
@@ -705,4 +716,24 @@ test('a handbrake slide settles back into the selected lane', () => {
   for (let i = 0; i < 155; i++) g.tick(0.01)
   assert.ok(Math.abs(g.x - 3.44) < 0.02)
   assert.ok(Math.abs(g.drift) < 0.01)
+})
+
+test('demand locks at quote time and passengers rate driving and reply', () => {
+  const g = road()
+  g.wet = 1
+  g.elapsed = 45
+  g.fares.first(g.vehicle, g)
+  assert.equal(g.fares.surge, 1.5)
+  assert.equal(g.fares.price, 270)
+  g.fares.next(g)
+  assert.ok(['VIP', 'Group', 'Airport transfer'].includes(g.fares.category))
+  g.fares.onboard = true
+  g.fares.roughness = 0.9
+  g.fares.reply(g)
+  assert.match(g.fares.message, /Thanks/)
+  g.fares.remaining = 0
+  g.x = g.fares.side * 3.44
+  g.fares.tick(g, 0.01)
+  assert.ok(g.fares.lastStars >= 1 && g.fares.lastStars < 5)
+  assert.equal(g.fares.completed, 1)
 })
