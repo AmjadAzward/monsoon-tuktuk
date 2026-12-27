@@ -152,6 +152,11 @@ export class Drive {
           ? 80
           : 60
   }
+  get radarAhead() {
+    return this.section >= 2 && this.section % 2 === 0
+      ? this.section * districtLength + 46 - this.front
+      : Infinity
+  }
   get cameraAhead() {
     return this.section % 2 === 1 ? this.section * districtLength + 78 - this.front : Infinity
   }
@@ -163,7 +168,7 @@ export class Drive {
     this.chase = chaseSeconds
     this.announce(reason + ' · Police chase!', 2)
     if (this.fares.onboard) this.fares.react(this, 'Police! Please pull over!')
-    if (this.wanted < 3 || this.blockade) return
+    if (this.world || this.wanted < 3 || this.blockade) return
     // Block one lane with advance warning and leave two escape routes.
     const ahead = Math.max(65, this.speed * 2)
     const lane = [0, -1, 1].find(
@@ -413,7 +418,15 @@ export class Drive {
     this.grace = Math.max(0, this.grace - dt)
     this.horn = Math.max(0, this.horn - dt)
     this.noticeTime = Math.max(0, this.noticeTime - dt)
-    if (this.world) return this.world.tick(this, dt)
+    if (this.world) {
+      const w = this.world,
+        z = w.z
+      w.tick(this, dt)
+      if ((z - 100) * (w.z - 100) <= 0 && z !== 100 && this.speed * 3.6 > 60) this.violation('Radar')
+      if (w.alley && this.chase) this.chase = Math.max(0.001, this.chase - 3 * dt)
+      this.pursue(dt)
+      return
+    }
     const previousSpeed = this.speed
     const grade = this.route.point(this.distance + 1).y - this.route.point(this.distance).y
     const acceleration =
@@ -440,6 +453,12 @@ export class Drive {
       Math.round(this.speed * 3.6) > this.speedLimit
     )
       this.violation('Speed camera')
+    if (
+      this.radarAhead > 0 &&
+      this.radarAhead <= travel &&
+      Math.round(this.speed * 3.6) > this.speedLimit
+    )
+      this.violation('Police radar')
     const lightIndex = nextLight(this.front)
     // Judge the nose at the instant it crosses, even if the light changes mid-step.
     if (travel > 0 && this.front + travel >= lineAt(lightIndex)) {

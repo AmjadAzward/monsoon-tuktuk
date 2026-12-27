@@ -29,6 +29,8 @@ const key = 'monsoon.driver'
 function initial() {
   return {
     cash: 300,
+    penalties: 0,
+    suspendedUntil: 0,
     today: emptyDay(),
     alias: '',
     id: '',
@@ -121,6 +123,9 @@ export function career() {
   ] as const
   return { xp, level, title, badges }
 }
+export function suspension(now = Date.now()) {
+  return Math.max(0, Math.ceil((driver.suspendedUntil - now) / 1000))
+}
 export function bank(g: Drive, now = Date.now()) {
   if (g.free) return ''
   const before = career()
@@ -128,6 +133,19 @@ export function bank(g: Drive, now = Date.now()) {
   const meters = Math.floor(g.distance)
   driver.earnings += g.fares.money
   driver.cash += g.fares.money
+  let ticket = ''
+  if (g.policeResult) {
+    const surrender = g.policeResult === 'Surrendered'
+    const fine = Math.min(driver.cash, surrender ? 75 : 150)
+    driver.cash -= fine
+    driver.penalties += surrender ? 1 : 2
+    ticket = 'Fine Rs ' + fine + ' · ' + driver.penalties + '/6 points'
+    if (driver.penalties >= 6) {
+      driver.penalties = 0
+      driver.suspendedUntil = now + 60000
+      ticket += ' · Licence suspended 60s'
+    }
+  }
   driver.tips += g.fares.tips
   driver.stars += g.fares.stars
   driver.rated += g.fares.completed
@@ -150,6 +168,7 @@ export function bank(g: Drive, now = Date.now()) {
   const after = career()
   const badge = after.badges.find(([, earned], i) => earned && !before.badges[i][1])
   return [
+    ticket,
     '+' + (after.xp - before.xp) + ' XP',
     'Level ' + after.level,
     bonus ? 'Daily +Rs 200' : badge?.[0],

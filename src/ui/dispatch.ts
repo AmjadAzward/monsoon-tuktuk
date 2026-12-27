@@ -14,6 +14,7 @@ export function dispatch(g: Drive) {
       ' · ' +
       Math.round(f.destinationAt - g.distance) +
       ' m to destination'
+    if (f.rival) el('trip-route').textContent += ' · Beat the rival taxi in ' + Math.ceil(f.rival) + 's'
     el('trip-cost').textContent = 'Rs ' + f.price + (f.surge > 1 ? ' · ' + f.surge + '× demand' : '')
     el('trip-message').textContent = f.rider + ' · “' + f.message + '”'
     el('accept').textContent = f.onboard

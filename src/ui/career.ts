@@ -1,5 +1,5 @@
 import type { Drive } from '../game/drive'
-import { career, daily, driver, persist } from '../game/profile'
+import { career, daily, driver, persist, suspension } from '../game/profile'
 
 const el = (id: string) => document.getElementById(id)!
 const number = (n: number) => n.toLocaleString('en-US')
@@ -23,6 +23,7 @@ export function careerMenus(game: Drive) {
     el('xp').style.width = (xp % 500) / 5 + '%'
     el('next-level').textContent = number(xp) + ' XP · ' + (500 - (xp % 500)) + ' to next level'
     const figures = [
+      ['Licence', suspension() ? suspension() + 's suspended' : driver.penalties + '/6 points'],
       ['Rating', driver.rated ? (driver.stars / driver.rated).toFixed(1) + ' / 5' : 'New'],
       ['Wallet', 'Rs ' + number(driver.cash)],
       ['Today', 'Rs ' + number(driver.today.earnings)],

@@ -4,7 +4,7 @@ import { locations } from './locations'
 import { Route } from '../game/route'
 import { picker } from './fleet'
 import { careerMenus } from './career'
-import { bank, driver } from '../game/profile'
+import { bank, driver, suspension } from '../game/profile'
 import { Drive } from '../game/drive'
 import { controls } from '../game/input'
 import { soundscape } from '../audio/street'
@@ -41,6 +41,19 @@ export function menus(game: Drive, sky: CanvasImageSource, apply: () => void) {
   )
   function start(free = false, explore = false) {
     if (settings.open) return
+    if (!free && suspension()) {
+      const dialog = el('suspended') as HTMLDialogElement
+      const refreshTimer = () => {
+        el('remaining').textContent =
+          suspension() + ' seconds remaining. Free Ride and Explore are available.'
+        if (!suspension()) dialog.close()
+      }
+      dialog.showModal()
+      refreshTimer()
+      const timer = setInterval(refreshTimer, 500)
+      dialog.onclose = () => clearInterval(timer)
+      return
+    }
     activate()
     document.body.classList.remove('clean')
     game.start(free, prefs.throttle === 'default' ? free : prefs.throttle === 'manual', prefs.response)

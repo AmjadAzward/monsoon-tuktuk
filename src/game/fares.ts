@@ -2,6 +2,7 @@ import { districtLength } from './route.ts'
 import { vehicles, type Ride } from './vehicles.ts'
 import type { Drive } from './drive'
 export class Fares {
+  rival = 0
   accepted = false
   category = 'City ride'
   rider = 'Nila'
@@ -35,6 +36,7 @@ export class Fares {
             ? 30
             : 0
     this.price = Math.round((this.price + premium) * this.surge)
+    this.rival = this.serial > 0 && this.price >= 260 ? Math.min(10, this.seconds * 0.8) : 0
     this.rider = ['Nila', 'Dilan', 'Zara', 'Amal', 'Meera'][this.serial % 5]
     this.message =
       this.category === 'Airport transfer'
@@ -147,11 +149,20 @@ export class Fares {
       game.lightAhead < game.stoppingDistance + 30 &&
       (game.brake || game.speed < 0.5)
     if (!waiting && !game.crossing) this.seconds -= dt
+    if (this.rival && !this.onboard && !waiting && !game.crossing) {
+      this.rival = Math.max(0, this.rival - dt)
+      if (!this.rival) {
+        game.announce('Rival taxi took the fare')
+        this.next(game)
+        return
+      }
+    }
     const inZone = Math.abs(this.remaining) <= 6 && Math.abs(game.x - this.side * 3.44) < 1.13
     if (this.seconds <= 0 || this.remaining < -6) {
       game.announce(this.onboard ? 'Fare missed' : 'Passenger missed')
       this.next(game)
     } else if (inZone && !this.onboard && game.brake && game.speed < 0.65) {
+      this.rival = 0
       this.onboard = true
       this.accepted = true
       this.message = 'Thanks! Take us to ' + this.name + '.'

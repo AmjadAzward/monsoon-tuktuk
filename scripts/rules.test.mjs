@@ -762,3 +762,52 @@ test('island services, reversing and closed railway crossing', () => {
   g.tick(0.01)
   assert.ok(w.z < -44)
 })
+
+import { suspension } from '../src/game/profile.ts'
+test('tickets cap at available funds and six points suspend paid rides for one minute', () => {
+  const saved = structuredClone(driver)
+  try {
+    const g = road()
+    g.policeResult = 'Surrendered'
+    driver.cash = 90
+    driver.penalties = 3
+    bank(g, 1000)
+    assert.equal(driver.cash, 15)
+    assert.equal(driver.penalties, 4)
+    g.policeResult = 'Arrested'
+    bank(g, 2000)
+    assert.equal(driver.cash, 0)
+    assert.equal(suspension(2000), 60)
+    assert.equal(suspension(62000), 0)
+  } finally {
+    Object.assign(driver, saved)
+  }
+})
+test('rivals take late pickups and a small vehicle can escape down an alley', () => {
+  const g = road()
+  g.fares.rival = 0.005
+  g.tick(0.01)
+  assert.match(g.notice, /Rival/)
+  g.free = true
+  const w = (g.world = new World())
+  w.x = 50
+  w.z = 107
+  w.velocity = -6
+  g.vehicle = 'Van'
+  g.tick(0.01)
+  assert.equal(w.z, 107)
+  g.chase = 10
+  g.vehicle = 'Bike'
+  w.velocity = -6
+  g.tick(0.01)
+  assert.ok(w.z > 107)
+  assert.ok(g.chase < 9.98)
+})
+test('island radar detects speeding across the checkpoint', () => {
+  const g = road()
+  const w = (g.world = new World())
+  w.z = 100.1
+  w.velocity = 21
+  g.tick(0.01)
+  assert.ok(g.chase > 0)
+})

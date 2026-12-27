@@ -83,6 +83,10 @@ export function gps(game: Drive) {
     }
     if (!game.free) {
       const f = game.fares
+      if (f.rival) {
+        const gap = f.remaining + f.rival * 8
+        dot(x(gap) + f.side * 5, y(gap), 4, '#ff56b2')
+      }
       dot(x(f.remaining) + f.side * 5, y(f.remaining), 6, '#ffffff')
       dot(x(f.remaining) + f.side * 5, y(f.remaining), 4.6, f.onboard ? '#00c893' : '#ffb404')
     }

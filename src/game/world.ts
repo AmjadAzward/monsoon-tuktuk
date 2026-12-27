@@ -27,6 +27,9 @@ export class World {
   pulse = 0
   time = 0
   boost = 0
+  get alley() {
+    return this.z > 107 && this.z < 193 && Math.abs(Math.abs(this.x) - 50) < 2
+  }
   get shop() {
     return shops.find((s) => Math.hypot(this.x - s.x, this.z - s.z) < 16)
   }
@@ -69,7 +72,7 @@ export class World {
     this.boost = Math.max(0, this.boost - dt)
     const v = this.velocity
     const accel =
-      g.brake && !g.emergency
+      g.brake && !g.emergency && (!g.chase || v > 0.5)
         ? v > 0
           ? -19
           : -5
@@ -90,9 +93,10 @@ export class World {
       z = this.z - Math.cos(this.yaw) * step
     const [hx, hz] = this.site
     const hazard = Math.hypot(hx - x, hz - z) < 4
+    const alley = g.spec.width < 0.8 && z >= 100 && z <= 200 && Math.abs(Math.abs(x) - 50) < 2
     const blocked =
       Math.max(Math.abs(x), Math.abs(z)) > 207 ||
-      !roads.some((r) => Math.min(Math.abs(x - r), Math.abs(z - r)) < 7)
+      (!alley && !roads.some((r) => Math.min(Math.abs(x - r), Math.abs(z - r)) < 7))
     // Drivers already inside the crossing can clear a closing barrier.
     const barrier = this.gate > 0.7 && Math.abs(z + 50) < 6 && Math.abs(this.z + 50) >= 6
     const train = Math.abs(z + 50) < 2.5 && Math.abs(x - this.train) < 27

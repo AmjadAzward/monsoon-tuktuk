@@ -13,6 +13,8 @@ export function islandHUD(g: Drive, set: (id: string, s: string) => void) {
     c.fillRect(r - 8, -208, 16, 416)
     c.fillRect(-208, r - 8, 416, 16)
   }
+  c.fillStyle = '#50ebc4'
+  for (const x of [-50, 50]) c.fillRect(x - 4, 100, 8, 100)
   c.fillStyle = w.gate ? '#ff7151' : '#fff'
   c.fillRect(-210, -52, 420, 4)
   c.fillStyle = '#ffc643'
@@ -37,6 +39,11 @@ export function islandHUD(g: Drive, set: (id: string, s: string) => void) {
   b.hidden = !w.shop
   b.disabled = g.speed > 0.6
   set('service', (b.disabled ? 'Stop · ' : 'F · ') + (w.shop?.name || ''))
+  document.getElementById('pursuit')!.hidden = !g.chase
+  set('wanted', 'Police ' + Math.round(g.capture * 100) + '%')
+  set('chase-time', Math.ceil(g.chase) + 's')
+  document.getElementById('capture')!.style.setProperty('--risk', g.capture * 100 + '%')
+  document.getElementById('limit')!.classList.toggle('fast', g.speed * 3.6 > 60)
   set('limit', '60')
   set('camera-info', '')
   set('score', String(g.crashes))

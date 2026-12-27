@@ -7,6 +7,7 @@ import { canvasMap, glow } from './art'
 
 export function patrol(scene: T.Scene, template: T.Group, game: Drive) {
   const bike = template.clone()
+  bike.name = 'island-patrol'
   scene.add(bike)
   bike.visible = false
   const white = new T.MeshStandardMaterial({ color: 0xe7f3fc, roughness: 0.3 })

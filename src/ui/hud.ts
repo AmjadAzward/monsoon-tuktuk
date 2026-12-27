@@ -57,7 +57,16 @@ export function instruments(game: Drive) {
     )
     set('money', 'Rs ' + f.money.toLocaleString('en-US'))
     set('fare', (f.surge > 1 ? f.surge + '× · ' : '') + 'Rs ' + f.price)
-    set('booking', f.onboard ? f.rider + ' · Chat' : f.accepted ? 'Accepted' : f.category + ' · Review')
+    set(
+      'booking',
+      f.rival
+        ? 'Rival taxi · ' + Math.ceil(f.rival) + 's'
+        : f.onboard
+          ? f.rider + ' · Chat'
+          : f.accepted
+            ? 'Accepted'
+            : f.category + ' · Review',
+    )
     set('speed', Math.round(game.speed * 3.6).toString())
     set('area', game.route.district(game.distance).name)
     set('meters', Math.floor(game.distance) + ' m')

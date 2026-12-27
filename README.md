@@ -157,3 +157,5 @@ Tap the trip card to review, accept or skip a booking. A pickup also accepts the
 ### Explore island
 
 Open the location picker and select Explore island. This unranked, stylized island brings four landmarks together on a fictional road grid. Hold A/D or the steering arrows to turn. Use W or Gas to accelerate, hold S or Brake to reverse and use Shift or E-Brake to stop. Switch views for an overhead camera. Stars mark landmarks. Stop by P (petrol), G (garage) or F (food) and tap the shop or press F for free service. Tea boosts acceleration for 30 seconds. Watch for changing road hazards and wait for the rail barriers to lift.
+
+Rival taxis compete for later pickups worth Rs 260 or more. Watch their pink GPS dots and reach the passenger before the countdown ends. Cameras and unmarked radar officers can start a pursuit. A paid shift ending in surrender costs up to Rs 75 and one point. Arrest costs up to Rs 150 and two points. Six points suspend paid shifts for one minute and reset the tally. The island has a 60 km/h radar checkpoint and two mint-coloured southern alleys. Bikes and tuk-tuks can use them to lose police faster.

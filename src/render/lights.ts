@@ -47,6 +47,20 @@ export function trafficLights(scene: T.Scene, game: Drive) {
       glow(faces[name], x, y, 0.28, tint, 2.4, 2.4, 1.45)
     }
   }
+  const officer = new T.Group()
+  scene.add(officer)
+  for (const [x, y, a, b, mat] of [
+    [0, 0.45, 0.34, 0.9, shell],
+    [0, 1.14, 0.49, 0.68, trim],
+    [0, 1.65, 0.3, 0.36, steel],
+    [0, 1.86, 0.38, 0.1, shell],
+    [0.35, 1.37, 0.33, 0.22, dark],
+    [0.38, 1.39, 0.1, 0.1, trim],
+  ] as const) {
+    const part = new T.Mesh(new T.BoxGeometry(a, b, 0.3), mat)
+    part.position.set(x, y, a === 0.1 ? 0.18 : 0)
+    officer.add(part)
+  }
   const camera = new T.Group()
   scene.add(camera)
   const pole = new T.Mesh(new T.CylinderGeometry(0.07, 0.1, 4), steel)
@@ -57,6 +71,8 @@ export function trafficLights(scene: T.Scene, game: Drive) {
   lensCamera.position.set(0, 3.94, 0.29)
   camera.add(pole, boxCamera, lensCamera)
   return () => {
+    officer.visible = game.radarAhead < 28 && game.radarAhead > -8
+    if (officer.visible) roadView.place(officer, game.radarAhead + game.spec.length, -5.5)
     const gap = game.cameraAhead + game.spec.length
     camera.visible = gap > -8 && gap < 78
     if (camera.visible) roadView.place(camera, gap, 5.33)

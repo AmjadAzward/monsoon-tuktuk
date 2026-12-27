@@ -57,6 +57,10 @@ export function island(env: T.Texture | null) {
         }
       }
   }
+  for (const x of [-50, 50]) {
+    shape(0x4c7779, x, 0, 150, 5, 0.03, 100)
+    for (const z of [110, 190]) label('Bike + Tuk', x, 4, z)
+  }
   for (let x = -150; x <= 150; x += 100)
     for (let z = -150; z <= 150; z += 100) {
       if (places.some((p) => Math.hypot(p.x - x, p.z - z) < 45) || z === -50) continue
@@ -181,6 +185,8 @@ export function island(env: T.Texture | null) {
       visible = player.visible,
       pos = player.position.clone(),
       rot = player.rotation.clone()
+    const bike = parent.getObjectByName('island-patrol')
+    if (bike?.visible) player.add(bike)
     scene.add(player)
     player.visible = true
     player.position.set(w.x, 0, w.z)
@@ -192,6 +198,7 @@ export function island(env: T.Texture | null) {
     cam.position.set(w.x + dx * 7, high ? 26 : 4.5, w.z + dz * 7)
     cam.lookAt(w.x - dx * 5, 1, w.z - dz * 5)
     renderer.render(scene, cam)
+    if (bike?.visible) parent.add(bike)
     parent.add(player)
     player.visible = visible
     player.position.copy(pos)
