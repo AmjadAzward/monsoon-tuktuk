@@ -1,6 +1,6 @@
 import { vehicles } from '../game/vehicles'
 import * as T from 'three/webgpu'
-import { laneWidth, type Drive } from '../game/drive'
+import { laneWidth, walkingSeconds, type Drive } from '../game/drive'
 import { canvasMap, glow } from './art'
 export function stopMarker(scene: T.Scene, tuk: T.Group, game: Drive) {
   const root = new T.Group(),
@@ -70,7 +70,7 @@ export function stopMarker(scene: T.Scene, tuk: T.Group, game: Drive) {
   glow(flare, 0, 1.5, 0, 0xffbc39, 4, 5, 0.66)
   return () => {
     const ahead = game.crossingAhead
-    const step = game.crossed === game.crossAt ? 1 - game.crossing / 5.5 : 0
+    const step = game.crossed === game.crossAt ? 1 - game.crossing / walkingSeconds : 0
     walker.visible = game.mode !== 'home' && ahead < 65
     walker.position.set(
       -5.27 + step * 10.54,

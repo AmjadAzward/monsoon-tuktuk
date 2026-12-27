@@ -1,4 +1,4 @@
-import { Drive, laneWidth } from '../game/drive'
+import { Drive, laneWidth, escapeSpeed, captureSeconds } from '../game/drive'
 export function instruments(game: Drive) {
   const get = (id: string) => document.getElementById(id)!
   const set = (id: string, value: string) => {
@@ -85,8 +85,30 @@ export function instruments(game: Drive) {
       }
     }
     get('pursuit').hidden = !game.chase
-    if (game.chase) set('chase-time', Math.ceil(game.chase) + 's')
-    if (game.crossing > 0) set('advice', 'Crosswalk · Auto brake')
+    if (game.crossing > 0) set('advice', 'Pedestrian on crossing')
+    if (game.chase) {
+      set('chase-time', Math.ceil(game.chase) + 's')
+      const risk = Math.floor(game.capture * 100)
+      const meter = get('capture')
+      if (meter.getAttribute('aria-valuenow') !== String(risk)) {
+        meter.setAttribute('aria-valuenow', String(risk))
+        meter.style.setProperty('--risk', risk + '%')
+      }
+      if (game.speed < 0.5) {
+        const outcome = game.brake ? 'Surrender' : 'Arrest'
+        const go = game.manual ? (touch ? 'Hold Gas' : 'Hold W') : 'Release brake'
+        set(
+          'advice',
+          outcome + ' in ' + Math.ceil((1 - game.capture) * captureSeconds) + 's · ' + go + ' to escape',
+        )
+      } else if (game.speed <= escapeSpeed) {
+        set('advice', 'Arrest risk ' + risk + '% · Get above ' + Math.round(escapeSpeed * 3.6) + ' km/h')
+      } else if (risk > 0) {
+        set('advice', 'Pulling away · Arrest risk ' + risk + '%')
+      } else if (!game.lightVisible || game.light === 'green') {
+        set('advice', 'Keep moving · Hold brake to surrender')
+      }
+    }
     get('gas').hidden = !game.manual
     get('advice').classList.toggle('brake', !game.free && !idle && brake && !f.onboard && inLane)
     if (game.mode === 'over') set('result', game.score + ' points · Rs ' + f.money)

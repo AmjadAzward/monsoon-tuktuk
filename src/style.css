@@ -1510,3 +1510,15 @@ dialog {
     top: calc(var(--pad) + 51px);
   }
 }
+
+#road-status #pursuit:not([hidden]) {
+  position: relative;
+  padding-bottom: 11px;
+}
+#capture {
+  position: absolute;
+  inset: auto 12px 5px;
+  height: 4px;
+  border-radius: 4px;
+  background: linear-gradient(90deg, #ff4538 var(--risk), #ffffff38 var(--risk));
+}

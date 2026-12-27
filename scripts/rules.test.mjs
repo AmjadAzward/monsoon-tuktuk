@@ -425,7 +425,8 @@ test('police chase lasts 12 driving seconds, resets on reoffending and clears on
   function runRed(index) {
     g.distance = lineAt(index) - g.spec.length - 0.02
     g.elapsed = 10 + index * 9.5
-    g.speed = 3
+    g.speed = 11
+    g.manual = false
     g.tick(0.01)
     assert.equal(g.chase, 12)
   }
@@ -437,10 +438,17 @@ test('police chase lasts 12 driving seconds, resets on reoffending and clears on
   assert.equal(g.chase, left)
   g.pause()
   runRed(1)
-  for (let i = 0; i < 1199; i++) g.tick(0.01)
+  // Maintain 40 km/h so that the next signal is beyond this chase.
+  for (let i = 0; i < 1199; i++) {
+    g.speed = 11
+    g.fleet.forEach((v) => (v.live = false))
+    g.tick(0.01)
+  }
   assert.ok(g.chase > 0 && g.chase < 0.02)
   g.tick(0.02)
   assert.equal(g.chase, 0)
+  assert.equal(g.mode, 'driving')
+  assert.equal(g.policeResult, null)
   runRed(2)
   g.start()
   assert.equal(g.chase, 0)
@@ -466,4 +474,95 @@ test('a horn cannot push traffic across red and traffic moves off on green', () 
     for (let i = 0; i < 200; i++) g.tick(0.01)
     assert.ok(g.distance + v.ahead + radius > firstLine)
   }
+})
+
+test('police catch a stopped driver, even with one second left, and a held brake surrenders', () => {
+  for (const brake of [false, true]) {
+    const g = road()
+    g.manual = true
+    g.chase = 1
+    g.brake = brake
+    for (let i = 0; i < 150; i++) g.tick(0.01)
+    assert.ok(Math.abs(g.capture - 0.5) < 0.001)
+    g.pause()
+    const risk = g.capture
+    g.tick(5)
+    assert.equal(g.capture, risk)
+    g.pause()
+    g.brake = brake
+    for (let i = 0; i < 150; i++) g.tick(0.01)
+    assert.equal(g.mode, 'over')
+    assert.equal(g.policeResult, brake ? 'Surrendered' : 'Arrested')
+    assert.equal(g.speed, 0)
+    assert.equal(g.chase, 0)
+    g.start()
+    assert.equal(g.capture, 0)
+    assert.equal(g.policeResult, null)
+  }
+})
+test('a collision brings police closer and accelerating recovers the gap', () => {
+  const g = road()
+  g.chase = 12
+  g.speed = 12
+  g.spawn(0, 1, 'Car')
+  g.tick(0.01)
+  assert.ok(g.capture >= 0.3)
+  g.gas = true
+  for (let i = 0; i < 390; i++) {
+    g.fleet.forEach((v) => (v.live = false))
+    g.tick(0.01)
+  }
+  assert.equal(g.capture, 0)
+  assert.equal(g.mode, 'driving')
+})
+test('the player keeps throttle control at crossings with or without police', () => {
+  for (const chase of [0, 12]) {
+    const g = road()
+    g.distance = 175
+    g.speed = 20
+    g.gas = true
+    g.chase = chase
+    for (let i = 0; i < 150; i++) {
+      g.tick(0.01)
+      assert.ok(g.speed >= 20)
+      assert.equal(g.crossing, 0)
+    }
+    assert.ok(g.distance > 204.2)
+    assert.equal(g.capture, 0)
+  }
+  const g = road()
+  g.manual = true
+  g.distance = 181
+  for (let i = 0; i < 100; i++) g.tick(0.01)
+  assert.ok(g.crossing > 0)
+  g.gas = true
+  for (let i = 0; i < 110; i++) g.tick(0.01)
+  assert.equal(g.crossing, 0)
+  assert.ok(g.speed > 7)
+})
+test('passenger pickup releases immediately with the brake during pursuit', () => {
+  const g = road()
+  g.chase = 12
+  g.x = -3.44
+  g.lane = -1
+  g.fares.remaining = 2
+  g.brake = true
+  g.tick(0.01)
+  assert.ok(g.fares.onboard)
+  g.brake = false
+  g.tick(0.01)
+  assert.ok(g.speed > 0)
+})
+
+test('a collision that fills the arrest meter ends a free ride immediately', () => {
+  const g = road()
+  g.start(true)
+  g.chase = 6
+  g.capture = 0.85
+  g.speed = 20
+  g.spawn(0, 1, 'Car')
+  g.tick(0.01)
+  assert.equal(g.mode, 'over')
+  assert.equal(g.policeResult, 'Arrested')
+  assert.equal(g.chase, 0)
 })

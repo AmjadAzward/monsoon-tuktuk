@@ -72,7 +72,13 @@ export function patrol(scene: T.Scene, template: T.Group, game: Drive) {
       const target = game.x + side * (prefs.cockpit ? 1.1 : 1.55)
       const offset = target - bike.position.x
       bike.position.x += T.MathUtils.clamp(offset * 4, -8, 8) * dt
-      const tail = 1.68 + 0.29 * Math.sin(age * 2) + Math.max(0, 1.4 - game.chase) ** 2 * 3
+      // Close alongside the driver as the arrest meter fills.
+      const retreat = Math.max(0, 1.4 - game.chase) ** 2 * 3
+      const tail = T.MathUtils.lerp(
+        1.68 + 0.29 * Math.sin(age * 2) + retreat,
+        -game.spec.length,
+        game.capture,
+      )
       bike.position.z = T.MathUtils.damp(bike.position.z, game.spec.length + tail, 4, dt)
       bike.rotation.z = T.MathUtils.clamp(-offset * 0.18, -0.26, 0.26)
       bike.rotation.y = bike.rotation.z * 0.6

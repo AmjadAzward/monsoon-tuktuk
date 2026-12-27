@@ -38,7 +38,7 @@ export function card(game: Drive, sky: CanvasImageSource) {
     28,
     gold,
   )
-  text('FINAL SCORE', 60, 243, 34, gold)
+  text(game.policeResult?.toUpperCase() ?? 'FINAL SCORE', 60, 243, 34, gold)
   text(game.score.toLocaleString('en-US'), 48, 397, 163, 'white', true)
   text(game.free ? 'UNRANKED' : 'PERSONAL BEST   ' + prefs.best.toLocaleString('en-US'), 60, 467, 37)
   const lines = [

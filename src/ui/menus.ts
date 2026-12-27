@@ -121,6 +121,7 @@ export function menus(game: Drive, sky: CanvasImageSource, apply: () => void) {
   let over = false
   return (dt: number, weather: number) => {
     if (game.mode === 'over' && !over) {
+      if (game.policeResult) el('finish').querySelector('h2')!.textContent = game.policeResult
       el('rewards').textContent = bank(game)
       el('post').hidden = game.free || game.distance < 1
       if (!game.free) prefs.best = Math.max(prefs.best, game.score)

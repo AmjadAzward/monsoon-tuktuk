@@ -22,8 +22,7 @@ try {
   await page.keyboard.up('ArrowDown')
   await page.keyboard.press('d')
   await page.keyboard.press('d')
-  // Ask slower traffic to move out of the drop-off lane. A pedestrian can
-  // hold the vehicle at a crossing for 5.5 seconds before the last approach.
+  // Ask slower traffic to move out of the drop-off lane.
   const approach = async (remaining, timeout) => {
     const until = Date.now() + timeout
     while (Date.now() < until) {

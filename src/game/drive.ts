@@ -5,6 +5,9 @@ import { firstCrossing, chaseSeconds, lineAt, nextLight, phaseAt } from './light
 import { Fares } from './fares.ts'
 export const laneWidth = 3.44
 export const crossingSpacing = districtLength
+export const walkingSeconds = 5.5
+export const escapeSpeed = 10 // metres per second
+export const captureSeconds = 3
 export const types = ['Car', 'Bus', 'Bike'] as const
 export type Kind = (typeof types)[number]
 export const half = { Car: 2, Bus: 3.8, Bike: 1 }
@@ -66,6 +69,8 @@ export class Drive {
   }
 
   chase = 0
+  capture = 0
+  policeResult: 'Arrested' | 'Surrendered' | null = null
   get front() {
     return this.distance + this.spec.length
   }
@@ -87,8 +92,60 @@ export class Drive {
   get crossingAhead() {
     return this.crossAt - this.distance
   }
-  get yielding() {
-    return this.crossing > 0 && this.crossingAhead < 12
+  private returning = false
+  private pedestrians(dt: number) {
+    if (this.crossingAhead < -10) {
+      this.crossAt += crossingSpacing
+      this.crossing = 0
+    }
+    const ahead = this.crossingAhead
+    // The walker waits at the curb for a slow approach. The driver keeps full control.
+    if (
+      !this.chase &&
+      this.distance > 100 &&
+      this.crossed !== this.crossAt &&
+      ahead > (this.speed < 0.5 ? 9 : 21) &&
+      ahead < 34 &&
+      this.speed < 3 &&
+      !this.fleet.some((v) => v.live && Math.abs(v.ahead - ahead) < 10)
+    ) {
+      this.crossing = walkingSeconds
+      this.crossed = this.crossAt
+      this.returning = false
+    }
+    if (!this.crossing) return
+    // If the driver accelerates again, hurry to the nearer sidewalk along the stripes.
+    const hurry = this.speed >= 3 || (this.speed > 0.5 && ahead < 18) || this.chase > 0
+    if (hurry && this.crossing > walkingSeconds / 2) this.returning = true
+    if (this.returning) {
+      this.crossing += dt * 3
+      if (this.crossing >= walkingSeconds) {
+        this.crossing = 0
+        this.crossed = -1
+      }
+    } else this.crossing = Math.max(0, this.crossing - dt * (hurry ? 3 : 1))
+  }
+  private caught(surrender: boolean) {
+    this.policeResult = surrender ? 'Surrendered' : 'Arrested'
+    this.mode = 'over'
+    this.speed = this.grace = this.chase = 0
+    this.brake = this.gas = false
+  }
+  private pursue(dt: number) {
+    if (!this.chase) return
+    // At rest the bike closes the full gap in three seconds. Speed opens it back up.
+    const closing = Math.max(-1, 1 - this.speed / escapeSpeed)
+    // A stopped driver cannot run out the escape timer, even in its final second.
+    const stopped = this.speed < 0.5
+    const active = stopped ? dt : Math.min(this.chase, dt)
+    this.capture = Math.max(0, this.capture + (closing * active) / captureSeconds)
+    if (!stopped) this.chase = Math.max(0, this.chase - dt)
+    if (this.capture >= 1 - 1e-9) {
+      this.caught(this.brake && stopped)
+    } else if (!this.chase) {
+      this.capture = 0
+      this.announce('Escaped the police!')
+    }
   }
   grace = 0
   horn = 0
@@ -210,31 +267,11 @@ export class Drive {
     )
     // Reserve power keeps the next pickup reachable on an empty tank.
     if (!this.free && !this.fuel) this.speed = Math.min(this.speed, Math.max(9, this.speed - 12 * dt))
-    if (this.crossingAhead < -10) this.crossAt += crossingSpacing
-    const ahead = this.crossingAhead
-    // Start yielding earlier at high speeds to avoid snapping down to city speed.
-    const approach = Math.max(33, (this.speed * this.speed) / 36 + 5)
-    if (
-      this.distance > 100 &&
-      ahead > 19 &&
-      ahead < approach &&
-      this.crossed !== this.crossAt &&
-      !this.fleet.some((v) => v.live && Math.abs(v.ahead - ahead) < 9)
-    ) {
-      this.crossing = 5.5
-      this.crossed = this.crossAt
-    }
-    if (this.crossing > 0) {
-      this.crossing = Math.max(0, this.crossing - dt)
-      this.speed = Math.min(this.speed, Math.sqrt(36 * Math.max(0, ahead - 4)))
-    }
-    if (this.fares.hold > 0) this.speed = 0
+    this.pursue(dt)
+    if (this.policeResult) return
+    this.pedestrians(dt)
     const travel = this.speed * dt
     const lightIndex = nextLight(this.front)
-    if (this.chase > 0) {
-      this.chase = Math.max(0, this.chase - dt)
-      if (!this.chase) this.announce('Chase over')
-    }
     // Judge the nose at the instant it crosses, even if the light changes mid-step.
     if (travel > 0 && this.front + travel >= lineAt(lightIndex)) {
       const atLine = this.elapsed - dt + this.lightAhead / this.speed
@@ -272,6 +309,10 @@ export class Drive {
           this.multiplier = 1
           this.fares.roughness += 0.68
           this.speed *= 0.25
+          if (this.chase) {
+            this.capture = Math.min(1, this.capture + 0.3)
+            if (this.capture === 1) return this.caught(false)
+          }
           this.grace = 2
           this.announce('Crash!')
           if (!this.free && this.crashes >= 3) {

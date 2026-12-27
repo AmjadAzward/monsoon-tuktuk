@@ -30,7 +30,6 @@ export class Fares {
   tips = 0
   completed = 0
   roughness = 0
-  hold = 0
   lastTip = 0
   next(game: Drive) {
     this.onboard = false
@@ -50,16 +49,13 @@ export class Fares {
       game.lightAhead < game.stoppingDistance + 30 &&
       (game.brake || game.speed < 0.5)
     if (!waiting && !game.crossing) this.seconds -= dt
-    this.hold = Math.max(0, this.hold - dt)
     const inZone = Math.abs(this.remaining) <= 6 && Math.abs(game.x - this.side * 3.44) < 1.13
     if (this.seconds <= 0 || this.remaining < -6) {
       game.announce(this.onboard ? 'Fare missed' : 'Passenger missed')
       this.next(game)
     } else if (inZone && !this.onboard && game.brake && game.speed < 0.65) {
-      game.speed = 0
       this.onboard = true
       this.roughness = 0
-      this.hold = 0.65
       this.side = -this.side
       this.remaining = this.dropAt - game.distance
       this.budget = this.seconds = Math.ceil(this.remaining / game.cruise + 12 - game.difficulty * 5)

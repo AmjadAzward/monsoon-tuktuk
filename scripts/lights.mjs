@@ -50,10 +50,41 @@ try {
   })
   await p.waitForSelector('#light[data-color=green]')
   await snap('green')
-  await p.waitForSelector('#pursuit', { state: 'hidden', timeout: 15000 })
+  await p.waitForSelector('#capture[aria-valuenow]:visible')
+  await snap('closing')
+  await p.waitForSelector('#finish:visible', { timeout: 5000 })
+  assert.equal(await p.textContent('#finish h2'), 'Arrested')
+  await snap('arrested')
+  await p.click('#again')
+  assert.equal(await p.evaluate(() => drive.capture), 0)
+  await p.keyboard.down('s')
+  await p.evaluate(() => {
+    drive.chase = 12
+    drive.speed = 14
+  })
+  await p.waitForFunction(() => drive.capture > 0.4)
+  await snap('surrender')
+  await p.waitForSelector('#finish:visible', { timeout: 5000 })
+  assert.equal(await p.textContent('#finish h2'), 'Surrendered')
+  await p.keyboard.up('s')
+  await p.click('#again')
+  await p.evaluate(() => {
+    drive.chase = 12
+    drive.elapsed = 9
+    drive.gas = true
+    for (let i = 0; i < 990; i++) {
+      drive.fleet.forEach((v) => (v.live = false))
+      drive.tick(1 / 90)
+    }
+  })
+  await p.waitForSelector('#pursuit:visible')
+  await p.waitForSelector('#pursuit', { state: 'hidden', timeout: 4000 })
+  assert.equal(await p.evaluate(() => drive.mode), 'driving')
   assert.equal(await p.evaluate(() => drive.chase), 0)
   assert.deepEqual(errors, [])
-  console.log('Traffic lights, red-light pursuit, pause, cockpit and timed escape passed.')
+  console.log(
+    'Traffic lights, red-light pursuit, pause, cockpit, arrest, surrender and timed escape passed.',
+  )
 } finally {
   await browser.close()
 }
