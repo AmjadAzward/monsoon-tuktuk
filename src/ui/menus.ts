@@ -1,3 +1,4 @@
+import { careerMenus } from './career'
 import { bank, driver } from '../game/profile'
 import { Drive } from '../game/drive'
 import { controls } from '../game/input'
@@ -7,6 +8,7 @@ import { card, shareCard } from './card'
 
 export function menus(game: Drive, sky: CanvasImageSource, apply: () => void) {
   const el = (id: string) => document.getElementById(id)!
+  careerMenus(game)
   const settings = el('settings') as HTMLDialogElement
   const graphics = el('graphics') as HTMLSelectElement
   for (const key of ['dynamic', 'flashes'] as const) {
@@ -101,13 +103,21 @@ export function menus(game: Drive, sky: CanvasImageSource, apply: () => void) {
   el('options').onclick = el('pause-options').onclick = () => settings.showModal()
   el('done').onclick = () => settings.close()
   addEventListener('keydown', (e) => {
-    if (!e.repeat && e.key.toLowerCase() === 'm' && !e.metaKey && !e.ctrlKey) el('mute').click()
+    if (
+      !(e.target instanceof HTMLInputElement) &&
+      !e.repeat &&
+      e.key.toLowerCase() === 'm' &&
+      !e.metaKey &&
+      !e.ctrlKey
+    )
+      el('mute').click()
   })
   refresh()
   let over = false
   return (dt: number, weather: number) => {
     if (game.mode === 'over' && !over) {
-      bank(game)
+      el('rewards').textContent = bank(game)
+      el('post').hidden = game.free || game.distance < 1
       if (!game.free) prefs.best = Math.max(prefs.best, game.score)
       save('best', prefs.best)
       refresh()

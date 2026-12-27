@@ -157,3 +157,42 @@ test('API retries concurrent writes, hides driver IDs and limits repeat submissi
   assert.equal((await post(run)).status, 429)
   assert.deepEqual(await (await fetch(url)).json(), { rows: [{ name: run.name, score: run.score }] })
 })
+
+import { bank, daily, driver, career } from '../src/game/profile.ts'
+test('daily reward pays once, rolls over at Colombo midnight and excludes free rides', () => {
+  const g = road()
+  const now = Date.UTC(2026, 11, 27, 18, 29, 59)
+  g.distance = 1200
+  g.near = 3
+  g.fares.completed = 2
+  g.fares.money = 540
+  g.fares.tips = 80
+  g.free = true
+  bank(g, now)
+  assert.equal(driver.cash, 300)
+  assert.equal(career().xp, 0)
+  g.free = false
+  assert.match(bank(g, now), /Daily/)
+  assert.equal(driver.cash, 1040)
+  bank(g, now)
+  assert.equal(driver.cash, 1580)
+  assert.equal(driver.today.earnings, 1080)
+  assert.equal(career().level, 2)
+  assert.ok(career().badges[0][1])
+  assert.equal(daily(now + 1000).progress, 0)
+  assert.equal(driver.today.paid, false)
+  assert.equal(driver.challenges, 1)
+})
+test('reserve caps speed and a completed delivery refills the tank', () => {
+  const g = road()
+  g.fuel = 0
+  g.speed = 16
+  g.gas = true
+  for (let i = 0; i < 220; i++) g.tick(0.01)
+  assert.equal(g.speed, 9)
+  Object.assign(g.fares, { onboard: true, side: 0, remaining: 1 })
+  g.tick(0.01)
+  assert.equal(g.fuel, 400)
+  g.tick(0.01)
+  assert.ok(g.speed > 9)
+})

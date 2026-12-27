@@ -35,6 +35,7 @@ export class Drive {
   manual = false
   gas = false
   engine = 0
+  fuel = 1200
   response = 1
   crashes = 0
   fares = new Fares()
@@ -77,6 +78,7 @@ export class Drive {
     return Math.min(1, this.distance / 2400)
   }
   get cruise() {
+    if (!this.free && !this.fuel) return 9
     if (this.manual) return 24
     return 13 + this.difficulty * 11
   }
@@ -139,6 +141,8 @@ export class Drive {
       this.manual || this.gas ? 24 : Math.max(this.cruise, this.speed - 3.6 * dt),
       Math.max(0, this.speed + dt * acceleration * (acceleration > 0 ? 1 + this.engine * 0.15 : 1)),
     )
+    // Reserve power keeps the next pickup reachable on an empty tank.
+    if (!this.free && !this.fuel) this.speed = Math.min(this.speed, Math.max(9, this.speed - 12 * dt))
     const ahead = this.crossAt - this.distance
     if (ahead < -10) this.crossAt += 148.8
     if (
@@ -207,7 +211,14 @@ export class Drive {
         }
       }
     }
-    if (!this.free) this.fares.tick(this, dt)
+    if (!this.free) {
+      const previous = this.fares.completed
+      const fuel = this.fuel
+      this.fuel = Math.max(0, this.fuel - this.speed * dt)
+      if (fuel > 0 && !this.fuel) this.announce('Reserve · Finish a fare to refuel', 2.5)
+      this.fares.tick(this, dt)
+      if (this.fares.completed > previous) this.fuel = Math.min(1200, this.fuel + 400)
+    }
     const spacing = 27 - 12 * this.difficulty
     if (farthest < 94 - spacing) {
       const lane = Math.floor(Math.random() * 3) - 1

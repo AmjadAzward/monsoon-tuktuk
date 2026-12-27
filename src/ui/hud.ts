@@ -32,6 +32,8 @@ export function instruments(game: Drive) {
     set('fare', 'Fare · Rs ' + f.price)
     set('speed', Math.round(game.speed * 3.6).toString())
     set('meters', Math.floor(game.distance) + ' m')
+    set('tank', game.free ? '' : game.fuel ? 'Fuel ' + Math.ceil(game.fuel / 12) + '%' : 'Reserve')
+    get('tank').classList.toggle('low', game.fuel < 240)
     set(
       'notice',
       game.mode === 'paused' ? 'Paused' : game.noticeTime ? game.notice : game.horn ? 'Beep!' : '',

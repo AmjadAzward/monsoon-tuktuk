@@ -1134,3 +1134,148 @@ dialog {
     right: calc(var(--pad) + 112px);
   }
 }
+
+#ride #tank {
+  color: #8de3c6;
+}
+#ride #tank.low {
+  color: var(--gold);
+}
+.after {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 4px 20px;
+}
+#post {
+  color: var(--gold);
+}
+#rewards {
+  width: 100%;
+  color: #83f7d8;
+  font: 800 17px 'Barlow Condensed';
+  text-transform: uppercase;
+  letter-spacing: 0.035em;
+}
+#rewards:empty,
+#board-status:empty,
+#ranks:empty {
+  display: none;
+}
+#logbook .panel,
+#standings .panel {
+  width: min(450px, 92vw);
+}
+#logbook p,
+#entry p {
+  font-size: 14px;
+}
+.track {
+  background: #ffffff25;
+  height: 6px;
+  border-radius: 12px;
+  overflow: hidden;
+  margin: 8px 0;
+}
+.track div {
+  height: 100%;
+  background: var(--gold);
+}
+#goal-bar {
+  background: #83f7d8;
+}
+.mission {
+  background: #091521;
+  border: 1px solid #ffffff22;
+  border-radius: 14px;
+  padding: 12px 14px;
+}
+#figures,
+#badges {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 10px;
+}
+#figures {
+  grid-template-columns: repeat(3, 1fr);
+  font-size: 13px;
+  color: #b5cbdc;
+}
+#figures strong {
+  display: block;
+  font: 800 19px 'Barlow Condensed';
+  color: white;
+}
+#badges div {
+  color: #b6cada;
+  font-size: 14px;
+}
+#badges .earned,
+#ranks .mine {
+  color: #83f7d8;
+}
+#ranks {
+  margin: 0;
+  padding: 0;
+  max-height: 47dvh;
+  overflow: auto;
+}
+#ranks li {
+  display: grid;
+  grid-template-columns: 36px 1fr auto;
+  align-items: center;
+  padding: 8px 10px;
+  border-bottom: 1px solid #ffffff21;
+  font-size: 17px;
+  font-variant-numeric: tabular-nums;
+}
+#ranks li b {
+  font: 800 19px 'Barlow Condensed';
+  color: #aac6d8;
+}
+#ranks li:nth-child(-n + 3) b,
+#entry #offer {
+  color: var(--gold);
+}
+#entry {
+  display: grid;
+  gap: 14px;
+}
+#entry #offer {
+  font: 800 20px 'Barlow Condensed';
+  text-transform: uppercase;
+}
+#nickname {
+  font: 600 17px Barlow;
+  width: 56%;
+  padding: 10px 12px;
+  border: 1px solid #fff6;
+  background: #071521;
+  border-radius: 12px;
+}
+@media (max-width: 760px) and (min-height: 541px) {
+  #view {
+    bottom: calc(var(--pad) + 136px);
+  }
+  #advice {
+    max-width: 88vw;
+    white-space: normal;
+    text-align: center;
+  }
+}
+@media (max-height: 530px) {
+  #hub {
+    top: calc(var(--pad) + 84px);
+  }
+  #hub svg {
+    width: 16px;
+    height: 16px;
+  }
+  #hub button {
+    gap: 6px;
+  }
+  .after {
+    gap: 0 12px;
+  }
+}

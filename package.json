@@ -10,7 +10,8 @@
     "check:scene": "node scripts/check.mjs",
     "test": "node --test scripts/rules.test.mjs",
     "check:mobile": "node scripts/mobile.mjs",
-    "check:ride": "node scripts/ride-check.mjs && node scripts/fares-check.mjs && node scripts/menus-check.mjs"
+    "check:ride": "node scripts/ride-check.mjs && node scripts/fares-check.mjs && node scripts/menus-check.mjs",
+    "check:features": "node scripts/features.mjs && node scripts/career.mjs"
   },
   "dependencies": {
     "@vercel/blob": "^3.0.1",

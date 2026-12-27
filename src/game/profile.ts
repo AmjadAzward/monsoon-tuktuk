@@ -29,6 +29,10 @@ const key = 'monsoon.driver'
 function initial() {
   return {
     cash: 300,
+    today: emptyDay(),
+    alias: '',
+    id: '',
+    challenges: 0,
     owned: slots.map((s) => s + 0),
     equipped: { Paint: 0, Rims: 0, Lights: 0, Engine: 0 },
     earnings: 0,
@@ -41,6 +45,7 @@ function initial() {
 }
 function restore() {
   const data = initial()
+  if (typeof window === 'undefined') return data
   try {
     const saved = JSON.parse(localStorage.getItem(key) || 'null')
     if (!saved) return data
@@ -55,6 +60,7 @@ function restore() {
 }
 export const driver = restore()
 export function persist() {
+  if (typeof window === 'undefined') return
   try {
     localStorage.setItem(key, JSON.stringify(driver))
   } catch {
@@ -72,14 +78,75 @@ export function equip(slot: Slot, id: number) {
   driver.equipped[slot] = id
   persist()
 }
-export function bank(g: Drive) {
-  if (g.free) return
+
+// Colombo midnight is 18:30 UTC. Credit a shift on the day it ends.
+function emptyDay(now = Date.now()) {
+  return {
+    date: Math.floor((now + 19800000) / 86400000),
+    rides: 0,
+    earnings: 0,
+    distance: 0,
+    paid: false,
+  }
+}
+export function daily(now = Date.now()) {
+  const day = emptyDay(now)
+  if (driver.today.date !== day.date) driver.today = day
+  const tasks = [
+    ['rides', 2, 'Deliver 2 passengers'],
+    ['distance', 1000, 'Drive 1,000 m'],
+    ['earnings', 400, 'Earn Rs 400 in fares'],
+  ] as const
+  const [key, target, goal] = tasks[day.date % tasks.length]
+  return { target, goal, progress: driver.today[key] }
+}
+export function career() {
+  const xp =
+    Math.floor(driver.distance / 10) + driver.rides * 80 + driver.near * 15 + driver.challenges * 100
+  const level = 1 + Math.floor(xp / 500)
+  const title = ['Rookie', 'Local', 'Regular', 'Veteran', 'Colombo legend'][
+    Math.min(4, Math.floor((level - 1) / 2))
+  ]
+  const badges = [
+    ['First fare', driver.rides >= 1],
+    ['10 km club', driver.distance >= 10000],
+    ['Rs 1,000 in tips', driver.tips >= 1000],
+    ['10 near misses', driver.near >= 10],
+    ['5 daily goals', driver.challenges >= 5],
+    ['25 passengers', driver.rides >= 25],
+  ] as const
+  return { xp, level, title, badges }
+}
+export function bank(g: Drive, now = Date.now()) {
+  if (g.free) return ''
+  const before = career()
+  daily(now)
+  const meters = Math.floor(g.distance)
   driver.earnings += g.fares.money
   driver.cash += g.fares.money
   driver.tips += g.fares.tips
   driver.rides += g.fares.completed
-  driver.distance += Math.floor(g.distance)
+  driver.distance += meters
   driver.near += g.near
   driver.runs++
+  driver.today.earnings += g.fares.money
+  driver.today.rides += g.fares.completed
+  driver.today.distance += meters
+  const { progress, target } = daily(now)
+  const bonus = !driver.today.paid && progress >= target
+  if (bonus) {
+    driver.today.paid = true
+    driver.challenges++
+    driver.cash += 200
+  }
   persist()
+  const after = career()
+  const badge = after.badges.find(([, earned], i) => earned && !before.badges[i][1])
+  return [
+    '+' + (after.xp - before.xp) + ' XP',
+    'Level ' + after.level,
+    bonus ? 'Daily +Rs 200' : badge?.[0],
+  ]
+    .filter(Boolean)
+    .join(' · ')
 }
