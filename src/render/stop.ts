@@ -5,6 +5,9 @@ export function stopMarker(scene: T.Scene, tuk: T.Group, game: Drive) {
   const root = new T.Group(),
     passenger = new T.Group()
   for (const part of [...tuk.children]) if (part.name.startsWith('Passenger')) passenger.add(part)
+  const walker = passenger.clone()
+  scene.add(walker)
+
   scene.add(root)
   root.add(passenger)
   const texture = canvasMap(256, 768, (c) => {
@@ -52,6 +55,15 @@ export function stopMarker(scene: T.Scene, tuk: T.Group, game: Drive) {
   root.add(flare)
   glow(flare, 0, 1.5, 0, 0xffbc39, 4, 5, 0.66)
   return () => {
+    const ahead = game.crossAt - game.distance
+    const step = game.crossed === game.crossAt ? 1 - game.crossing / 5.5 : 0
+    walker.visible = game.mode !== 'home' && ahead < 65
+    walker.position.set(
+      -5.27 + step * 10.54,
+      step > 0 && step < 1 ? 0.042 * Math.abs(Math.sin(step * 36)) : 0,
+      -ahead,
+    )
+    walker.rotation.y = 1.57
     const f = game.fares
     root.visible = !game.free && game.mode !== 'home' && f.remaining < 72
     root.position.set(f.side * laneWidth, 0, -f.remaining)

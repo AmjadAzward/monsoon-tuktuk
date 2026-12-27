@@ -45,7 +45,10 @@ export function wetRoad(map: T.Texture, low: boolean) {
     .mul(wear)
     .mul(light)
   const asphalt = vec3(0.028, 0.048, 0.071).mul(detail.b).mul(light)
-  const ground = asphalt.add(lines)
+  const crossing = smoothstep(0.48, 0.51, fract(x.mul(1.27)))
+    .mul(float(1).sub(smoothstep(4.8, 5, x)))
+    .mul(float(1).sub(smoothstep(1.4, 1.6, abs(fract(track.y.add(19).div(148.8)).sub(0.5).mul(148.8)))))
+  const ground = asphalt.add(lines).add(vec3(0.27, 0.29, 0.3).mul(wear).mul(crossing))
   const fresnel = float(0.48).add(smoothstep(0, 18, abs(p.y)).mul(0.4))
   const glossy = reflected
     .mul(fresnel)

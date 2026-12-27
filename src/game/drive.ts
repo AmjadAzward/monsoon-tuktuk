@@ -1,3 +1,4 @@
+import { traffic } from './traffic.ts'
 import { Fares } from './fares.ts'
 export const laneWidth = 3.44
 export const types = ['Car', 'Bus', 'Bike'] as const
@@ -5,6 +6,14 @@ export type Kind = (typeof types)[number]
 export const half = { Car: 2, Bus: 3.8, Bike: 1 }
 export const width = { Car: 0.91, Bus: 1.2, Bike: 0.39 }
 export type Vehicle = {
+  target: number
+  track: number
+  signal: number
+  cooldown: number
+  stop: number
+  dwell: number
+  cruise: number
+  braking: boolean
   kind: Kind
   lane: number
   ahead: number
@@ -36,11 +45,25 @@ export class Drive {
     return Math.floor(this.points)
   }
 
+  crossAt = 55.4
+  crossed = -1
+  crossing = 0
+  get yielding() {
+    return this.crossing > 0 && this.crossAt - this.distance < 12
+  }
   grace = 0
   horn = 0
   notice = ''
   noticeTime = 0
   fleet: Vehicle[] = Array.from({ length: 14 }, () => ({
+    target: 0,
+    track: 0,
+    signal: 0,
+    cooldown: 0,
+    stop: 0,
+    dwell: 0,
+    cruise: 0,
+    braking: false,
     kind: 'Car',
     lane: 0,
     ahead: 0,
@@ -78,7 +101,15 @@ export class Drive {
         kind,
         lane,
         ahead,
+        track: lane,
+        target: lane,
+        cooldown: 2.2,
+        signal: 0,
+        dwell: 0,
+        braking: false,
+        stop: Math.ceil((this.distance + ahead - 74) / 148.8) * 148.8 + 74,
         speed: 4.5 + lane * 0.6,
+        cruise: kind === 'Bike' ? 7.35 : kind === 'Bus' ? 3.9 : 4.5 + lane * 0.6,
         live: true,
         closest: 99,
         passed: false,
@@ -107,6 +138,23 @@ export class Drive {
       this.manual || this.gas ? 24 : Math.max(this.cruise, this.speed - 3.6 * dt),
       Math.max(0, this.speed + dt * acceleration),
     )
+    const ahead = this.crossAt - this.distance
+    if (ahead < -10) this.crossAt += 148.8
+    if (
+      this.distance > 100 &&
+      ahead > 19 &&
+      ahead < 33 &&
+      this.crossed !== this.crossAt &&
+      !this.fleet.some((v) => v.live && Math.abs(v.ahead - ahead) < 9)
+    ) {
+      this.crossing = 5.5
+      this.crossed = this.crossAt
+    }
+    if (this.crossing > 0) {
+      this.crossing = Math.max(0, this.crossing - dt)
+      this.speed = Math.min(this.speed, Math.sqrt(22 * Math.max(0, ahead - 4)))
+      if (!this.free) this.fares.seconds += dt
+    }
     if (this.fares.hold > 0) this.speed = 0
     this.distance += this.speed * dt
     this.points += this.speed * dt * this.multiplier
@@ -118,6 +166,7 @@ export class Drive {
     let farthest = 0
     for (const v of this.fleet) {
       if (!v.live) continue
+      traffic(this, v, dt)
       v.ahead += dt * (v.speed - this.speed)
       // Remove passed vehicles before they can rear-end a braking player.
       if ((v.passed && this.speed < v.speed) || v.ahead < -9 || v.ahead > 116) {
@@ -126,7 +175,7 @@ export class Drive {
       }
       farthest = Math.max(farthest, v.ahead)
       const end = half[v.kind] + 1.19
-      const gap = Math.abs(this.x - v.lane * laneWidth) - width[v.kind] - 0.655
+      const gap = Math.abs(this.x - v.track * laneWidth) - width[v.kind] - 0.655
       if (Math.abs(v.ahead) < end) {
         v.closest = Math.min(v.closest, gap)
         if (gap < 0 && !this.grace) {

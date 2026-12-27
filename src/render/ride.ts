@@ -56,6 +56,19 @@ export function rigVehicles(scene: T.Scene, tuk: T.Group, game: Drive) {
         0.66,
         0.68,
       )
+    for (const s of [-1, 1]) {
+      glow(
+        model,
+        s * (kind === 'Bus' ? 1 : kind === 'Car' ? 0.75 : 0.22),
+        kind === 'Bus' ? 1.17 : 0.77,
+        half[kind] + 0.1,
+        0xff8506,
+        1.45,
+        1.45,
+        3,
+      )
+      model.children.at(-1)!.userData.blink = s
+    }
     list.push(model)
     scene.add(model)
     return model
@@ -76,7 +89,14 @@ export function rigVehicles(scene: T.Scene, tuk: T.Group, game: Drive) {
       const model = assigned.get(v) ?? acquire(v.kind)
       model.visible = true
       assigned.set(v, model)
-      model.position.set(v.lane * laneWidth, 0, -v.ahead)
+      model.position.set(v.track * laneWidth, 0, -v.ahead)
+      model.rotation.y = v.signal > 0 ? 0 : (v.track - v.target) * 0.19
+      for (const part of model.children)
+        if (part instanceof T.Sprite) {
+          const blink = part.userData.blink
+          if (blink) part.visible = blink === v.target - v.lane && game.elapsed % 0.56 < 0.29
+          else part.scale.set(v.braking ? 2.8 : 1.1, v.braking ? 1.55 : 0.66, 1)
+        }
       for (const part of model.children) if (part.userData.fine) part.visible = v.ahead < 34
     }
 

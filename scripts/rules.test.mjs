@@ -81,3 +81,18 @@ test('free driving coasts without gas and has no timer or crash limit', () => {
   assert.equal(g.mode, 'driving')
   assert.equal(g.fares.seconds, 15)
 })
+test('a bus stops and resumes while an approaching bike signals and passes', () => {
+  const g = road()
+  g.spawn(-1, 69, 'Bus')
+  g.spawn(-1, 54, 'Bike')
+  g.fleet[1].cooldown = 0
+  let stopped = false,
+    merge = false
+  for (let i = 0; i < 600; i++) {
+    g.tick(0.01)
+    stopped ||= g.fleet[0].speed < 0.15
+    merge ||= g.fleet[1].signal > 0
+  }
+  assert.ok(stopped && g.fleet[0].speed > 1)
+  assert.ok(merge && g.fleet[1].lane === 0)
+})

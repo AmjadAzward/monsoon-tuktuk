@@ -146,6 +146,46 @@ function buildBlock(scene: T.Group, art: Art, variant: number, assets: T.Mesh[])
       0,
     )
   }
+  const bridge = variant === 2 || variant === 4
+  const market = variant === 3
+  if (bridge) {
+    const strip = variant === 2 ? cool : warm
+    for (let j = 0; j <= 6; j++) {
+      const z = 7 - j * 6.2
+      tube(
+        iron,
+        0.163,
+        [-5.9, 0, z],
+        [-5.9, 5.35, z],
+        [-5.15, 6.92, z],
+        [0, 7.3, z],
+        [5.15, 6.92, z],
+        [5.9, 5.35, z],
+        [5.9, 0, z],
+      )
+      rail(strip, 0, 7.045, z, 6, 0.057, 0.078)
+      if (j === 6) continue
+      for (const s of [-1, 1]) {
+        tube(iron, 0.117, [s * 5.94, j % 2 ? 1 : 5.6, z], [s * 5.94, j % 2 ? 5.6 : 1, z - 6.2])
+        rail(strip, s * 5.87, 1.05, z - 3.1, 0.085, 0.058, 6.2)
+        rail(iron, s * 5.96, 5.4, z - 3.1, 0.23, 0.21, 6.2)
+        rail(iron, s * 5.98, 0.55, z - 3.1, 0.32, 0.9, 6.2)
+        glow(scene, s * 5.75, 1.1, z, variant === 2 ? 0x39dcff : 0xff6a09, 2, 2, 0.75)
+      }
+    }
+  }
+  if (market) {
+    for (let j = 0; j < 5; j++) {
+      const z = 4 - j * 7.44
+      tube(cable, 0.02, [-7, 5.3, z], [0, 4.36, z], [7, 5.3, z])
+      for (let i = -5; i <= 5; i++) {
+        const x = i * 1.12,
+          y = 4.3 + x * x * 0.02
+        put(new T.SphereGeometry(0.115, 8, 6).scale(1, 1.54, 1), i % 2 ? warm : cool, x, y, z)
+        if (i % 3 === 0) glow(scene, x, y, z + 0.12, 0xff8d33, 1.3, 1.5, 0.74)
+      }
+    }
+  }
   const shops = [art.rasa, art.kavi].map(
     (map) => new T.MeshBasicMaterial({ map, color: new T.Color(0.95, 1, 1.08) }),
   )
@@ -199,54 +239,57 @@ function buildBlock(scene: T.Group, art: Art, variant: number, assets: T.Mesh[])
       curbs.setMatrixAt(count, matrix.makeTranslation(s * 5.52, 0.082, 6.9 - (j * 37.2) / 38))
       curbs.setColorAt(count++, j % 2 === 0 ? curbDark.color : new T.Color(0.86, 0.84, 0.74))
     }
-    for (let i = 0; i < 6; i++) {
-      const style = (Math.floor(i / 3) + variant + (s === 1 ? 1 : 0)) % 2
-      const bay = ((s === 1 ? 2 - (i % 3) : i % 3) + variant) % 3
-      shop(s, 4 - i * 6.2 + (s === 1 ? -1.25 : 0), style, bay, 5.92 + rng() * 1.6)
-    }
-    for (let i = 0; i < 3; i++) {
-      const z = 2.2 - 12.4 * i + (s === 1 ? -3.15 : 0)
-      const x = s * 5.98,
-        lx = s * 3.85
-      const cold = ((i + variant) % 3 === 1) !== (s === 1)
-      place('Lamp', x, z, s === 1 ? 0 : pi)
-      rail(cold ? cool : warm, lx, 5.953, z, 0.96, 0.062, 0.311, 0.022)
-      glow(scene, lx, 5.91, z + 0.06, cold ? 0x7fe9ff : 0xff973e, 5.7, 5.45, 1.23)
-      glow(scene, lx, 5.946, z + 0.08, cold ? 0xb7ffff : 0xffcf73, 8.1, 0.12, 0.61)
-      {
-        for (let j = 0; j < 4; j++) {
-          const y = 5.46 + j * 0.14
-          tube(
-            cable,
-            j === 0 ? 0.022 : 0.011,
-            [x, y, z],
-            [x + s * 0.27, y - 0.68 - rng() * 0.53, z + 6],
-            [x, y, z + 12.4],
-          )
-        }
+    if (!bridge)
+      for (let i = 0; i < 6; i++) {
+        const style = (Math.floor(i / 3) + variant + (s === 1 ? 1 : 0)) % 2
+        const bay = ((s === 1 ? 2 - (i % 3) : i % 3) + variant) % 3
+        shop(s, 4 - i * 6.2 + (s === 1 ? -1.25 : 0), style, bay, 5.92 + rng() * 1.6)
       }
-      if ((i + variant) % 3 !== 2)
-        place(
-          'Palm',
-          s * (6.33 + rng() * 0.53),
-          z - 5.1,
-          (s === 1 ? 0 : pi) + rng() - 0.5,
-          0.81 + rng() * 0.26,
-        )
-    }
+    if (!bridge)
+      for (let i = 0; i < 3; i++) {
+        const z = 2.2 - 12.4 * i + (s === 1 ? -3.15 : 0)
+        const x = s * 5.98,
+          lx = s * 3.85
+        const cold = ((i + variant) % 3 === 1) !== (s === 1)
+        place('Lamp', x, z, s === 1 ? 0 : pi)
+        rail(cold ? cool : warm, lx, 5.953, z, 0.96, 0.062, 0.311, 0.022)
+        glow(scene, lx, 5.91, z + 0.06, cold ? 0x7fe9ff : 0xff973e, 5.7, 5.45, 1.23)
+        glow(scene, lx, 5.946, z + 0.08, cold ? 0xb7ffff : 0xffcf73, 8.1, 0.12, 0.61)
+        {
+          for (let j = 0; j < 4; j++) {
+            const y = 5.46 + j * 0.14
+            tube(
+              cable,
+              j === 0 ? 0.022 : 0.011,
+              [x, y, z],
+              [x + s * 0.27, y - 0.68 - rng() * 0.53, z + 6],
+              [x, y, z + 12.4],
+            )
+          }
+        }
+        if ((i + variant) % 3 !== 2)
+          place(
+            'Palm',
+            s * (6.33 + rng() * 0.53),
+            z - 5.1,
+            (s === 1 ? 0 : pi) + rng() - 0.5,
+            0.81 + rng() * 0.26,
+          )
+      }
   }
   scene.add(curbs)
-  for (let k = 0; k < 1; k++)
-    for (let j = 0; j < 2; j++) {
-      const z = -16 - k * 20 - rng() * 2.7
-      tube(
-        cable,
-        j === 0 ? 0.023 : 0.013,
-        [-8, 7.12, z],
-        [1, 6.44 + j * 0.237, z + 1.3],
-        [8, 7.5, z + 3.7],
-      )
-    }
+  if (!bridge)
+    for (let k = 0; k < 1; k++)
+      for (let j = 0; j < 2; j++) {
+        const z = -16 - k * 20 - rng() * 2.7
+        tube(
+          cable,
+          j === 0 ? 0.023 : 0.013,
+          [-8, 7.12, z],
+          [1, 6.44 + j * 0.237, z + 1.3],
+          [8, 7.5, z + 3.7],
+        )
+      }
   const signs: [number, number, string, string, boolean][] = [
     [-1, -7.5, 'HOTEL', '#ff3926', true],
     [1, -5.6, 'KAVI TEA', '#ffbe43', false],
@@ -268,22 +311,24 @@ function buildBlock(scene: T.Group, art: Art, variant: number, assets: T.Mesh[])
     'KAVI',
     'OPEN',
   ]
-  for (const [s, z, label, color, vert] of signs) {
-    const title = variant ? names[(variant * 3 + Math.round(-z)) % names.length] : label
-    const w = vert ? 0.83 : 2.29,
-      h = vert ? 3.18 : 0.73,
-      y = vert ? 4.4 : 3.44,
-      x = s * (vert ? 6.54 : 6.84)
-    rail(iron, s * 7.3, y + h * 0.37, z, 2.44, 0.074, 0.087)
-    rail(iron, x, y, z, w + 0.08, h + 0.08, 0.23, 0.035)
-    put(new T.PlaneGeometry(w, h), lightbox(title, color, vert), x, y, z + 0.12)
-    glow(scene, x, y, z + 0.19, Number('0x' + color.slice(1)), vert ? 3.6 : 5, vert ? 5.3 : 2, 0.36)
-  }
+  if (!bridge)
+    for (const [s, z, label, color, vert] of signs) {
+      const title = variant ? names[(variant * 3 + Math.round(-z)) % names.length] : label
+      const w = vert ? 0.83 : 2.29,
+        h = vert ? 3.18 : 0.73,
+        y = vert ? 4.4 : 3.44,
+        x = s * (vert ? 6.54 : 6.84)
+      rail(iron, s * 7.3, y + h * 0.37, z, 2.44, 0.074, 0.087)
+      rail(iron, x, y, z, w + 0.08, h + 0.08, 0.23, 0.035)
+      put(new T.PlaneGeometry(w, h), lightbox(title, color, vert), x, y, z + 0.12)
+      glow(scene, x, y, z + 0.19, Number('0x' + color.slice(1)), vert ? 3.6 : 5, vert ? 5.3 : 2, 0.36)
+    }
   // Low shopfront clutter, pavement railings and utility markings.
   const timber = enamel(0x805f42, 0.76)
   const paint = basic(0xffbc57, 0.75)
   const foliage = enamel(0x47743a)
   for (const s of [-1, 1]) {
+    if (bridge) continue
     for (let i = 0; i < 24; i++) {
       const z = 3 - i * 1.54
       const x = s * 5.84
@@ -316,21 +361,22 @@ function buildBlock(scene: T.Group, art: Art, variant: number, assets: T.Mesh[])
     }
   }
   const stop = basic(0xff1001, 6)
-  for (const x of [-4.4, 4.4]) {
-    const z = x < 0 ? -24 : -28
-    tube(iron, 0.066, [x * 1.3, 0, z], [x * 1.3, 3.41, z], [x * 1.26, 4.02, z], [x, 4.08, z])
-    rail(cable, x, 3.55, z, 0.51, 1.39, 0.32, 0.12)
-    for (let j = 0; j < 3; j++) {
-      put(
-        new T.CylinderGeometry(0.161, 0.161, 0.15, 24).rotateX(pi / 2),
-        j ? iron : stop,
-        x,
-        3.96 - 0.4 * j,
-        z + 0.154,
-      )
+  if (!bridge)
+    for (const x of [-4.4, 4.4]) {
+      const z = x < 0 ? -24 : -28
+      tube(iron, 0.066, [x * 1.3, 0, z], [x * 1.3, 3.41, z], [x * 1.26, 4.02, z], [x, 4.08, z])
+      rail(cable, x, 3.55, z, 0.51, 1.39, 0.32, 0.12)
+      for (let j = 0; j < 3; j++) {
+        put(
+          new T.CylinderGeometry(0.161, 0.161, 0.15, 24).rotateX(pi / 2),
+          j ? iron : stop,
+          x,
+          3.96 - 0.4 * j,
+          z + 0.154,
+        )
+      }
+      glow(scene, x, 3.96, z + 0.29, 0xff2604, 3.62, 3.62, 1.6)
     }
-    glow(scene, x, 3.96, z + 0.29, 0xff2604, 3.62, 3.62, 1.6)
-  }
   for (const [m, list] of batches) {
     const batch = new T.Mesh(mergeGeometries(list), m)
     batch.userData.detail = [timber, foliage, paint].includes(m as T.MeshStandardMaterial)

@@ -36,6 +36,17 @@ try {
   await page.waitForTimeout(1600)
   assert.equal(await page.evaluate(() => drive.speed), 0)
   await page.keyboard.up('s')
+  await page.evaluate(() => {
+    drive.distance = 75
+    drive.fleet.forEach((v) => (v.live = false))
+  })
+  await snap('bridge')
+  await page.evaluate(() => {
+    drive.distance = 180
+    drive.fleet.forEach((v) => (v.live = false))
+  })
+  await page.waitForFunction(() => drive.crossing > 0)
+  await snap('crossing')
 } finally {
   console.log(errors.slice(0, 4))
   await browser.close()

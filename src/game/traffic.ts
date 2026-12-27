@@ -1,0 +1,68 @@
+import type { Drive, Vehicle } from './drive'
+const radius = { Car: 2, Bus: 3.8, Bike: 1 }
+
+// Reserve both lanes during a merge. Front and rear checks include a
+// closing-speed margin and leave the player time to react to the indicator.
+function openLane(g: Drive, v: Vehicle, lane: number) {
+  if (Math.abs(lane) > 1 || v.ahead < Math.max(18, g.speed * 1.7)) return false
+  if (!g.free && lane === g.fares.side && Math.abs(v.ahead - g.fares.remaining) < 13) return false
+  return !g.fleet.some(
+    (o) =>
+      o !== v &&
+      o.live &&
+      (o.lane === lane || o.target === lane) &&
+      Math.abs(o.ahead - v.ahead) <
+        radius[o.kind] + radius[v.kind] + 6 + Math.abs(o.speed - v.speed) * 1.4,
+  )
+}
+
+export function traffic(g: Drive, v: Vehicle, dt: number) {
+  v.cooldown = Math.max(0, v.cooldown - dt)
+  const world = g.distance + v.ahead
+  const gapToStop = v.stop - world
+  let desired = v.cruise
+  if (v.kind === 'Bus' && v.lane === -1) {
+    if (gapToStop < 11) {
+      desired = Math.min(desired, Math.sqrt(5 * Math.max(0, gapToStop)))
+      if (gapToStop < 0.25) {
+        desired = 0
+        v.dwell += dt
+        if (v.dwell > 3.5) {
+          v.stop += 148.8
+          v.dwell = 0
+        }
+      }
+    }
+  }
+  for (const o of g.fleet) {
+    if (o === v || !o.live || o.ahead <= v.ahead) continue
+    if (o.lane !== v.lane && o.lane !== v.target && o.target !== v.lane && o.target !== v.target)
+      continue
+    const space = o.ahead - v.ahead - radius[o.kind] - radius[v.kind]
+    desired = Math.min(desired, Math.max(0, (space - 2) * 0.75 + o.speed * 0.75))
+    if (space < 1.5) desired = 0
+  }
+  if (g.crossing > 0 && world < g.crossAt)
+    desired = Math.min(desired, Math.sqrt(7 * Math.max(0, g.crossAt - world - radius[v.kind] - 2)))
+  const blocked = desired < v.cruise - 1
+  const yielding = g.horn > 0 && v.lane === g.lane
+  if (v.kind !== 'Bus' && v.lane === v.target && !v.cooldown && (blocked || yielding || world > 115)) {
+    const direction = v.lane === 1 ? -1 : 1
+    for (const lane of [v.lane + direction, v.lane - direction]) {
+      if (openLane(g, v, lane)) {
+        v.target = lane
+        v.signal = 0.75
+        break
+      }
+    }
+    v.cooldown = 4 + Math.abs(v.lane) * 2
+  }
+  if (v.signal > 0) v.signal = Math.max(0, v.signal - dt)
+  else if (v.target !== v.lane) {
+    const delta = v.target - v.track
+    v.track += Math.sign(delta) * Math.min(Math.abs(delta), dt * 0.83)
+    if (v.track === v.target) v.lane = v.target
+  }
+  v.braking = desired < v.speed - 0.3 || v.speed < 0.3
+  v.speed += Math.max(-dt * 5, Math.min(dt * 2.8, desired - v.speed))
+}

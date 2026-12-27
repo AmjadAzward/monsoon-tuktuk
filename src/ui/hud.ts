@@ -63,6 +63,7 @@ export function instruments(game: Drive) {
             ? 'Free ride · ' + game.passes + ' passed'
             : '',
       )
+    if (game.crossing > 0) set('advice', 'Crosswalk · Auto brake')
     get('gas').hidden = !game.manual
     get('advice').classList.toggle('brake', !game.free && !idle && brake && !f.onboard && inLane)
     if (game.mode === 'over') set('result', game.score + ' points · Rs ' + f.money)
