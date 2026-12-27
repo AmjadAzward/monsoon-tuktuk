@@ -19,7 +19,13 @@ export function card(game: Drive, sky: CanvasImageSource) {
   const gold = '#ffc227'
   text('MONSOON', 60, 87, 53, 'white', true)
   text('TUK-TUK', 54, 146, 69, gold, true)
-  text(game.free ? 'COLOMBO   /   FREE RIDE' : 'COLOMBO   /   NIGHT SHIFT', 695, 80, 32)
+  text(
+    game.route.district(game.distance).name.toUpperCase() +
+      (game.free ? '   /   FREE RIDE' : '   /   SHIFT'),
+    668,
+    80,
+    30,
+  )
   text(
     game.vehicle.toUpperCase() +
       (game.free

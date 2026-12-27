@@ -22,9 +22,33 @@ try {
   await page.keyboard.up('ArrowDown')
   await page.keyboard.press('d')
   await page.keyboard.press('d')
-  await page.waitForFunction(() => drive.fares.remaining < 28, null, { timeout: 22000 })
+  // Ask slower traffic to move out of the drop-off lane. A pedestrian can
+  // hold the vehicle at a crossing for 5.5 seconds before the last approach.
+  const approach = async (remaining, timeout) => {
+    const until = Date.now() + timeout
+    while (Date.now() < until) {
+      const state = await page.evaluate(() => ({
+        trip: drive.fares.completed,
+        remaining: drive.fares.remaining,
+        aboard: drive.fares.onboard,
+        blocked:
+          !drive.horn &&
+          drive.fleet.some(
+            (v) => v.live && v.lane === drive.lane && v.target === v.lane && v.ahead > 0 && v.ahead < 42,
+          ),
+      }))
+      if (state.trip === 1) return
+      assert.ok(state.aboard, 'First fare ended before reaching the destination')
+      if (state.remaining < remaining) return
+      if (state.blocked) await page.keyboard.press('Space')
+      await page.waitForTimeout(100)
+    }
+    assert.fail('Drop-off approach timed out')
+  }
+  await approach(28, 26000)
   await snap('drop')
-  await page.waitForFunction(() => drive.fares.completed === 1, null, { timeout: 6000 })
+  await approach(0, 12000)
+  assert.equal(await page.evaluate(() => drive.fares.completed), 1)
   console.log('fare', await page.evaluate(() => [drive.fares.money, drive.fares.tips, drive.score]))
   // Inject successive hazards for repeatable end-of-run checks.
   await page.evaluate(() => {

@@ -4,7 +4,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="theme-color" content="#07121b" />
-    <title>Monsoon Tuk-Tuk · Pettah, Colombo</title>
+    <title>Monsoon Tuk-Tuk · Sri Lanka</title>
     <link rel="icon" href="/mark.svg" />
   </head>
   <body data-mode="home">
@@ -70,7 +70,9 @@
       </nav>
       <section class="place" aria-label="Location">
         <h2>
-          <svg><use href="#pin" /></svg>Pettah, Colombo
+          <button id="location" title="Choose starting location" aria-haspopup="dialog">
+            <svg><use href="#pin" /></svg><span>Pettah</span><svg><use href="#arrow" /></svg>
+          </button>
         </h2>
         <div>
           <svg><use href="#moon" /></svg>22:48 <i></i
@@ -155,6 +157,7 @@
         <small>Score</small>
         <strong id="score"></strong> <b id="combo"></b>
         <div id="lives"></div>
+        <small id="area"></small>
       </div>
       <div id="job">
         <span id="guide"></span>
@@ -241,7 +244,7 @@
     </dialog>
     <dialog id="standings">
       <section class="panel">
-        <h2>Colombo top 25</h2>
+        <h2>Sri Lanka top 25</h2>
         <form id="entry" hidden>
           <p id="offer"></p>
           <label
@@ -263,6 +266,14 @@
         <p role="status" id="board-status"></p>
         <ol id="ranks"></ol>
         <button class="secondary" id="close-board">Back</button>
+      </section>
+    </dialog>
+    <dialog id="places">
+      <section class="panel">
+        <h2>Start location</h2>
+        <p>Choose where to start. Keep driving to visit all ten areas.</p>
+        <div id="districts"></div>
+        <button id="close-places" class="secondary">Back</button>
       </section>
     </dialog>
     <dialog id="settings">
@@ -299,7 +310,8 @@
           <h3>How to ride</h3>
           <p>
             Career accelerates automatically. In Free Ride, hold W or ↑ for gas. Steer with ← → or A / D.
-            Hold ↓ or S to brake. C switches cameras. Space sounds the horn. Esc pauses.
+            Hold ↓ or S to brake. C switches cameras. Space asks the driver ahead to move over. Esc
+            pauses.
           </p>
           <p>On touchscreens, swipe to steer and hold to brake.</p>
           <p>

@@ -325,3 +325,41 @@ test('a boxed-in driver waits for a gap, and stops take priority over a horn', (
   cross.tick(0.01)
   assert.equal(cross.fleet[0].target, 0)
 })
+
+import { Route, districts, districtLength } from '../src/game/route.ts'
+test('each tour visits every area once and avoids repeats across laps', () => {
+  for (let start = 0; start < districts.length; start++) {
+    const route = new Route(start)
+    assert.equal(route.at(0), start)
+    let last = -1
+    for (let lap = 0; lap < 5; lap++) {
+      const seen = new Set()
+      for (let i = 0; i < districts.length; i++) {
+        const index = lap * districts.length + i
+        const id = route.at(index)
+        assert.notEqual(id, last)
+        seen.add(id)
+        last = id
+        assert.equal(route.district((index + 0.5) * districtLength), districts[id])
+      }
+      assert.equal(seen.size, districts.length)
+    }
+  }
+})
+test('the advertised fare destination belongs to the area at drop-off', () => {
+  const g = road()
+  for (let i = 0; i < 36; i++) {
+    g.fares.next(g)
+    g.distance += g.fares.remaining
+    g.fares.remaining = 0
+    g.lane = g.fares.side
+    g.x = g.lane * 3.44
+    g.speed = 0
+    g.brake = true
+    g.fares.tick(g, 0.01)
+    assert.ok(g.fares.onboard)
+    const area = g.route.district(g.distance + g.fares.remaining)
+    assert.ok(area.stops.includes(g.fares.name))
+    g.distance += g.fares.remaining
+  }
+})

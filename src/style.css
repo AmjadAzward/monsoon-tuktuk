@@ -1381,3 +1381,66 @@ dialog {
     font-size: 11px;
   }
 }
+#location {
+  gap: 6px;
+  text-shadow: inherit;
+  text-transform: uppercase;
+  font: inherit;
+  letter-spacing: inherit;
+}
+#location svg:last-child {
+  width: 15px;
+}
+#districts {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+#districts button {
+  font: 800 21px 'Barlow Condensed';
+  padding: 10px 12px;
+  border: 1px solid #ffffff35;
+  border-radius: 14px;
+  flex-direction: column;
+  align-items: start;
+  gap: 4px;
+  background: #06101c;
+}
+#districts button:hover {
+  border-color: var(--gold);
+}
+#districts small {
+  font: 600 13px Barlow;
+  margin: 0;
+}
+#districts [aria-pressed='true'] {
+  background: var(--gold);
+  color: #131923;
+}
+#districts [aria-pressed='true'] small {
+  color: inherit;
+}
+#ride #area {
+  font-size: 14px;
+  color: #9cecd9;
+  margin-top: 5px;
+}
+@media (max-width: 760px) {
+  #ride #area {
+    font-size: 11px;
+    margin-top: 2px;
+  }
+  #districts button {
+    font-size: 18px;
+    padding: 8px;
+  }
+  #location {
+    font-size: 18px;
+    gap: 3px;
+  }
+}
+@media (max-width: 360px) {
+  #location {
+    font-size: 16px;
+  }
+}

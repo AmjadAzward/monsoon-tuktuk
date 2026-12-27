@@ -1,3 +1,6 @@
+import { districts, blockLength, type Route } from '../game/route'
+import { horizon } from './horizon'
+import { landmarks } from './landmarks'
 import * as T from 'three/webgpu'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
@@ -48,17 +51,14 @@ function lightbox(title: string, color: string, vertical: boolean) {
 
 export function street(scene: T.Scene, art: Art) {
   const rng = randomSource(2498)
-  const sky = new T.Mesh(
-    new T.PlaneGeometry(228, 114),
-    new T.MeshBasicMaterial({ map: art.city, fog: false, transparent: true, color: 0xb4d0e0 }),
-  )
-  sky.position.set(-24, 17, -140)
-  scene.add(sky)
-  glow(scene, 0, 1, -55, 0x4582a6, 53, 13, 0.52)
+  const sky = horizon(scene, art.city)
+  const distantTraffic = new T.Group()
+  scene.add(distantTraffic)
+  glow(distantTraffic, 0, 1, -55, 0x4582a6, 53, 13, 0.52)
   for (let j = 0; j < 16; j++) {
     const z = -41 - rng() * 38,
       x = (rng() - 0.5) * 10
-    glow(scene, x, 0.61 + rng() * 0.75, z, x > 0 ? 0xacfaff : 0xff2106, 1.7, 1.7, 1.3)
+    glow(distantTraffic, x, 0.61 + rng() * 0.75, z, x > 0 ? 0xacfaff : 0xff2106, 1.7, 1.7, 1.3)
   }
 
   // Recycle full blocks behind the camera. Select the next variant well
@@ -70,47 +70,52 @@ export function street(scene: T.Scene, art: Art) {
     part.updateMatrix()
     art.tuk.remove(part)
   })
-  const blocks = Array.from({ length: 5 }, (_, i) => {
-    const block = new T.Group()
-    buildBlock(block, art, i, assets)
-    block.visible = false
-    for (const o of block.children) if (o instanceof T.Sprite) o.material.fog = true
-    scene.add(block)
+  const blocks = new Map<number, T.Group>()
+  const active: T.Group[] = []
+  function blockId(route: Route, n: number) {
+    return route.at(Math.floor(n / 4)) * 4 + (((n % 4) + 4) % 4)
+  }
+  function getBlock(id: number) {
+    let block = blocks.get(id)
+    if (!block) {
+      block = new T.Group()
+      buildBlock(block, art, id, assets)
+      block.visible = false
+      for (const o of block.children) if (o instanceof T.Sprite) o.material.fog = true
+      blocks.set(id, block)
+      scene.add(block)
+    }
     return block
-  })
-  let head = 0,
-    previous = 3
-  const queue = [0, 1, 2]
-  return (distance: number, mirrors: boolean, daylight: number) => {
-    sky.material.opacity = 1 - daylight * 0.93
-    const index = Math.floor(distance / 37.2)
-    if (index < head) {
-      previous = 3
-      head = 0
-      queue.splice(0, 3, 0, 1, 2)
+  }
+  let queued = -1
+  return (route: Route, distance: number, mirrors: boolean, daylight: number) => {
+    sky(route, distance, daylight)
+    const area = route.district(distance).scene
+    distantTraffic.visible = area === 'market' || area === 'rail' || area === 'city'
+    distantTraffic.position.x = 1.8 * Math.sin(distance * 0.031)
+    const index = Math.floor(distance / blockLength)
+    for (const block of active) block.visible = false
+    active.length = 0
+    for (let offset = mirrors ? -1 : 0; offset <= 2; offset++) {
+      const n = index + offset
+      const block = getBlock(blockId(route, n))
+      block.visible = true
+      for (const part of block.children) if (part.userData.detail) part.visible = offset !== 2
+      block.position.z = distance - n * blockLength
+      active.push(block)
     }
-    while (head < index) {
-      head++
-      const free = blocks.map((_, i) => i).filter((i) => !queue.includes(i))
-      previous = queue.shift()!
-      queue.push(free[Math.floor(Math.random() * free.length)])
+    // Prepare the next block off the rendering path while the driver approaches it.
+    const next = blockId(route, index + 3)
+    if (queued !== next && !blocks.has(next) && window.requestIdleCallback) {
+      queued = next
+      window.requestIdleCallback(() => getBlock(next), { timeout: 400 })
     }
-    blocks.forEach((b) => (b.visible = false))
-    // Keep the last block behind the cab for the rear-facing camera.
-    if (mirrors) {
-      const rear = blocks[previous]
-      rear.visible = true
-      rear.position.z = distance - (head - 1) * 37.2
-    }
-    queue.forEach((id, i) => {
-      const b = blocks[id]
-      b.visible = true
-      for (const part of b.children) if (part.userData.detail) part.visible = i !== 2
-      b.position.z = distance - (head + i) * 37.2
-    })
   }
 }
-function buildBlock(scene: T.Group, art: Art, variant: number, assets: T.Mesh[]) {
+function buildBlock(scene: T.Group, art: Art, id: number, assets: T.Mesh[]) {
+  const district = districts[Math.floor(id / 4)]
+  const section = id % 4
+  const variant = district.scene === 'market' ? [0, 1, 3, 5][section] : id + 10
   const instances = assets.map((part) => {
     const mesh = new T.InstancedMesh(part.geometry, part.material, 12)
     mesh.count = 0
@@ -139,7 +144,7 @@ function buildBlock(scene: T.Group, art: Art, variant: number, assets: T.Mesh[])
     batches.get(m)!.push(g.rotateY(ry).translate(x, y, z))
   }
   function rail(m: T.Material, x: number, y: number, z: number, w: number, h: number, d: number, r = 0) {
-    put(new RoundedBoxGeometry(w, h, d, 1, r || 0.008), m, x, y, z)
+    put(r ? new RoundedBoxGeometry(w, h, d, 1, r) : new T.BoxGeometry(w, h, d), m, x, y, z)
   }
   function tube(m: T.Material, r: number, ...points: Pt[]) {
     put(
@@ -155,10 +160,12 @@ function buildBlock(scene: T.Group, art: Art, variant: number, assets: T.Mesh[])
       0,
     )
   }
-  const bridge = variant === 2 || variant === 4
+  const bridge = district.scene === 'river' && (section === 0 || section === 3)
+  const shopsVisible = district.scene === 'market'
+
   const market = variant === 3
   if (bridge) {
-    const strip = variant === 2 ? cool : warm
+    const strip = section === 0 ? cool : warm
     for (let j = 0; j <= 6; j++) {
       const z = 7 - j * 6.2
       tube(
@@ -179,7 +186,7 @@ function buildBlock(scene: T.Group, art: Art, variant: number, assets: T.Mesh[])
         rail(strip, s * 5.87, 1.05, z - 3.1, 0.085, 0.058, 6.2)
         rail(iron, s * 5.96, 5.4, z - 3.1, 0.23, 0.21, 6.2)
         rail(iron, s * 5.98, 0.55, z - 3.1, 0.32, 0.9, 6.2)
-        glow(scene, s * 5.75, 1.1, z, variant === 2 ? 0x39dcff : 0xff6a09, 2, 2, 0.75)
+        glow(scene, s * 5.75, 1.1, z, section === 0 ? 0x39dcff : 0xff6a09, 2, 2, 0.75)
       }
     }
   }
@@ -237,6 +244,7 @@ function buildBlock(scene: T.Group, art: Art, variant: number, assets: T.Mesh[])
     }
   }
 
+  if (!shopsVisible && !bridge) landmarks(district, section, { scene, put, place, lightbox, shop, rng })
   const curbLight = enamel(0x696457),
     curbDark = enamel(0x191b1e)
   const curb = new RoundedBoxGeometry(0.34, 0.21, 0.947, 1, 0.024)
@@ -248,13 +256,13 @@ function buildBlock(scene: T.Group, art: Art, variant: number, assets: T.Mesh[])
       curbs.setMatrixAt(count, matrix.makeTranslation(s * 5.52, 0.082, 6.9 - (j * 37.2) / 38))
       curbs.setColorAt(count++, j % 2 === 0 ? curbDark.color : new T.Color(0.86, 0.84, 0.74))
     }
-    if (!bridge)
+    if (shopsVisible)
       for (let i = 0; i < 6; i++) {
         const style = (Math.floor(i / 3) + variant + (s === 1 ? 1 : 0)) % 2
         const bay = ((s === 1 ? 2 - (i % 3) : i % 3) + variant) % 3
         shop(s, 4 - i * 6.2 + (s === 1 ? -1.25 : 0), style, bay, 5.92 + rng() * 1.6)
       }
-    if (!bridge)
+    if (shopsVisible)
       for (let i = 0; i < 3; i++) {
         const z = 2.2 - 12.4 * i + (s === 1 ? -3.15 : 0)
         const x = s * 5.98,
@@ -287,7 +295,7 @@ function buildBlock(scene: T.Group, art: Art, variant: number, assets: T.Mesh[])
       }
   }
   scene.add(curbs)
-  if (!bridge)
+  if (shopsVisible)
     for (let k = 0; k < 1; k++)
       for (let j = 0; j < 2; j++) {
         const z = -16 - k * 20 - rng() * 2.7
@@ -320,7 +328,7 @@ function buildBlock(scene: T.Group, art: Art, variant: number, assets: T.Mesh[])
     'KAVI',
     'OPEN',
   ]
-  if (!bridge)
+  if (shopsVisible)
     for (const [s, z, label, color, vert] of signs) {
       const title = variant ? names[(variant * 3 + Math.round(-z)) % names.length] : label
       const w = vert ? 0.83 : 2.29,
@@ -337,7 +345,7 @@ function buildBlock(scene: T.Group, art: Art, variant: number, assets: T.Mesh[])
   const paint = basic(0xffbc57, 0.75)
   const foliage = enamel(0x47743a)
   for (const s of [-1, 1]) {
-    if (bridge) continue
+    if (!shopsVisible) continue
     for (let i = 0; i < 24; i++) {
       const z = 3 - i * 1.54
       const x = s * 5.84
@@ -370,7 +378,7 @@ function buildBlock(scene: T.Group, art: Art, variant: number, assets: T.Mesh[])
     }
   }
   const stop = basic(0xff1001, 6)
-  if (!bridge)
+  if (shopsVisible)
     for (const x of [-4.4, 4.4]) {
       const z = x < 0 ? -24 : -28
       tube(iron, 0.066, [x * 1.3, 0, z], [x * 1.3, 3.41, z], [x * 1.26, 4.02, z], [x, 4.08, z])

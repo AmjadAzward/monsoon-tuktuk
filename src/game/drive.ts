@@ -1,8 +1,9 @@
+import { Route, districtLength } from './route.ts'
 import { vehicles, type Ride } from './vehicles.ts'
 import { traffic } from './traffic.ts'
 import { Fares } from './fares.ts'
 export const laneWidth = 3.44
-export const crossingSpacing = 148.8
+export const crossingSpacing = districtLength
 export const types = ['Car', 'Bus', 'Bike'] as const
 export type Kind = (typeof types)[number]
 export const half = { Car: 2, Bus: 3.8, Bike: 1 }
@@ -29,6 +30,7 @@ export type Vehicle = {
 export type Mode = 'home' | 'driving' | 'paused' | 'over'
 export class Drive {
   mode: Mode = 'home'
+  route = new Route()
   vehicle: Ride = 'Tuk-tuk'
   get spec() {
     return vehicles[this.vehicle]
@@ -112,9 +114,11 @@ export class Drive {
     this.noticeTime = duration
   }
   start(free = false, manual = free, response = 1, vehicle: Ride = this.vehicle) {
+    const start = this.route.start
     Object.assign(this, new Drive())
+    if (start) this.route = new Route(start)
     this.vehicle = vehicle
-    this.fares.first(vehicle)
+    this.fares.first(vehicle, this)
     this.free = free
     this.manual = manual
     this.response = response

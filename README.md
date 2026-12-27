@@ -2,9 +2,15 @@
 
 [Play in your browser](https://monsoon-tuktuk.vercel.app/)
 
-Drive a tuk-tuk, car, bike or passenger van through Pettah, Colombo. Pick up passengers, earn rupees and try to finish the shift with all three hearts.
+Drive a tuk-tuk, car, bike or passenger van on a fictional route through Sri Lanka. Pick up passengers, earn rupees and try to finish the shift with all three hearts.
 
 ![Driving through Pettah toward the first passenger](previews/driving.jpg)
+
+## Locations
+
+On the title screen, select the location beside the pin in the lower left to change your starting point. The game remembers your choice. All ten areas are available in both modes. Look below the score during a ride to see where you are.
+
+The route connects Pettah, Fort, Galle Face, Colombo Port, Kandy, Nuwara Eliya, Port City, Kelani River, Katunayake and Ella. Distances are compressed for play. Each lap visits every area once, then reshuffles. Passenger fares draw from 30 stops based on the drop-off location.
 
 ## First ride
 
@@ -71,6 +77,7 @@ npm run check:scene
 npm run check:ride
 npm run check:features
 npm run check:vehicles
+npm run check:locations
 npm run check:mobile
 ```
 
@@ -80,11 +87,12 @@ Keep the development server at `http://localhost:5173/` for the browser checks. 
 - The ride checks cover steering, braking, fares, timers, collisions, pause, stored preferences, replay and PNG export.
 - The feature checks cover the garage, cockpit, changing weather, free rides, local career progress and score sharing between two browser contexts.
 - The vehicle check tests each selection, cockpit, pickup, replay and the saved selection. Locally it advances the simulation through each drop-off with traffic cleared.
+- The location check selects each area using touch, verifies saved choices after reload and starts a free ride.
 - The mobile check sends touch events in Chromium, rotates the viewport and tests the pickup and replay flows. Emulation does not measure a physical phone's GPU or battery life.
 
 ## Rendering and assets
 
-Three.js runs an endless route of five reusable street variants. A moving window keeps three blocks active, plus one behind the cockpit for the mirrors. The game reuses vehicles, applies distance-based detail and instances the shop structures, palms, lamps, kerbs and weather particles. The skyline is a scenic backdrop and shop interiors use textured elevations. The route is fictional.
+Three.js builds and caches 40 street blocks as you approach them. A moving window keeps three blocks active, plus one behind the cockpit for the mirrors. The game reuses vehicles, applies distance-based detail and instances the shop structures, palms, lamps, kerbs and weather particles. Skyline panoramas blend between areas. Shop interiors use textured elevations. The route is fictional.
 
 Automatic quality uses screen width, input type and available CPU cores. The Settings menu overrides it. Low reduces resolution, reflection detail and rain density and disables bloom and lens effects. Use `?gl` to test WebGL 2 or `?low` to force the lightest preset. The client includes Three.js and both rendering backends, so the production build reports a large JavaScript chunk.
 

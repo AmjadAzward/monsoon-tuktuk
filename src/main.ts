@@ -107,7 +107,7 @@ async function init() {
       return
     }
     redraw = false
-    route(game.distance, prefs.cockpit && game.mode !== 'home', daylight)
+    route(game.route, game.distance, prefs.cockpit && game.mode !== 'home', daylight)
     asphalt.daylight.value = daylight
     asphalt.travel.value = game.distance
     asphalt.crossingAhead.value = game.crossingAhead

@@ -1,17 +1,16 @@
 import { vehicles, type Ride } from './vehicles.ts'
 import type { Drive } from './drive'
-const stops = [
-  'Fort Station',
-  'Galle Face',
-  'Dutch Hospital',
-  'Town Hall',
-  'Slave Island',
-  'Lotus Tower',
-  'Viharamahadevi Park',
-]
 export class Fares {
   onboard = false
-  name = stops[0]
+  name = ''
+  private dropAt = 0
+  private destination(game: Drive) {
+    const pickup = game.distance + this.remaining
+    this.dropAt = pickup + 100 + this.price * 0.3 + Math.round(Math.min(1, pickup / 2400) * 75)
+    const stops = game.route.district(this.dropAt).stops
+    const options = stops.filter((stop) => stop !== this.name)
+    this.name = options[this.name ? Math.floor(Math.random() * options.length) : 0]
+  }
   side = -1
   remaining = 39
   seconds = 15
@@ -23,8 +22,9 @@ export class Fares {
     this.party = party
     this.price = Math.min(330, base + 15 * (party - 1))
   }
-  first(vehicle: Ride) {
+  first(vehicle: Ride, game: Drive) {
     this.offer(180, vehicle === 'Tuk-tuk' ? 1 : vehicles[vehicle].seats)
+    this.destination(game)
   }
   money = 0
   tips = 0
@@ -34,16 +34,13 @@ export class Fares {
   lastTip = 0
   next(game: Drive) {
     this.onboard = false
-    this.name =
-      stops[
-        (stops.indexOf(this.name) + 1 + Math.floor(Math.random() * (stops.length - 1))) % stops.length
-      ]
     this.side = Math.random() < 0.5 ? -1 : 1
     // Include time to change lanes before braking for a high-speed pickup.
     const approach = game.speed ** 2 / 38 + game.speed * 1.25
     this.remaining = Math.round(Math.max(approach, 48 + Math.random() * 26 + game.difficulty * 26))
     this.budget = this.seconds = 13 - game.difficulty * 3
     this.offer(150 + Math.floor(Math.random() * 7) * 30, 1 + Math.floor(Math.random() * game.spec.seats))
+    this.destination(game)
   }
   tick(game: Drive, dt: number) {
     this.remaining -= game.speed * dt
@@ -59,7 +56,7 @@ export class Fares {
       this.roughness = 0
       this.hold = 0.65
       this.side = -this.side
-      this.remaining = 100 + this.price * 0.3 + Math.round(game.difficulty * 75)
+      this.remaining = this.dropAt - game.distance
       this.budget = this.seconds = Math.ceil(this.remaining / game.cruise + 12 - game.difficulty * 5)
       game.announce(this.party + ' on board · Release brake', 1.9)
     } else if (inZone && this.onboard) {
