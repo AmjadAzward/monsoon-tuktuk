@@ -4,7 +4,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "tsc --noEmit && vite build && node scripts/offline.mjs",
+    "build": "tsc --noEmit && vite build && node build/offline.mjs",
     "preview": "vite preview",
     "model": "node scripts/model.mjs",
     "check:scene": "node scripts/check.mjs",

@@ -6,7 +6,7 @@ const files = readdirSync('dist', { recursive: true })
   .sort()
 const hash = createHash('sha256')
 for (const file of files) hash.update(file).update(readFileSync('dist/' + file))
-const worker = readFileSync('scripts/worker.js', 'utf8')
+const worker = readFileSync('build/worker.js', 'utf8')
 const version = hash.update(worker).digest('hex').slice(0, 16)
 writeFileSync(
   'dist/sw.js',
