@@ -1,3 +1,4 @@
+import { patrol } from './police'
 import { playerModel } from './rides'
 import { indicators } from './signals'
 import * as T from 'three/webgpu'
@@ -41,6 +42,7 @@ export function rigVehicles(scene: T.Scene, tuk: T.Group, game: Drive) {
   const options = (['Car', 'Bike', 'Van'] as const).map((kind) =>
     playerModel(tuk, kind, templates[kind], templates.Pillion),
   )
+  const pursue = patrol(scene, templates.Bike, game)
   const blink = indicators(chassis, 0.57, 0.712, 1.269, 0.139, 0.089, 0.245)
   const plate = chassis.getObjectByName('Registration')!
   const pool = new Map<Kind, T.Group[]>()
@@ -93,6 +95,7 @@ export function rigVehicles(scene: T.Scene, tuk: T.Group, game: Drive) {
   const blade = new T.Vector3(0, -0.244, 0.97).normalize()
   return (cam: T.PerspectiveCamera, dt: number) => {
     const home = game.mode === 'home'
+    const chase = pursue(dt)
     const x = home ? 0 : game.x
     // Keep paint and accessories stable when a closer vehicle is overtaken.
     for (const [v, m] of assigned)
@@ -147,11 +150,12 @@ export function rigVehicles(scene: T.Scene, tuk: T.Group, game: Drive) {
     cam.position.set(
       follow * 0.83 + shake * Math.sin(game.elapsed * 106),
       3.08 +
+        chase * 0.65 +
         (game.vehicle === 'Van' ? 0.65 : 0) +
         portrait * 1.3 +
         bump +
         shake * Math.cos(76 * game.elapsed),
-      6.6 + (game.spec.length - 1.19) * 1.19 + portrait * 2.1,
+      6.6 + (game.spec.length - 1.19) * 1.19 + portrait * 2.1 + chase * 3.4,
     )
     cam.lookAt(follow * 0.88, 1.71, 0)
     cam.updateProjectionMatrix()

@@ -36,7 +36,7 @@ export class Fares {
     this.onboard = false
     this.side = Math.random() < 0.5 ? -1 : 1
     // Include time to change lanes before braking for a high-speed pickup.
-    const approach = game.speed ** 2 / 38 + game.speed * 1.25
+    const approach = game.stoppingDistance + game.speed * 1.25
     this.remaining = Math.round(Math.max(approach, 48 + Math.random() * 26 + game.difficulty * 26))
     this.budget = this.seconds = 13 - game.difficulty * 3
     this.offer(150 + Math.floor(Math.random() * 7) * 30, 1 + Math.floor(Math.random() * game.spec.seats))
@@ -44,7 +44,12 @@ export class Fares {
   }
   tick(game: Drive, dt: number) {
     this.remaining -= game.speed * dt
-    this.seconds -= dt
+    // A legal stop at a signal or occupied crossing shouldn't cost fare time or tips.
+    const waiting =
+      game.light !== 'green' &&
+      game.lightAhead < game.stoppingDistance + 30 &&
+      (game.brake || game.speed < 0.5)
+    if (!waiting && !game.crossing) this.seconds -= dt
     this.hold = Math.max(0, this.hold - dt)
     const inZone = Math.abs(this.remaining) <= 6 && Math.abs(game.x - this.side * 3.44) < 1.13
     if (this.seconds <= 0 || this.remaining < -6) {
@@ -70,6 +75,6 @@ export class Fares {
       game.points += (this.price + tip) * game.multiplier
       game.announce('Rs ' + this.price + ' earned' + (tip ? ' + ' + tip + ' tip' : ''), 2.8)
       this.next(game)
-    } else if (this.onboard && game.brake && game.speed > 8) this.roughness += dt * 0.23
+    } else if (!waiting && this.onboard && game.brake && game.speed > 8) this.roughness += dt * 0.23
   }
 }

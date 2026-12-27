@@ -1,3 +1,4 @@
+import { trafficLights } from './render/lights'
 import { cabin } from './render/cabin'
 import { storm } from './render/storm'
 import { garage } from './ui/garage'
@@ -58,6 +59,7 @@ async function init() {
   const asphalt = wetRoad(art.road, quality === 'low')
   scene.add(asphalt.road)
   const game = new Drive()
+  const lights = trafficLights(scene, game)
   const marker = stopMarker(scene, art.tuk, game)
   const vehicles = rigVehicles(scene, art.tuk, game)
   const fitLights = garage(art.tuk, game)
@@ -118,6 +120,7 @@ async function init() {
     fitLights()
     vehicles(cam, dt)
     marker()
+    lights()
     rain.density(wet * { high: 1, medium: 0.65, low: 0.3 }[quality])
     rain.speed.value *= 0.27 + 0.73 * wet
     cockpit(wet, dt)

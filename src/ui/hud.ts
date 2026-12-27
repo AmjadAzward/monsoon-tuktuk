@@ -12,7 +12,7 @@ export function instruments(game: Drive) {
     const f = game.fares
     const inLane = Math.abs(game.x - f.side * laneWidth) < 1.13
     const stop = Math.abs(f.remaining) <= 6
-    const brake = f.remaining <= game.speed ** 2 / 38 + 6
+    const brake = f.remaining <= game.stoppingDistance + 6
     const side = f.side === -1 ? 'Left' : 'Right'
     const action = f.onboard ? 'Drop off' : stop ? 'Stop here' : 'Pick up'
     set('guide', inLane ? '↑' : f.side < 0 ? '←' : '→')
@@ -70,6 +70,22 @@ export function instruments(game: Drive) {
             ? 'Free ride · ' + game.passes + ' passed'
             : '',
       )
+    const signal = get('light')
+    signal.hidden = !game.lightVisible
+    if (game.lightVisible) {
+      const color = game.light
+      const distance = Math.ceil(game.lightAhead)
+      const word = color === 'red' ? 'Stop' : color === 'green' ? 'Go' : 'Amber'
+      if (signal.dataset.color !== color) signal.dataset.color = color
+      set('light-info', word + ' · ' + distance + ' m')
+      if (color !== 'green' && game.lightAhead < game.stoppingDistance + game.speed * 1.1 + 22) {
+        if (game.speed < 0.5) set('advice', 'Wait for green')
+        else if (color === 'amber') set('advice', 'Amber · Stop if safe')
+        else set('advice', touch ? 'Red light · Hold to brake' : 'Red light · Hold ↓ or S')
+      }
+    }
+    get('pursuit').hidden = !game.chase
+    if (game.chase) set('chase-time', Math.ceil(game.chase) + 's')
     if (game.crossing > 0) set('advice', 'Crosswalk · Auto brake')
     get('gas').hidden = !game.manual
     get('advice').classList.toggle('brake', !game.free && !idle && brake && !f.onboard && inLane)

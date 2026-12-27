@@ -43,6 +43,12 @@ A missed pickup or expired fare costs the fare. Close passes increase the score 
 
 Press Space or tap Horn to ask the nearest driver ahead to signal and move aside. If both lanes are blocked, the driver watches for a gap for 2.5 seconds. Vehicles wait at occupied crossings and buses finish their stops before merging. Buses stop on the left. At occupied crossings your vehicle brakes automatically and the passenger clock freezes. Career runs start with 1,200 m of fuel. Each delivery restores up to 400 m. An empty tank limits speed to about 32 km/h until the next delivery.
 
+### Traffic lights and police
+
+The overhead lights and the distance indicator show the same signal in both modes. Green means go. On amber, stop if you have room. On red, hold Down or S or press and hold the road to stop before the white line. Keep braking until green in automatic mode. The fare timer pauses while you brake or wait near a red or amber light.
+
+Crossing the line on red starts a 12-second police motorcycle chase. Another red-light violation resets the countdown. Pausing freezes both the lights and the chase. Mute silences the siren. Reduced motion or switching off flashes in Settings keeps the police lights steady.
+
 Switch to the cockpit to see the wiper, speedometer, mirrors and turn signals. Impacts crack the glass and knock the plate out of alignment for the rest of the run. Settings has independent controls for changing rain, the day and night cycle and lightning. Reduced motion disables lightning.
 
 ![Driver view in the rain](previews/cockpit.jpg)
@@ -77,6 +83,7 @@ npm run check:scene
 npm run check:ride
 npm run check:features
 npm run check:vehicles
+npm run check:lights
 npm run check:locations
 npm run check:mobile
 ```
@@ -87,6 +94,7 @@ Keep the development server at `http://localhost:5173/` for the browser checks. 
 - The ride checks cover steering, braking, fares, timers, collisions, pause, stored preferences, replay and PNG export.
 - The feature checks cover the garage, cockpit, changing weather, free rides, local career progress and score sharing between two browser contexts.
 - The vehicle check tests each selection, cockpit, pickup, replay and the saved selection. Locally it advances the simulation through each drop-off with traffic cleared.
+- The traffic light check covers a red-light violation, the pursuit in both camera views, pausing and the countdown.
 - The location check selects each area using touch, verifies saved choices after reload and starts a free ride.
 - The mobile check sends touch events in Chromium, rotates the viewport and tests the pickup and replay flows. Emulation does not measure a physical phone's GPU or battery life.
 

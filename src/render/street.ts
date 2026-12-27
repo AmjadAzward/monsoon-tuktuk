@@ -377,23 +377,6 @@ function buildBlock(scene: T.Group, art: Art, id: number, assets: T.Mesh[]) {
         )
     }
   }
-  const stop = basic(0xff1001, 6)
-  if (shopsVisible)
-    for (const x of [-4.4, 4.4]) {
-      const z = x < 0 ? -24 : -28
-      tube(iron, 0.066, [x * 1.3, 0, z], [x * 1.3, 3.41, z], [x * 1.26, 4.02, z], [x, 4.08, z])
-      rail(cable, x, 3.55, z, 0.51, 1.39, 0.32, 0.12)
-      for (let j = 0; j < 3; j++) {
-        put(
-          new T.CylinderGeometry(0.161, 0.161, 0.15, 24).rotateX(pi / 2),
-          j ? iron : stop,
-          x,
-          3.96 - 0.4 * j,
-          z + 0.154,
-        )
-      }
-      glow(scene, x, 3.96, z + 0.29, 0xff2604, 3.62, 3.62, 1.6)
-    }
   for (const [m, list] of batches) {
     const batch = new T.Mesh(mergeGeometries(list), m)
     batch.userData.detail = [timber, foliage, paint].includes(m as T.MeshStandardMaterial)

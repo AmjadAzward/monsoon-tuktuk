@@ -363,3 +363,107 @@ test('the advertised fare destination belongs to the area at drop-off', () => {
     g.distance += g.fares.remaining
   }
 })
+
+import { firstLine, lineAt, nextLight, phaseAt, chaseSeconds } from '../src/game/lights.ts'
+test('signals cycle, stagger between blocks and advance only after the stop line', () => {
+  assert.deepEqual(
+    [0, 6, 9, 15].map((t) => phaseAt(0, t)),
+    ['green', 'amber', 'red', 'green'],
+  )
+  assert.notEqual(phaseAt(0, 5), phaseAt(1, 5))
+  for (let i = 0; i < 100; i++) {
+    assert.equal(nextLight(lineAt(i) - 0.001), i)
+    assert.equal(nextLight(lineAt(i)), i + 1)
+  }
+})
+test('only entering on red starts a pursuit, using the front of each vehicle', () => {
+  for (const vehicle of rides) {
+    for (const [elapsed, expected] of [
+      [2, false],
+      [7, false],
+      [8.994, false],
+      [8.998, true],
+      [11, true],
+      [14.998, false],
+    ]) {
+      const g = road()
+      g.vehicle = vehicle
+      g.distance = firstLine - g.spec.length - 0.05
+      g.elapsed = elapsed
+      g.speed = 10
+      g.tick(0.01)
+      assert.equal(g.chase, expected ? chaseSeconds : 0)
+      g.tick(0.01)
+      assert.equal(g.chase, expected ? chaseSeconds - 0.01 : 0)
+    }
+  }
+})
+test('braking before red preserves the passenger timer and permits a green departure', () => {
+  const g = road()
+  g.distance = firstLine - 8
+  g.elapsed = 9
+  g.speed = 12
+  g.brake = true
+  g.fares.onboard = true
+  for (let i = 0; i < 590; i++) g.tick(0.01)
+  assert.equal(g.speed, 0)
+  assert.equal(g.fares.seconds, 15)
+  assert.equal(g.fares.roughness, 0)
+  assert.ok(g.front < firstLine)
+  assert.equal(g.chase, 0)
+  while (g.light === 'red') g.tick(0.01)
+  g.brake = false
+  for (let i = 0; i < 150; i++) g.tick(0.01)
+  assert.ok(g.front > firstLine)
+  assert.ok(g.fares.seconds < 15)
+  assert.equal(g.chase, 0)
+})
+test('police chase lasts 12 driving seconds, resets on reoffending and clears on replay', () => {
+  const g = road()
+  g.start(true)
+  g.fleet.forEach((v) => (v.live = false))
+  function runRed(index) {
+    g.distance = lineAt(index) - g.spec.length - 0.02
+    g.elapsed = 10 + index * 9.5
+    g.speed = 3
+    g.tick(0.01)
+    assert.equal(g.chase, 12)
+  }
+  runRed(0)
+  for (let i = 0; i < 500; i++) g.tick(0.01)
+  g.pause()
+  const left = g.chase
+  g.tick(8)
+  assert.equal(g.chase, left)
+  g.pause()
+  runRed(1)
+  for (let i = 0; i < 1199; i++) g.tick(0.01)
+  assert.ok(g.chase > 0 && g.chase < 0.02)
+  g.tick(0.02)
+  assert.equal(g.chase, 0)
+  runRed(2)
+  g.start()
+  assert.equal(g.chase, 0)
+})
+test('a horn cannot push traffic across red and traffic moves off on green', () => {
+  for (const [kind, radius] of [
+    ['Car', 2],
+    ['Bus', 3.8],
+    ['Bike', 1],
+  ]) {
+    const g = road()
+    g.manual = true
+    g.distance = firstLine - 22
+    g.elapsed = 8
+    g.spawn(0, 10, kind)
+    const v = g.fleet[0]
+    for (let i = 0; i < 650; i++) g.tick(0.01)
+    assert.equal(v.speed, 0)
+    assert.ok(g.distance + v.ahead + radius < firstLine)
+    g.honk()
+    g.tick(0.01)
+    assert.equal(v.target, 0)
+    for (let i = 0; i < 200; i++) g.tick(0.01)
+    assert.ok(g.distance + v.ahead + radius > firstLine)
+  }
+})

@@ -1,6 +1,7 @@
 import { Route, districtLength } from './route.ts'
 import { vehicles, type Ride } from './vehicles.ts'
 import { traffic } from './traffic.ts'
+import { firstCrossing, chaseSeconds, lineAt, nextLight, phaseAt } from './lights.ts'
 import { Fares } from './fares.ts'
 export const laneWidth = 3.44
 export const crossingSpacing = districtLength
@@ -64,7 +65,23 @@ export class Drive {
     return Math.floor(this.points)
   }
 
-  crossAt = 55.4
+  chase = 0
+  get front() {
+    return this.distance + this.spec.length
+  }
+  get lightAhead() {
+    return lineAt(nextLight(this.front)) - this.front
+  }
+  get light() {
+    return phaseAt(nextLight(this.front), this.elapsed)
+  }
+  get stoppingDistance() {
+    return this.speed ** 2 / 38
+  }
+  get lightVisible() {
+    return this.lightAhead <= Math.max(65, this.stoppingDistance + this.speed * 1.4 + 5)
+  }
+  crossAt = firstCrossing
   crossed = -1
   crossing = 0
   get crossingAhead() {
@@ -210,11 +227,24 @@ export class Drive {
     if (this.crossing > 0) {
       this.crossing = Math.max(0, this.crossing - dt)
       this.speed = Math.min(this.speed, Math.sqrt(36 * Math.max(0, ahead - 4)))
-      if (!this.free) this.fares.seconds += dt
     }
     if (this.fares.hold > 0) this.speed = 0
-    this.distance += this.speed * dt
-    this.points += this.speed * dt * this.multiplier
+    const travel = this.speed * dt
+    const lightIndex = nextLight(this.front)
+    if (this.chase > 0) {
+      this.chase = Math.max(0, this.chase - dt)
+      if (!this.chase) this.announce('Chase over')
+    }
+    // Judge the nose at the instant it crosses, even if the light changes mid-step.
+    if (travel > 0 && this.front + travel >= lineAt(lightIndex)) {
+      const atLine = this.elapsed - dt + this.lightAhead / this.speed
+      if (phaseAt(lightIndex, atLine) === 'red') {
+        this.chase = chaseSeconds
+        this.announce('Red light · Police chase!', 2)
+      }
+    }
+    this.distance += travel
+    this.points += travel * this.multiplier
 
     const steering = this.response * this.spec.steering
     const delta = this.lane * laneWidth - this.x
@@ -224,8 +254,8 @@ export class Drive {
     let farthest = 0
     for (const v of this.fleet) {
       if (!v.live) continue
-      traffic(this, v, dt)
-      v.ahead += dt * (v.speed - this.speed)
+      traffic(this, v, dt, travel)
+      v.ahead += dt * v.speed - travel
       // Remove passed vehicles before they can rear-end a braking player.
       if ((v.passed && this.speed < v.speed) || v.ahead < -9 || v.ahead > 116) {
         v.live = false

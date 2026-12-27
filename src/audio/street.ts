@@ -51,6 +51,7 @@ export function soundscape() {
   const hiss = voice('lowpass', 880, 0.11, true)
   const spray = voice('bandpass', 1550, 0, true)
   const motor = voice('sawtooth', 45, 0)
+  const siren = voice('triangle', 680, 0)
   const thrum = voice('triangle', 72, 0)
   let horn = false,
     signal = 0,
@@ -76,6 +77,8 @@ export function soundscape() {
       set(hiss.gain, 0.14 * amount)
       set(spray.gain, rpm * (0.113 + 0.034 * Math.sin(g.distance * 0.91)))
       set(motor.gain, live ? 0.032 + rpm * 0.032 : 0)
+      set(siren.gain, live && g.chase ? 0.052 : 0)
+      if (g.chase) set(siren.pitch, 830 + 260 * Math.sin(g.elapsed * 6))
       set(thrum.gain, live ? 0.076 : 0)
       const hz = 39 + rpm * 81 + 1.65 * Math.sin(g.elapsed * 19)
       set(motor.pitch, hz * g.spec.pitch)

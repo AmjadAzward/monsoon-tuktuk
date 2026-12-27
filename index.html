@@ -168,6 +168,10 @@
         <strong id="speed"></strong> km/h<small id="meters"></small><small id="tank"></small>
       </div>
       <div id="cash"><strong id="money"></strong><small id="fare"></small></div>
+      <div id="road-status">
+        <div id="light" hidden><i aria-hidden="true"></i><span id="light-info"></span></div>
+        <div id="pursuit" hidden><i aria-hidden="true"></i>Police · <span id="chase-time"></span></div>
+      </div>
       <div id="advice"></div>
       <div id="notice"></div>
       <button id="view" title="Switch camera (C)">
@@ -305,7 +309,7 @@
         >
         <label>Changing weather<input id="dynamic" type="checkbox" /></label>
         <label>Day and night cycle<input id="daylight" type="checkbox" /></label>
-        <label>Lightning<input id="flashes" type="checkbox" /></label>
+        <label>Lightning &amp; police flashes<input id="flashes" type="checkbox" /></label>
         <div class="help">
           <h3>How to ride</h3>
           <p>

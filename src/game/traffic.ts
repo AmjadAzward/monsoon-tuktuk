@@ -1,4 +1,5 @@
 import type { Drive, Vehicle } from './drive'
+import { lineAt, nextLight, phaseAt } from './lights.ts'
 const radius = { Car: 2, Bus: 3.8, Bike: 1 }
 
 // Reserve both lanes during a merge. Front and rear checks include a
@@ -20,9 +21,10 @@ function openLane(g: Drive, v: Vehicle, lane: number, yielding: boolean) {
   )
 }
 
-export function traffic(g: Drive, v: Vehicle, dt: number) {
+export function traffic(g: Drive, v: Vehicle, dt: number, travel: number) {
   v.cooldown = Math.max(0, v.cooldown - dt)
-  const world = g.distance + v.ahead
+  // The player moved this step but the other vehicles still have their previous offsets.
+  const world = g.distance - travel + v.ahead
   const gapToStop = v.stop - world
   let desired = v.cruise
   if (v.kind === 'Bus' && v.lane === -1) {
@@ -48,12 +50,25 @@ export function traffic(g: Drive, v: Vehicle, dt: number) {
   }
   if (g.crossing > 0 && world < g.crossAt)
     desired = Math.min(desired, Math.sqrt(7 * Math.max(0, g.crossAt - world - radius[v.kind] - 2)))
+  const front = world + radius[v.kind]
+  const index = nextLight(front)
+  const gap = lineAt(index) - front
+  const light = phaseAt(index, g.elapsed)
+  // Clear amber only when there isn't room to brake before the line.
+  const stopping = light === 'red' || (light === 'amber' && gap >= v.speed ** 2 / 10)
+  if (stopping) desired = Math.min(desired, Math.sqrt(7 * Math.max(0, gap - 0.8)))
   const blocked = desired < v.cruise - 1
   const yielding = v.yieldUntil > g.elapsed && v.lane === g.lane
   const atStop = v.kind === 'Bus' && v.lane === -1 && gapToStop < 11
   const atCrossing = g.crossing > 0 && Math.abs(world - g.crossAt) < 14
   const overtaking = v.kind !== 'Bus' && !v.cooldown && (blocked || world > 115)
-  if (v.lane === v.target && !atStop && !atCrossing && (yielding || overtaking)) {
+  if (
+    v.lane === v.target &&
+    !atStop &&
+    !atCrossing &&
+    !(stopping && gap < 15) &&
+    (yielding || overtaking)
+  ) {
     const direction = v.lane === 1 ? -1 : 1
     for (const lane of [v.lane + direction, v.lane - direction]) {
       if (!openLane(g, v, lane, yielding)) continue
@@ -79,4 +94,5 @@ export function traffic(g: Drive, v: Vehicle, dt: number) {
   }
   v.braking = desired < v.speed - 0.3 || v.speed < 0.3
   v.speed += Math.max(-dt * 5, Math.min(dt * 2.8, desired - v.speed))
+  if (stopping && dt > 0) v.speed = Math.min(v.speed, Math.max(0, gap - 0.2) / dt)
 }
