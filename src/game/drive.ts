@@ -11,6 +11,8 @@ export type Vehicle = {
   target: number
   track: number
   signal: number
+  yieldUntil: number
+  mergingForHorn: boolean
   cooldown: number
   stop: number
   dwell: number
@@ -77,6 +79,8 @@ export class Drive {
     target: 0,
     track: 0,
     signal: 0,
+    yieldUntil: 0,
+    mergingForHorn: false,
     cooldown: 0,
     stop: 0,
     dwell: 0,
@@ -131,6 +135,8 @@ export class Drive {
         target: lane,
         cooldown: 2.2,
         signal: 0,
+        yieldUntil: 0,
+        mergingForHorn: false,
         dwell: 0,
         braking: false,
         stop: Math.ceil((this.distance + ahead - 74) / 148.8) * 148.8 + 74,
@@ -155,7 +161,16 @@ export class Drive {
     else if (this.mode === 'driving') this.mode = 'paused'
   }
   honk() {
-    if (this.horn <= 0) this.horn = 0.55
+    if (this.mode !== 'driving' || this.horn > 0) return
+    this.horn = 0.55
+    // Address one driver per honk, even if several are waiting in the same lane.
+    let lead: Vehicle | undefined
+    for (const v of this.fleet) {
+      if (!v.live || v.ahead <= 0 || v.ahead > 76 || v.passed || Math.abs(v.track - this.lane) > 0.5)
+        continue
+      if (!lead || v.ahead - half[v.kind] < lead.ahead - half[lead.kind]) lead = v
+    }
+    if (lead && lead.lane === lead.target) lead.yieldUntil = this.elapsed + 2.5
   }
   tick(dt: number) {
     if (this.mode !== 'driving') return

@@ -284,3 +284,44 @@ test('each vehicle reaches its own limit with gas or late in auto cruise', () =>
   assert.ok(validRun({ ...run, meters: 440, score: 440, cash: 0, fares: 0, seconds: 10 }))
   assert.ok(!validRun({ ...run, meters: 460, score: 460, cash: 0, fares: 0, seconds: 10 }))
 })
+
+test('a honk gets the nearest driver to signal and move despite cooldown', () => {
+  for (const kind of ['Bus', 'Car', 'Bike']) {
+    const g = road()
+    g.spawn(0, 15, kind)
+    g.spawn(0, 40, 'Car')
+    g.spawn(1, 15, 'Bike')
+    g.honk()
+    g.tick(0.01)
+    assert.equal(g.fleet[0].target, -1)
+    assert.ok(g.fleet[0].signal > 0)
+    assert.equal(g.fleet[1].target, 0)
+    for (let i = 0; i < 130; i++) g.tick(0.01)
+    assert.equal(g.fleet[0].lane, -1)
+    assert.equal(g.crashes, 0)
+  }
+})
+test('a boxed-in driver waits for a gap, and stops take priority over a horn', () => {
+  const g = road()
+  g.spawn(-1, 24, 'Car')
+  g.spawn(0, 24, 'Car')
+  g.lane = -1
+  g.honk()
+  g.tick(0.01)
+  assert.equal(g.fleet[0].target, -1)
+  g.fleet[1].live = false
+  g.tick(0.01)
+  assert.equal(g.fleet[0].target, 0)
+  const stop = road()
+  stop.lane = -1
+  stop.spawn(-1, 73.9, 'Bus')
+  stop.honk()
+  stop.tick(0.01)
+  assert.equal(stop.fleet[0].target, -1)
+  const cross = road()
+  cross.crossing = 3
+  cross.spawn(0, 49, 'Car')
+  cross.honk()
+  cross.tick(0.01)
+  assert.equal(cross.fleet[0].target, 0)
+})

@@ -3,8 +3,12 @@ const radius = { Car: 2, Bus: 3.8, Bike: 1 }
 
 // Reserve both lanes during a merge. Front and rear checks include a
 // closing-speed margin and leave the player time to react to the indicator.
-function openLane(g: Drive, v: Vehicle, lane: number) {
-  if (Math.abs(lane) > 1 || v.ahead < Math.max(18, g.speed * 1.7)) return false
+function openLane(g: Drive, v: Vehicle, lane: number, yielding: boolean) {
+  if (Math.abs(lane) > 1) return false
+  // A driver moving out of our lane may respond at closer range than one cutting in.
+  if (yielding) {
+    if (v.ahead <= radius[v.kind] + g.spec.length || lane === g.lane) return false
+  } else if (v.ahead < Math.max(18, g.speed * 1.7)) return false
   if (!g.free && lane === g.fares.side && Math.abs(v.ahead - g.fares.remaining) < 13) return false
   return !g.fleet.some(
     (o) =>
@@ -45,23 +49,33 @@ export function traffic(g: Drive, v: Vehicle, dt: number) {
   if (g.crossing > 0 && world < g.crossAt)
     desired = Math.min(desired, Math.sqrt(7 * Math.max(0, g.crossAt - world - radius[v.kind] - 2)))
   const blocked = desired < v.cruise - 1
-  const yielding = g.horn > 0 && v.lane === g.lane
-  if (v.kind !== 'Bus' && v.lane === v.target && !v.cooldown && (blocked || yielding || world > 115)) {
+  const yielding = v.yieldUntil > g.elapsed && v.lane === g.lane
+  const atStop = v.kind === 'Bus' && v.lane === -1 && gapToStop < 11
+  const atCrossing = g.crossing > 0 && Math.abs(world - g.crossAt) < 14
+  const overtaking = v.kind !== 'Bus' && !v.cooldown && (blocked || world > 115)
+  if (v.lane === v.target && !atStop && !atCrossing && (yielding || overtaking)) {
     const direction = v.lane === 1 ? -1 : 1
     for (const lane of [v.lane + direction, v.lane - direction]) {
-      if (openLane(g, v, lane)) {
-        v.target = lane
-        v.signal = 0.75
-        break
-      }
+      if (!openLane(g, v, lane, yielding)) continue
+      v.target = lane
+      v.signal = yielding ? 0.22 : 0.75
+      v.mergingForHorn = yielding
+      v.yieldUntil = 0
+      break
     }
+    // A blocked horn request stays active briefly in case a gap opens.
     v.cooldown = 4 + Math.abs(v.lane) * 2
   }
   if (v.signal > 0) v.signal = Math.max(0, v.signal - dt)
   else if (v.target !== v.lane) {
     const delta = v.target - v.track
-    v.track += Math.sign(delta) * Math.min(Math.abs(delta), dt * 0.83)
-    if (v.track === v.target) v.lane = v.target
+    v.track +=
+      Math.sign(delta) *
+      Math.min(Math.abs(delta), dt * (v.mergingForHorn ? (v.kind === 'Bus' ? 1 : 1.48) : 0.83))
+    if (v.track === v.target) {
+      v.lane = v.target
+      v.mergingForHorn = false
+    }
   }
   v.braking = desired < v.speed - 0.3 || v.speed < 0.3
   v.speed += Math.max(-dt * 5, Math.min(dt * 2.8, desired - v.speed))

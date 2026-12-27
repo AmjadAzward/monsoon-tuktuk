@@ -35,7 +35,7 @@ A missed pickup or expired fare costs the fare. Close passes increase the score 
 
 **Free ride** starts with manual throttle. Hold Gas, W or Up to move and release to coast. Explore without deadlines, fuel use or a crash limit. Pause and choose **End ride** to finish. Change the throttle mode and steering response in Settings.
 
-Traffic signals before merging and can move aside for the horn. Buses stop on the left. At occupied crossings your vehicle brakes automatically and the passenger clock freezes. Career runs start with 1,200 m of fuel. Each delivery restores up to 400 m. An empty tank limits speed to about 32 km/h until the next delivery.
+Press Space or tap Horn to ask the nearest driver ahead to signal and move aside. If both lanes are blocked, the driver watches for a gap for 2.5 seconds. Vehicles wait at occupied crossings and buses finish their stops before merging. Buses stop on the left. At occupied crossings your vehicle brakes automatically and the passenger clock freezes. Career runs start with 1,200 m of fuel. Each delivery restores up to 400 m. An empty tank limits speed to about 32 km/h until the next delivery.
 
 Switch to the cockpit to see the wiper, speedometer, mirrors and turn signals. Impacts crack the glass and knock the plate out of alignment for the rest of the run. Settings has independent controls for changing rain, the day and night cycle and lightning. Reduced motion disables lightning.
 

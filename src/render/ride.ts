@@ -110,7 +110,10 @@ export function rigVehicles(scene: T.Scene, tuk: T.Group, game: Drive) {
       for (const part of model.children)
         if (part instanceof T.Sprite) {
           const blink = part.userData.blink
-          if (blink) part.visible = blink === v.target - v.lane && game.elapsed % 0.56 < 0.29
+          if (blink)
+            part.visible =
+              blink === v.target - v.lane &&
+              ((v.mergingForHorn && v.signal > 0) || game.elapsed % 0.56 < 0.29)
           else part.scale.set(v.braking ? 2.8 : 1.1, v.braking ? 1.55 : 0.66, 1)
         }
       for (const part of model.children) if (part.userData.fine) part.visible = v.ahead < 34
