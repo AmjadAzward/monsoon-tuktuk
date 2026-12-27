@@ -66,7 +66,11 @@ export function film(renderer: T.WebGPURenderer, scene: T.Scene, cam: T.Camera, 
     const bead = texture(droplets(), screenUV)
     const warp = bead.rg.sub(0.502).mul(bead.b).mul(vec2(0.064, 0.093))
     const uv = screenUV.add(warp)
-    const blur = smoothstep(0.25, 0.72, radius).mul(0.00078).add(shift).add(bead.b.mul(0.0024))
+    const farFocus = smoothstep(20, 70, main.getViewZNode().negate()).mul(0.00068)
+    const blur = farFocus
+      .add(smoothstep(0.25, 0.72, radius).mul(0.00078))
+      .add(shift)
+      .add(bead.b.mul(0.0024))
     const axis = vec2(blur, blur.mul(0.64))
     const edges = color.sample(uv.add(axis)).rgb.add(color.sample(uv.sub(axis)).rgb)
     const grain = fract(sin(dot(screenUV, vec2(732.5, 841.2))).mul(4532.1))

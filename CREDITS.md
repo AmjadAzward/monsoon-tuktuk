@@ -2,7 +2,7 @@
 
 ## Original work
 
-The tuk-tuk is an original model authored in `scripts/model.mjs`. Run `npm run model` to rebuild `public/art/three-wheeler.glb`. The yellow enamel, oilcloth canopy, interior, plate, lotus motif, light textures, signage, lettering layout, favicon, interface icons, street geometry, palms, rain, lens and reflection effects were made for this project. No external model or logo was imported. No audio is included in this stage.
+The tuk-tuk is an original model authored in `scripts/model.mjs`. Run `npm run model` to rebuild `public/art/three-wheeler.glb`. The yellow enamel, oilcloth canopy, interior, plate, lotus motif, light textures, signage, lettering layout, favicon, interface icons, street geometry, palms, rain, lens and reflection effects were made for this project. No external model or logo was imported. All rain, tyre spray, engine, passing traffic, horn, thunder, impact and interface sounds are generated in real time in `src/audio/street.ts` using Web Audio. No recordings or music are included.
 
 The three WebP textures below are original outputs made for this project with OpenAI's built-in image generation tool. They are subject to the applicable OpenAI output terms. The shopfronts are fictional art, and their lettering is illustrative. The skyline serves as a scenic backdrop.
 

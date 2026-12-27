@@ -69,5 +69,5 @@ export function wetRoad(map: T.Texture, low: boolean) {
   road.rotation.x = -Math.PI / 2
   road.position.z = -60
   road.add(mirror.target)
-  return { road, travel, driver }
+  return { road, travel, driver, reflection: mirror.reflector }
 }

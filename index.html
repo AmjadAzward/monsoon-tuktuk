@@ -36,10 +36,28 @@
         <circle cx="12" cy="13" r="4" />
       </symbol>
       <symbol id="arrow" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7" /></symbol>
+      <symbol id="speaker" viewBox="0 0 24 24">
+        <path d="M3 9h4l6-5v16l-6-5H3z M16 9q3 3 0 6 M19 5q6 7 0 14" />
+      </symbol>
+      <symbol id="silent" viewBox="0 0 24 24">
+        <path d="M3 9h4l6-5v16l-6-5H3z M17 10l5 5m0-5-5 5" />
+      </symbol>
+      <symbol id="settings-icon" viewBox="0 0 24 24">
+        <path d="M3 6h5m4 0h9M3 18h10m4 0h4" />
+        <circle cx="10" cy="6" r="2.4" />
+        <circle cx="15" cy="18" r="2.4" />
+      </symbol>
     </svg>
     <main>
       <h1>Monsoon <strong>Tuk-Tuk</strong></h1>
+      <div id="best" hidden></div>
       <nav aria-label="Scene controls">
+        <button id="mute" aria-label="Mute">
+          <svg><use href="#speaker" /></svg>
+        </button>
+        <button id="options" aria-label="Settings" title="Settings">
+          <svg><use href="#settings-icon" /></svg>
+        </button>
         <button id="motion" title="Pause rain (P)" aria-label="Pause rain">
           <svg><use href="#pause" /></svg>
         </button>
@@ -72,9 +90,13 @@
           <svg><use href="#arrow" /></svg>
         </button>
       </section>
-      <button id="start" class="primary">
-        Start ride <svg><use href="#arrow" /></svg>
-      </button>
+      <div id="launch">
+        <button id="start" class="primary">
+          Start ride <svg><use href="#arrow" /></svg>
+        </button>
+        <div class="hint keyboard">← → Steer &nbsp; · &nbsp; ↓ Brake &nbsp; · &nbsp; Space Horn</div>
+        <div class="hint touch">Swipe to steer &nbsp; · &nbsp; Hold to brake</div>
+      </div>
     </main>
     <section id="ride">
       <div id="stats">
@@ -96,11 +118,59 @@
       </button>
       <button id="horn">Horn</button>
     </section>
-    <div id="finish" class="overlay">
-      <h2>Run complete</h2>
-      <div id="result"></div>
-      <button class="primary" id="again">Play again</button>
+    <div id="paused" class="overlay">
+      <section class="panel">
+        <h2>Ride paused</h2>
+        <p>Stop in yellow to pick up a passenger. Drive through green to collect the fare.</p>
+        <button class="primary" id="resume">Resume ride</button>
+        <button class="secondary" id="pause-options">Settings</button>
+        <button class="quit">End ride</button>
+      </section>
     </div>
+    <div id="finish" class="overlay">
+      <section class="panel final">
+        <h2>Run complete</h2>
+        <canvas
+          width="1080"
+          height="720"
+          id="card"
+          role="img"
+          aria-label="Shareable score card"
+        ></canvas>
+        <div id="result" aria-live="polite"></div>
+        <div class="actions">
+          <button class="primary" id="again">Play again</button>
+          <button class="secondary" id="save-card">Save PNG</button
+          ><button class="secondary" id="share">Share</button>
+        </div>
+        <button class="quit">Main menu</button>
+      </section>
+    </div>
+    <dialog id="settings">
+      <section class="panel">
+        <h2>Settings</h2>
+        <label
+          >Graphics<select id="graphics">
+            <option value="auto">Automatic</option>
+            <option value="high">High</option>
+            <option value="medium">Medium</option>
+            <option value="low">Low</option>
+          </select></label
+        >
+        <small id="hardware"></small>
+        <label>Sound<button class="secondary" id="sound">On</button></label>
+        <div class="help">
+          <h3>How to ride</h3>
+          <p>Steer with ← → or A / D. Hold ↓ or S to brake. Space sounds the horn. Esc pauses.</p>
+          <p>On touchscreens, swipe to steer and hold to brake.</p>
+          <p>
+            Stop in yellow, then drive through green. Near misses boost your score. Three crashes end the
+            ride.
+          </p>
+        </div>
+        <button class="primary" id="done">Done</button>
+      </section>
+    </dialog>
     <div id="loading" role="status">
       <h1>Monsoon <strong>Tuk-Tuk</strong></h1>
       <progress aria-label="Loading street" max="100"></progress>

@@ -14,16 +14,10 @@ function icon(id: string, label: string, name: string) {
   control.querySelector('use')!.setAttribute('href', '#' + name)
 }
 
-export function viewer(cam: PerspectiveCamera, density: (value: number) => void) {
+export function viewer(cam: PerspectiveCamera) {
   let active = 0,
-    paused = false,
-    intensity = 0
+    paused = false
   const pose = { ...shots[0] }
-  const levels = [
-    ['Heavy rain', 1],
-    ['Light rain', 0.22],
-    ['Steady rain', 0.56],
-  ] as const
   function change(delta: number) {
     active = (active + delta + shots.length) % shots.length
     button('current').querySelector('span')!.textContent = shots[active].name
@@ -33,12 +27,6 @@ export function viewer(cam: PerspectiveCamera, density: (value: number) => void)
   button('motion').onclick = () => {
     paused = !paused
     icon('motion', paused ? 'Resume rain (P)' : 'Pause rain (P)', paused ? 'play' : 'pause')
-  }
-  button('intensity').onclick = () => {
-    intensity = (intensity + 1) % levels.length
-    const [label, value] = levels[intensity]
-    button('intensity').querySelector('span')!.textContent = label
-    density(value)
   }
   button('hide').onclick = () => {
     document.body.classList.toggle('clean')
@@ -57,7 +45,7 @@ export function viewer(cam: PerspectiveCamera, density: (value: number) => void)
     }
   }
   window.addEventListener('keydown', (e) => {
-    if (document.body.dataset.mode !== 'home') return
+    if (document.body.dataset.mode !== 'home' || document.querySelector('dialog[open]')) return
     if (e.altKey || e.ctrlKey || e.metaKey || e.repeat) return
     const key = e.key.toLowerCase()
     const id: Record<string, string> = {

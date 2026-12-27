@@ -14,7 +14,7 @@ import {
 } from 'three/tsl'
 import { randomSource } from './art'
 
-export function monsoon(scene: T.Scene, low: boolean) {
+export function monsoon(scene: T.Scene) {
   const clock = uniform(0)
   const rng = randomSource(7351)
   const layers: T.InstancedBufferGeometry[] = []
@@ -62,11 +62,49 @@ export function monsoon(scene: T.Scene, low: boolean) {
     scene.add(mesh)
     layers.push(g)
   }
-  layer(low ? 2600 : 8200, false)
-  layer(low ? 800 : 3100, true)
+  layer(8200, false)
+  layer(3100, true)
+  // Short, ballistic trails immediately behind the rear wheels.
+  const speed = uniform(0),
+    track = uniform(0)
+  const mist = new T.InstancedBufferGeometry()
+  const quad = new T.PlaneGeometry(1, 1)
+  mist.index = quad.index
+  mist.attributes = quad.attributes
+  mist.setAttribute(
+    'rainSeed',
+    new T.InstancedBufferAttribute(
+      Float32Array.from({ length: 1600 }, () => rng()),
+      4,
+    ),
+  )
+  const spray = new T.MeshBasicNodeMaterial({
+    transparent: true,
+    depthWrite: false,
+    blending: T.AdditiveBlending,
+  })
+  const seed = attribute('rainSeed', 'vec4')
+  const life = fract(clock.mul(seed.x.add(3.7)).add(seed.w))
+  const side = seed.z.sub(0.5).sign()
+  const size = seed.w.mul(0.054).add(0.016)
+  spray.positionNode = vec3(
+    track.add(side.mul(seed.y.mul(life).mul(0.52).add(0.58))).add(positionLocal.x.mul(size)),
+    life.mul(life.oneMinus()).mul(seed.x.mul(1.74)).add(0.048).add(positionLocal.y.mul(size)),
+    life.mul(speed).mul(0.16).add(0.98),
+  )
+  spray.colorNode = vec3(0.55, 0.62, 0.7)
+  spray.opacityNode = smoothstep(0.1, 0.5, length(uv().sub(0.5)))
+    .oneMinus()
+    .mul(varying(life).oneMinus())
+    .mul(speed)
+    .mul(0.009)
+  const tyre = new T.Mesh(mist, spray)
+  tyre.frustumCulled = false
+  scene.add(tyre)
+  layers.push(mist)
   function density(scale: number) {
     for (const g of layers) g.instanceCount = Math.floor(g.attributes.rainSeed.count * scale)
   }
   density(1)
-  return { clock, density }
+  return { clock, density, speed, track }
 }

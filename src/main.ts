@@ -1,7 +1,8 @@
 import { instruments } from './ui/hud'
 import { stopMarker } from './render/stop'
 import { Drive } from './game/drive'
-import { controls } from './game/input'
+import { menus } from './ui/menus'
+import { prefs, level, rainModes } from './ui/settings'
 import { rigVehicles } from './render/ride'
 import { viewer } from './ui/viewer'
 import * as T from 'three/webgpu'
@@ -15,7 +16,7 @@ import './style.css'
 const progress = (n: number) => (document.querySelector('progress')!.value = n)
 const params = new URLSearchParams(location.search)
 async function init() {
-  const low = params.has('low') || innerWidth < 700
+  let quality = level()
   const renderer = new T.WebGPURenderer({ forceWebGL: params.has('gl'), antialias: false })
   document.body.prepend(renderer.domElement)
   await renderer.init()
@@ -47,28 +48,33 @@ async function init() {
   scene.add(art.tuk)
   await document.fonts.load('800 36px "Barlow Condensed"')
   const route = street(scene, art)
-  const asphalt = wetRoad(art.road, low)
+  const asphalt = wetRoad(art.road, quality === 'low')
   scene.add(asphalt.road)
   const game = new Drive()
   const marker = stopMarker(scene, art.tuk, game)
   const vehicles = rigVehicles(scene, art.tuk, game)
-  const start = () => {
-    game.start()
-    document.body.dataset.mode = game.mode
-  }
-  controls(game, start, () => game.pause())
-  document.getElementById('again')!.onclick = start
   const hud = instruments(game)
   if (import.meta.env.DEV) Object.assign(window, { drive: game })
-  const rain = monsoon(scene, low)
-  const update = viewer(cam, rain.density)
-  const render = film(renderer, scene, cam, low)
+  const rain = monsoon(scene)
+  const update = viewer(cam)
+  const pipelines = new Map<boolean, ReturnType<typeof film>>()
+  let render: () => void
+  function apply() {
+    quality = level()
+    const low = quality === 'low'
+    if (!pipelines.has(low)) pipelines.set(low, film(renderer, scene, cam, low))
+    render = pipelines.get(low)!
+    rain.density(rainModes[prefs.rain][1] * { high: 1, medium: 0.65, low: 0.3 }[quality])
+    asphalt.reflection.resolutionScale = { high: 0.6, medium: 0.4, low: 0.23 }[quality]
+    resize()
+  }
+  const menu = menus(game, art.city.image as CanvasImageSource, apply)
   function resize() {
-    renderer.setPixelRatio(Math.min(devicePixelRatio, low ? 1 : 1.4))
+    renderer.setPixelRatio(Math.min(devicePixelRatio, { high: 1.4, medium: 1, low: 0.88 }[quality]))
     renderer.setSize(innerWidth, innerHeight)
     cam.aspect = innerWidth / innerHeight
   }
-  resize()
+  apply()
   addEventListener('resize', resize)
   progress(88)
   let last = performance.now()
@@ -77,10 +83,14 @@ async function init() {
     last = now
     for (let t = dt; t > 0; t -= 1 / 90) game.tick(Math.min(t, 1 / 90))
     if (document.body.dataset.mode !== game.mode) document.body.dataset.mode = game.mode
-    if (game.mode === 'home' ? update(dt) : game.mode === 'driving') rain.clock.value += dt
+    const weather = game.mode === 'home' ? update(dt) : game.mode === 'driving'
+    if (weather) rain.clock.value += dt
+    menu(dt, weather)
     route(game.distance)
     asphalt.travel.value = game.distance
     asphalt.driver.value = game.x
+    rain.track.value = game.x
+    rain.speed.value = game.speed
     vehicles(cam, dt)
     marker()
     hud()
