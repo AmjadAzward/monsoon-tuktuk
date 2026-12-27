@@ -78,8 +78,8 @@ export function soundscape() {
       set(motor.gain, live ? 0.032 + rpm * 0.032 : 0)
       set(thrum.gain, live ? 0.076 : 0)
       const hz = 39 + rpm * 81 + 1.65 * Math.sin(g.elapsed * 19)
-      set(motor.pitch, hz)
-      set(thrum.pitch, 2.014 * hz)
+      set(motor.pitch, hz * g.spec.pitch)
+      set(thrum.pitch, 2.014 * hz * g.spec.pitch)
       if (live && g.indicator && signal !== g.indicator) burst('bandpass', 2200, 740, 0.19, 0.066, true)
       signal = g.indicator
       if (g.horn > 0 && !horn) {

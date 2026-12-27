@@ -44,17 +44,22 @@ export function cabin(
     parent.add(o)
     return o
   }
-  function tube(m: T.Material, r: number, ...p: number[][]) {
+  const enclosed = new T.Group(),
+    handlebars = new T.Group(),
+    wheel = new T.Group()
+  frame.add(enclosed, handlebars, wheel)
+  function tube(parent: T.Group, m: T.Material, r: number, ...p: number[][]) {
     const path = new T.CatmullRomCurve3(p.map((v) => new T.Vector3(...v)))
-    frame.add(new T.Mesh(new T.TubeGeometry(path, 18, r, 10), m))
+    parent.add(new T.Mesh(new T.TubeGeometry(path, 18, r, 10), m))
   }
-  pad(frame, rubber, 2.4, 0.32, 0.24, 0, 0.97, -1, 0.09)
-  pad(frame, paint, 2.4, 0.56, 0.22, 0, -0.982, -1, 0.1)
-  pad(frame, rubber, 2.4, 0.18, 0.23, 0, -0.816, -0.992, 0.078)
+  pad(enclosed, rubber, 2.4, 0.32, 0.24, 0, 0.97, -1, 0.09)
+  pad(enclosed, paint, 2.4, 0.56, 0.22, 0, -0.982, -1, 0.1)
+  pad(enclosed, rubber, 2.4, 0.18, 0.23, 0, -0.816, -0.992, 0.078)
   const rear = new T.PerspectiveCamera(56, 2.15, 0.14, 100)
   const rt = new T.RenderTarget(384, 178)
   for (const s of [-1, 1]) {
     tube(
+      enclosed,
       paint,
       0.052,
       [s * 0.985, -0.88, -1],
@@ -63,6 +68,7 @@ export function cabin(
       [s * 0.76, 0.87, -1],
     )
     tube(
+      enclosed,
       rubber,
       0.028,
       [s * 0.934, -0.87, -1],
@@ -70,7 +76,7 @@ export function cabin(
       [s * 0.84, 0.666, -1],
       [s * 0.74, 0.84, -1],
     )
-    tube(nickel, 0.014, [s * 0.93, -0.66, -1], [s * 0.84, -0.53, -1], [s * 0.825, -0.282, -1])
+    tube(frame, nickel, 0.014, [s * 0.93, -0.66, -1], [s * 0.84, -0.53, -1], [s * 0.825, -0.282, -1])
     pad(frame, rubber, 0.21, 0.265, 0.082, 0.809 * s, -0.228, -0.98, 0.041)
     pad(frame, nickel, 0.195, 0.248, 0.042, 0.809 * s, -0.228, -0.937, 0.02)
     const glass = new T.PlaneGeometry(0.18, 0.228)
@@ -80,6 +86,7 @@ export function cabin(
     mirror.position.set(s * 0.81, -0.228, -0.914)
     frame.add(mirror)
     tube(
+      handlebars,
       nickel,
       0.027,
       [0, -0.74, -0.8],
@@ -87,10 +94,20 @@ export function cabin(
       [s * 0.29, -0.59, -0.757],
       [s * 0.52, -0.56, -0.74],
     )
-    pad(frame, rubber, 0.264, 0.091, 0.114, s * 0.441, -0.556, -0.74, 0.045)
+    pad(handlebars, rubber, 0.264, 0.091, 0.114, s * 0.441, -0.556, -0.74, 0.045)
     for (let j = 0; j < 9; j++)
-      pad(frame, rubber, 0.01, 0.102, 0.127, s * (0.34 + j * 0.024), -0.556, -0.74, 0.005)
+      pad(handlebars, rubber, 0.01, 0.102, 0.127, s * (0.34 + j * 0.024), -0.556, -0.74, 0.005)
   }
+  wheel.position.set(0, -0.688, -0.605)
+  const rim = new T.Mesh(new T.TorusGeometry(0.361, 0.032, 14, 74), rubber)
+  wheel.add(rim)
+  pad(wheel, rubber, 0.268, 0.186, 0.07, 0, 0, 0, 0.034)
+  for (const s of [-1, 1]) {
+    pad(wheel, rubber, 0.264, 0.071, 0.045, 0.24 * s, 0.047, 0, 0.018).rotation.z = s * 0.16
+    pad(wheel, nickel, 0.185, 0.013, 0.02, 0.224 * s, 0.045, 0.027, 0.005).rotation.z = s * 0.16
+    pad(wheel, rubber, 0.041, 0.314, 0.054, s * 0.09, -0.196, 0, 0.018).rotation.z = s * 0.19
+  }
+  pad(wheel, paint, 0.043, 0.022, 0.015, 0, 0.39, 0, 0.006)
   // Keep impact cracks near the glass edges and out of the driver's sightline.
   const rng = randomSource(1021)
   const cracks = [1, -1].map((side) => {
@@ -117,12 +134,12 @@ export function cabin(
       new T.BufferGeometry().setFromPoints(points),
       new T.LineBasicMaterial({ color: 0xc4ebf2, transparent: true, opacity: 0.56 }),
     )
-    frame.add(crack)
+    enclosed.add(crack)
     return crack
   })
   const wiper = new T.Group()
   wiper.position.set(-0.41, -0.712, -1.11)
-  frame.add(wiper)
+  enclosed.add(wiper)
   pad(wiper, nickel, 0.009, 0.768, 0.012, 0, 0.384, 0)
   pad(wiper, rubber, 0.018, 0.668, 0.023, 0, 0.874, 0)
   const dash = new T.Group()
@@ -194,7 +211,7 @@ export function cabin(
     const aspect = cam.aspect
     cam.fov = aspect < 1 ? 87 : 68
     const jolt = Math.max(0, game.grace - 1.6) * Math.sin(game.elapsed * 102)
-    cam.position.set(game.x, 1.54 + 0.012 * Math.sin(game.distance * 1.42) + jolt * 0.12, -0.39)
+    cam.position.set(game.x, game.spec.eye + 0.012 * Math.sin(game.distance * 1.42) + jolt * 0.12, -0.39)
     cam.rotation.set(
       -0.077,
       0,
@@ -203,7 +220,13 @@ export function cabin(
     cam.updateProjectionMatrix()
     const height = Math.tan((cam.fov * Math.PI) / 360)
     frame.scale.set(height * aspect, height, 1)
-    dash.position.set(0, -0.55, -0.765)
+    const bike = game.vehicle === 'Bike'
+    enclosed.visible = !bike
+    handlebars.visible = bike || game.vehicle === 'Tuk-tuk'
+    wheel.visible = !handlebars.visible
+    wheel.rotation.z = T.MathUtils.clamp((game.x - game.lane * 3.44) * 0.24, -0.56, 0.56)
+    wheel.scale.set(Math.min(1.45, 1 / aspect), 1, 1)
+    dash.position.set(0, wheel.visible ? -0.61 : -0.55, -0.765)
     dash.scale.set(Math.min(1.22, 1 / aspect), Math.min(1, aspect * 1.2), 1)
     needle.rotation.z = (0.75 - (1.5 * game.speed * 3.6) / 100) * Math.PI
     lights.forEach((lamp, i) => (lamp.visible = game.indicator === (i ? 1 : -1)))
@@ -212,7 +235,7 @@ export function cabin(
     // Both mirrors sample one lower-resolution backwards camera.
     if (game.elapsed - lastMirror > 0.09 || lastMirror > game.elapsed) {
       lastMirror = game.elapsed
-      rear.position.set(game.x, 1.45, 1.37)
+      rear.position.set(game.x, game.spec.eye, game.spec.length + 0.18)
       rear.lookAt(game.x, 0.85, 10)
       frame.visible = false
       renderer.setRenderTarget(rt)

@@ -1,3 +1,4 @@
+import type { Drive } from '../game/drive'
 import type { PerspectiveCamera } from 'three/webgpu'
 
 const shots = [
@@ -14,7 +15,7 @@ function icon(id: string, label: string, name: string) {
   control.querySelector('use')!.setAttribute('href', '#' + name)
 }
 
-export function viewer(cam: PerspectiveCamera) {
+export function viewer(cam: PerspectiveCamera, game: Drive) {
   let active = 0,
     paused = false
   const pose = { ...shots[0] }
@@ -62,8 +63,9 @@ export function viewer(cam: PerspectiveCamera) {
   })
 
   return function update(dt: number) {
+    const extra = game.spec.length - 1.19
     if (document.body.classList.contains('tuning')) {
-      cam.position.set(-3.48, 1.44, 4.42)
+      cam.position.set(-3.48 - extra, 1.44 + extra * 0.35, 4.42 + extra * 1.6)
       cam.fov = cam.aspect < 1 ? 60 : 44
       cam.lookAt(0, 1.01, 0)
       if (cam.aspect < 1) cam.translateY(-1.3)
@@ -76,7 +78,7 @@ export function viewer(cam: PerspectiveCamera) {
     for (const key of ['x', 'y', 'z', 'aim', 'fov'] as const) pose[key] += (target[key] - pose[key]) * k
     const portrait = Math.max(0, 1 - cam.aspect)
     cam.fov = pose.fov + portrait * 29
-    cam.position.set(pose.x, pose.y, pose.z + portrait * 0.9)
+    cam.position.set(pose.x, pose.y + extra * 0.27, pose.z + portrait * 0.9 + extra * 1.5)
     cam.lookAt(0, pose.aim, 0)
     cam.updateProjectionMatrix()
     return !paused

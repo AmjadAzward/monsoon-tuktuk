@@ -1,3 +1,4 @@
+import { vehicles, type Ride } from './vehicles.ts'
 import { traffic } from './traffic.ts'
 import { Fares } from './fares.ts'
 export const laneWidth = 3.44
@@ -25,6 +26,10 @@ export type Vehicle = {
 export type Mode = 'home' | 'driving' | 'paused' | 'over'
 export class Drive {
   mode: Mode = 'home'
+  vehicle: Ride = 'Tuk-tuk'
+  get spec() {
+    return vehicles[this.vehicle]
+  }
   x = 0
   lane = 0
   private signalStart = -2
@@ -93,8 +98,10 @@ export class Drive {
     this.notice = text
     this.noticeTime = duration
   }
-  start(free = false, manual = free, response = 1) {
+  start(free = false, manual = free, response = 1, vehicle: Ride = this.vehicle) {
     Object.assign(this, new Drive())
+    this.vehicle = vehicle
+    this.fares.first(vehicle)
     this.free = free
     this.manual = manual
     this.response = response
@@ -150,7 +157,11 @@ export class Drive {
     const acceleration = this.brake ? -19 : this.gas ? 7.4 : this.manual ? -3.6 : 6
     this.speed = Math.min(
       this.manual || this.gas ? 24 : Math.max(this.cruise, this.speed - 3.6 * dt),
-      Math.max(0, this.speed + dt * acceleration * (acceleration > 0 ? 1 + this.engine * 0.15 : 1)),
+      Math.max(
+        0,
+        this.speed +
+          dt * acceleration * (acceleration > 0 ? this.spec.acceleration * (1 + this.engine * 0.15) : 1),
+      ),
     )
     // Reserve power keeps the next pickup reachable on an empty tank.
     if (!this.free && !this.fuel) this.speed = Math.min(this.speed, Math.max(9, this.speed - 12 * dt))
@@ -175,10 +186,11 @@ export class Drive {
     this.distance += this.speed * dt
     this.points += this.speed * dt * this.multiplier
 
+    const steering = this.response * this.spec.steering
     const delta = this.lane * laneWidth - this.x
     this.x +=
       Math.sign(delta) *
-      Math.min(Math.abs(delta) * (1 - Math.exp(-11 * dt * this.response)), dt * 10 * this.response)
+      Math.min(Math.abs(delta) * (1 - Math.exp(-11 * dt * steering)), dt * 10 * steering)
     let farthest = 0
     for (const v of this.fleet) {
       if (!v.live) continue
@@ -190,8 +202,8 @@ export class Drive {
         continue
       }
       farthest = Math.max(farthest, v.ahead)
-      const end = half[v.kind] + 1.19
-      const gap = Math.abs(this.x - v.track * laneWidth) - width[v.kind] - 0.655
+      const end = half[v.kind] + this.spec.length
+      const gap = Math.abs(this.x - v.track * laneWidth) - width[v.kind] - this.spec.width
       if (Math.abs(v.ahead) < end) {
         v.closest = Math.min(v.closest, gap)
         if (gap < 0 && !this.grace) {

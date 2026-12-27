@@ -219,3 +219,48 @@ test('lane changes signal immediately, blink twice, reverse and cancel automatic
   g.start()
   assert.equal(g.indicator, 0)
 })
+
+import { rides, vehicles } from '../src/game/vehicles.ts'
+test('bookings respect capacity and count each delivered passenger exactly once', () => {
+  for (const kind of rides) {
+    const g = new Drive()
+    g.start(false, false, 1, kind)
+    const party = g.fares.party
+    assert.equal(party, kind === 'Tuk-tuk' ? 1 : vehicles[kind].seats)
+    g.fares.remaining = 1
+    g.x = -3.44
+    g.lane = -1
+    g.brake = true
+    g.tick(0.01)
+    assert.equal(g.fares.onboard, true)
+    assert.equal(g.fares.passengers, 0)
+    assert.equal(g.fares.party, party)
+    g.lane = 1
+    g.x = 3.44
+    g.fares.remaining = 2
+    g.tick(0.01)
+    g.tick(0.01)
+    assert.equal(g.fares.completed, 1)
+    assert.equal(g.fares.passengers, party)
+    for (let i = 0; i < 100; i++) {
+      g.fares.next(g)
+      assert.ok(g.fares.party >= 1 && g.fares.party <= vehicles[kind].seats)
+      assert.ok(g.fares.price <= 330)
+    }
+    g.start(true)
+    assert.equal(g.vehicle, kind)
+    assert.equal(g.fares.passengers, 0)
+  }
+})
+test('a narrow gap fits a bike but clips a van', () => {
+  for (const kind of ['Bike', 'Van']) {
+    const g = new Drive()
+    g.start(false, false, 1, kind)
+    g.fleet.forEach((v) => (v.live = false))
+    g.spawn(0, 0, 'Car')
+    g.x = 1.57
+    g.lane = 1
+    g.tick(0.005)
+    assert.equal(g.crashes, kind === 'Bike' ? 0 : 1)
+  }
+})

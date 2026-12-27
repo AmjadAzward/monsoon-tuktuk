@@ -16,7 +16,7 @@ export function instruments(game: Drive) {
     const side = f.side === -1 ? 'Left' : 'Right'
     const action = f.onboard ? 'Drop off' : stop ? 'Stop here' : 'Pick up'
     set('guide', inLane ? '↑' : f.side < 0 ? '←' : '→')
-    set('direction', action + ' · ' + Math.max(0, Math.round(f.remaining)) + ' m')
+    set('direction', action + ' ×' + f.party + ' · ' + Math.max(0, Math.round(f.remaining)) + ' m')
     set('destination', f.name)
     set('time', Math.ceil(f.seconds) + 's')
     job.classList.toggle('aboard', f.onboard)
@@ -42,7 +42,11 @@ export function instruments(game: Drive) {
       'advice',
       !inLane
         ? (touch ? 'Swipe ' + side : side + ' lane') +
-            (f.onboard ? ' · Cross the zone' : ' · Stop by the passenger')
+            (f.onboard
+              ? ' · Cross the zone'
+              : f.party > 1
+                ? ' · Stop by the group'
+                : ' · Stop by the passenger')
         : f.onboard
           ? 'Drive through the green zone'
           : brake

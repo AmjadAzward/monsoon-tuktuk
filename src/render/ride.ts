@@ -1,15 +1,24 @@
+import { playerModel } from './rides'
 import { indicators } from './signals'
 import * as T from 'three/webgpu'
-import { laneWidth, types, half, type Drive, type Kind, type Vehicle } from '../game/drive'
+import { laneWidth, half, type Drive, type Kind, type Vehicle } from '../game/drive'
 import { glow } from './art'
 export function rigVehicles(scene: T.Scene, tuk: T.Group, game: Drive) {
-  const templates = { Car: new T.Group(), Bike: new T.Group(), Bus: new T.Group() }
+  const templates = {
+    Van: new T.Group(),
+    Pillion: new T.Group(),
+    Car: new T.Group(),
+    Bike: new T.Group(),
+    Bus: new T.Group(),
+  }
+  const original = new T.Group()
   const pivots = new Map<string, T.Group>()
   const chassis = new T.Group()
-  tuk.add(chassis)
+  original.add(chassis)
   for (const part of [...tuk.children]) {
-    if (part === chassis) continue
-    const kind = types.find((t) => part.name.startsWith(t))
+    const kind = (Object.keys(templates) as (keyof typeof templates)[]).find((t) =>
+      part.name.startsWith(t),
+    )
     if (kind) {
       templates[kind].add(part)
       continue
@@ -23,11 +32,15 @@ export function rigVehicles(scene: T.Scene, tuk: T.Group, game: Drive) {
         if (wiper) pivot.position.set(-0.45, 1.02, -1.28)
         else pivot.position.set(0, 0.251, id.startsWith('Front') ? -1.087 : 0.693)
         pivots.set(id, pivot)
-        ;(wheel ? tuk : chassis).add(pivot)
+        ;(wheel ? original : chassis).add(pivot)
       }
       pivots.get(id)!.attach(part)
     } else chassis.add(part)
   }
+  tuk.add(original)
+  const options = (['Car', 'Bike', 'Van'] as const).map((kind) =>
+    playerModel(tuk, kind, templates[kind], templates.Pillion),
+  )
   const blink = indicators(chassis, 0.57, 0.712, 1.269, 0.139, 0.089, 0.245)
   const plate = chassis.getObjectByName('Registration')!
   const pool = new Map<Kind, T.Group[]>()
@@ -106,6 +119,8 @@ export function rigVehicles(scene: T.Scene, tuk: T.Group, game: Drive) {
     const turn = home ? 0 : T.MathUtils.clamp((x - game.lane * laneWidth) * 0.65, -1, 1)
     const bump = home ? 0 : Math.sin(game.distance * 1.5) * Math.min(0.014, game.speed * 0.001)
     const shake = home ? 0 : Math.max(0, game.grace - 1.54) * 0.42
+    original.visible = game.vehicle === 'Tuk-tuk'
+    for (const option of options) option(game, turn, bump, shake)
     blink(game.indicator)
     tuk.position.x = x
     tuk.rotation.y = turn * 0.16
@@ -128,8 +143,12 @@ export function rigVehicles(scene: T.Scene, tuk: T.Group, game: Drive) {
     cam.fov = 50 + game.speed * 0.32 + portrait * 41
     cam.position.set(
       follow * 0.83 + shake * Math.sin(game.elapsed * 106),
-      3.08 + portrait * 1.3 + bump + shake * Math.cos(76 * game.elapsed),
-      6.6 + portrait * 2.1,
+      3.08 +
+        (game.vehicle === 'Van' ? 0.65 : 0) +
+        portrait * 1.3 +
+        bump +
+        shake * Math.cos(76 * game.elapsed),
+      6.6 + (game.spec.length - 1.19) * 1.19 + portrait * 2.1,
     )
     cam.lookAt(follow * 0.88, 1.71, 0)
     cam.updateProjectionMatrix()

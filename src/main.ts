@@ -60,13 +60,13 @@ async function init() {
   const game = new Drive()
   const marker = stopMarker(scene, art.tuk, game)
   const vehicles = rigVehicles(scene, art.tuk, game)
-  garage(art.tuk)
+  const fitLights = garage(art.tuk, game)
   const cockpit = cabin(scene, cam, art.tuk, renderer, game)
   const weatherCycle = storm(scene, rim, ambient, game)
   const hud = instruments(game)
   if (import.meta.env.DEV) Object.assign(window, { drive: game })
   const rain = monsoon(scene)
-  const update = viewer(cam)
+  const update = viewer(cam, game)
   const pipelines = new Map<boolean, ReturnType<typeof film>>()
   let render: (wet: number) => void
   function apply() {
@@ -111,8 +111,10 @@ async function init() {
     asphalt.daylight.value = daylight
     asphalt.travel.value = game.distance
     asphalt.driver.value = game.x
+    asphalt.footprint.value.set(game.spec.width / 0.655, game.spec.length / 1.19)
     rain.track.value = game.x
     rain.speed.value = game.speed
+    fitLights()
     vehicles(cam, dt)
     marker()
     rain.density(wet * { high: 1, medium: 0.65, low: 0.3 }[quality])

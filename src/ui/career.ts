@@ -27,7 +27,7 @@ export function careerMenus(game: Drive) {
       ['Today', 'Rs ' + number(driver.today.earnings)],
       ['Lifetime fares', 'Rs ' + number(driver.earnings)],
       ['Tips', 'Rs ' + number(driver.tips)],
-      ['Passengers', number(driver.rides)],
+      ['Passengers', number(driver.passengers)],
       ['Distance', (driver.distance / 1000).toFixed(2) + ' km'],
     ]
     el('figures').replaceChildren(

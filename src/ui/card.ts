@@ -20,6 +20,18 @@ export function card(game: Drive, sky: CanvasImageSource) {
   text('MONSOON', 60, 87, 53, 'white', true)
   text('TUK-TUK', 54, 146, 69, gold, true)
   text(game.free ? 'COLOMBO   /   FREE RIDE' : 'COLOMBO   /   NIGHT SHIFT', 695, 80, 32)
+  text(
+    game.vehicle.toUpperCase() +
+      (game.free
+        ? ''
+        : '   /   ' +
+          game.fares.passengers +
+          (game.fares.passengers === 1 ? ' PASSENGER' : ' PASSENGERS')),
+    695,
+    124,
+    28,
+    gold,
+  )
   text('FINAL SCORE', 60, 243, 34, gold)
   text(game.score.toLocaleString('en-US'), 48, 397, 163, 'white', true)
   text(game.free ? 'UNRANKED' : 'PERSONAL BEST   ' + prefs.best.toLocaleString('en-US'), 60, 467, 37)

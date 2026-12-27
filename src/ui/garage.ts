@@ -1,7 +1,8 @@
+import type { Drive } from '../game/drive'
 import * as T from 'three/webgpu'
 import { catalogue, driver, equip, slots, type Slot } from '../game/profile'
 import { glow } from '../render/art'
-export function garage(tuk: T.Group) {
+export function garage(tuk: T.Group, game: Drive) {
   const el = (id: string) => document.getElementById(id)!
   const dialog = el('workshop') as HTMLDialogElement
   const buy = el('buy') as HTMLButtonElement
@@ -93,4 +94,5 @@ export function garage(tuk: T.Group) {
     preview()
   }
   preview()
+  return () => leds.scale.set(game.spec.width / 0.655, 1, game.spec.length / 1.19)
 }

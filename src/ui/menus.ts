@@ -1,3 +1,4 @@
+import { picker } from './fleet'
 import { careerMenus } from './career'
 import { bank, driver } from '../game/profile'
 import { Drive } from '../game/drive'
@@ -9,6 +10,7 @@ import { card, shareCard } from './card'
 export function menus(game: Drive, sky: CanvasImageSource, apply: () => void) {
   const el = (id: string) => document.getElementById(id)!
   careerMenus(game)
+  picker(game)
   const settings = el('settings') as HTMLDialogElement
   const graphics = el('graphics') as HTMLSelectElement
   for (const key of ['dynamic', 'flashes', 'daylight'] as const) {
@@ -68,7 +70,7 @@ export function menus(game: Drive, sky: CanvasImageSource, apply: () => void) {
         game.speed = 0
         return
       }
-      Object.assign(game, new Drive())
+      Object.assign(game, new Drive(), { vehicle: game.vehicle })
     }
   function refresh() {
     el('best').textContent = 'Best  ' + prefs.best.toLocaleString('en-US')

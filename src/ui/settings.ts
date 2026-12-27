@@ -1,6 +1,6 @@
 const quality = ['auto', 'high', 'medium', 'low'] as const
 type Quality = (typeof quality)[number]
-function read(key: string) {
+export function read(key: string) {
   try {
     return localStorage.getItem('monsoon.' + key)
   } catch {

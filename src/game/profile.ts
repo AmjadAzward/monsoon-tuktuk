@@ -36,6 +36,7 @@ function initial() {
     owned: slots.map((s) => s + 0),
     equipped: { Paint: 0, Rims: 0, Lights: 0, Engine: 0 },
     earnings: 0,
+    passengers: 0,
     rides: 0,
     tips: 0,
     near: 0,
@@ -53,6 +54,7 @@ function restore() {
       if (!catalogue[slot][saved.equipped[slot]] || !saved.owned.includes(slot + saved.equipped[slot]))
         return data
     }
+    data.passengers = saved.rides || 0
     return Object.assign(data, saved as typeof data)
   } catch {
     return data
@@ -93,7 +95,7 @@ export function daily(now = Date.now()) {
   const day = emptyDay(now)
   if (driver.today.date !== day.date) driver.today = day
   const tasks = [
-    ['rides', 2, 'Deliver 2 passengers'],
+    ['rides', 2, 'Complete 2 trips'],
     ['distance', 1000, 'Drive 1,000 m'],
     ['earnings', 400, 'Earn Rs 400 in fares'],
   ] as const
@@ -113,7 +115,7 @@ export function career() {
     ['Rs 1,000 in tips', driver.tips >= 1000],
     ['10 near misses', driver.near >= 10],
     ['5 daily goals', driver.challenges >= 5],
-    ['25 passengers', driver.rides >= 25],
+    ['25 passengers', driver.passengers >= 25],
   ] as const
   return { xp, level, title, badges }
 }
@@ -126,6 +128,7 @@ export function bank(g: Drive, now = Date.now()) {
   driver.cash += g.fares.money
   driver.tips += g.fares.tips
   driver.rides += g.fares.completed
+  driver.passengers += g.fares.passengers
   driver.distance += meters
   driver.near += g.near
   driver.runs++

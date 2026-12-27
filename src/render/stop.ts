@@ -1,3 +1,4 @@
+import { vehicles } from '../game/vehicles'
 import * as T from 'three/webgpu'
 import { laneWidth, type Drive } from '../game/drive'
 import { canvasMap, glow } from './art'
@@ -9,7 +10,20 @@ export function stopMarker(scene: T.Scene, tuk: T.Group, game: Drive) {
   scene.add(walker)
 
   scene.add(root)
-  root.add(passenger)
+  const queue = Array.from({ length: vehicles.Van.seats }, (_, i) => {
+    const person = i ? passenger.clone() : passenger
+    if (i)
+      person.traverse((o) => {
+        if (o instanceof T.Mesh && ['Raincoat', 'Umbrella'].includes(o.material.name)) {
+          o.material = o.material.clone()
+          o.material.color.setHex([0, 0x13aaaf, 0x794bd1, 0xe76025, 0x4589f1, 0xbddb3a][i])
+        }
+      })
+    person.position.z = (i % 2 ? 1 : -1) * Math.ceil(i / 2) * 1.44
+    person.scale.setScalar(1 - 0.035 * (i % 3))
+    root.add(person)
+    return person
+  })
   const texture = canvasMap(256, 768, (c) => {
     c.fillStyle = '#ffffff20'
     c.fillRect(0, 0, 256, 768)
@@ -69,9 +83,12 @@ export function stopMarker(scene: T.Scene, tuk: T.Group, game: Drive) {
     root.position.set(f.side * laneWidth, 0, -f.remaining)
     const tint = f.onboard ? 0x37ffd6 : 0xffbd19
     zone.material.color.setHex(tint).multiplyScalar(1.38)
-    passenger.visible = flare.visible = !f.onboard
-    passenger.position.x = f.side * 1.72
-    passenger.rotation.y = -f.side * 0.55
+    flare.visible = !f.onboard
+    queue.forEach((person, i) => {
+      person.visible = !f.onboard && i < f.party
+      person.position.x = f.side * (1.9 + 0.18 * (i % 2))
+      person.rotation.y = -f.side * (0.55 + 0.065 * i)
+    })
     flare.position.x = passenger.position.x
     pin.material.color.setHex(tint)
     const size = Math.max(0.8, f.remaining * 0.083)

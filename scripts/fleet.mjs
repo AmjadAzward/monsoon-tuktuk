@@ -20,10 +20,30 @@ export function fleet({
   const blue = finish('Cobalt', 0x14558f, 0.31, 0.26)
   const leather = finish('Jacket', 0x326366, 0.5)
   const pi = Math.PI
-  function tyre(x, y, z, w) {
+  function tyre(x, y, z, w, model) {
+    if (model) select(model + 'wheel' + (z < 0 ? 'Front' : 'Rear'))
     add(trim, new T.TorusGeometry(y - w, w, 8, 24).rotateY(pi / 2), x, y, z)
     add(chrome, new T.CylinderGeometry(y - w * 1.33, y - w * 1.33, w * 1.7, 18).rotateZ(pi / 2), x, y, z)
     add(trim, new T.CylinderGeometry(y * 0.28, y * 0.28, w * 1.9, 18).rotateZ(pi / 2), x, y, z)
+    if (model) {
+      for (const side of x === 0 ? [-1, 1] : [Math.sign(x)]) {
+        for (let i = 0; i < 8; i++) {
+          const angle = (i * pi) / 4
+          form(
+            trim,
+            x + side * w * 0.86,
+            y + 0.39 * y * Math.cos(angle),
+            z + 0.39 * y * Math.sin(angle),
+            0.012,
+            0.25 * y,
+            0.115 * y,
+            0.006,
+            angle,
+          )
+        }
+      }
+      select(model)
+    }
   }
   select('Car')
   shell(lacquer, [
@@ -48,7 +68,7 @@ export function fleet({
   form(red, 0, 1.373, 1.093, 0.31, 0.024, 0.033)
   form(chrome, 0, 0.873, 1.951, 1.33, 0.021, 0.043)
   for (const s of [-1, 1]) {
-    for (const z of [-1.267, 1.257]) tyre(s * 0.804, 0.324, z, 0.11)
+    for (const z of [-1.267, 1.257]) tyre(s * 0.804, 0.324, z, 0.11, 'Car')
     pipe(
       lacquer,
       0.048,
@@ -61,6 +81,48 @@ export function fleet({
     form(lacquer, s * 0.961, 1.032, -0.893, 0.226, 0.134, 0.152, 0.064)
     form(red, s * 0.64, 0.705, 1.991, 0.351, 0.126, 0.114, 0.051, 0, s * 0.27)
     form(white, s * 0.64, 0.757, -1.952, 0.352, 0.086, 0.091, 0.039, 0, -s * 0.31)
+  }
+  select('Van')
+  shell(lacquer, [
+    [0.22, 0.84, -2.19, 2.17],
+    [0.38, 0.94, -2.33, 2.3],
+    [0.79, 0.95, -2.32, 2.31],
+    [1.04, 0.944, -2.24, 2.3],
+    [1.12, 0.93, -1.97, 2.3],
+    [1.79, 0.886, -1.47, 2.277],
+    [1.94, 0.857, -1.37, 2.236],
+    [2.02, 0.804, -1.29, 2.15],
+    [2.056, 0.7, -1.17, 2.02],
+    [2.06, 0, 0, 0],
+  ])
+  form(trim, 0, 0.307, 0, 1.89, 0.213, 4.71, 0.09)
+  form(chrome, 0, 0.375, 2.35, 1.6, 0.035, 0.024)
+  form(trim, 0, 0.78, 2.316, 0.644, 0.247, 0.03, 0.015)
+  form(chrome, 0, 0.953, 2.32, 1.52, 0.045, 0.028)
+  form(glass, 0, 1.482, 2.282, 1.489, 0.698, 0.056, 0.027, -0.047)
+  form(trim, 0, 1.183, 2.331, 0.785, 0.031, 0.019, 0.008, 0, 0)
+  form(red, 0, 1.888, 2.276, 0.49, 0.043, 0.047)
+  form(lacquer, 0, 1.982, 2.209, 1.644, 0.066, 0.212, 0.033)
+  form(glass, 0, 1.457, -1.755, 1.645, 0.846, 0.071, 0.03, 0.641)
+  for (const side of [-1, 1]) {
+    for (const z of [-1.512, 1.518]) tyre(side * 0.858, 0.341, z, 0.113, 'Van')
+    for (let i = 0; i < 3; i++) {
+      const z = -0.908 + 1.143 * i
+      form(glass, 0.918 * side, 1.473, z, 0.059, 0.694, 1.074, 0.029, 0.0, 0)
+      form(trim, 0.944 * side, 1.193, z, 0.025, 0.034, 1.096)
+      form(chrome, 0.959 * side, 1.001, z + 0.275, 0.031, 0.052, 0.205)
+    }
+    form(trim, 0.947 * side, 0.605, 0.0, 0.032, 0.089, 4.132)
+    form(trim, 0.95 * side, 0.828, -0.36, 0.024, 0.476, 0.015)
+    form(trim, 1.015 * side, 1.266, -1.39, 0.205, 0.266, 0.142, 0.067)
+    form(chrome, 1.015 * side, 1.266, -1.315, 0.183, 0.21, 0.027)
+    form(trim, 0.809 * side, 1.125, 2.272, 0.168, 1.12, 0.097, 0.042)
+    form(red, 0.813 * side, 1.327, 2.324, 0.133, 0.65, 0.054, 0.027)
+    form(red, 0.813 * side, 0.688, 2.324, 0.133, 0.18, 0.054, 0.027)
+    form(amber, 0.813 * side, 0.914, 2.324, 0.133, 0.122, 0.054, 0.027)
+    form(white, 0.813 * side, 0.805, 2.324, 0.133, 0.063, 0.054, 0.024)
+    form(white, 0.695 * side, 0.831, -2.306, 0.331, 0.152, 0.091, 0.042)
+    form(chrome, 0.605 * side, 2.069, 0.437, 0.04, 0.065, 3.069)
   }
   select('Bus')
   form(blue, 0, 1.28, 0, 2.39, 1.91, 7.43, 0.205)
@@ -88,7 +150,7 @@ export function fleet({
     for (let j = 0; j < 5; j++) form(trim, 0.52 * s, 0.807 + j * 0.069, 3.72, 0.475, 0.032, 0.022)
   }
   select('Bike')
-  for (const z of [-0.699, 0.692]) tyre(0, 0.302, z, 0.074)
+  for (const z of [-0.699, 0.692]) tyre(0, 0.302, z, 0.074, 'Bike')
   form(trim, 0, 0.65, 0, 0.396, 0.312, 1.76, 0.13, 0.05)
   form(blue, 0, 0.873, -0.273, 0.449, 0.366, 0.604, 0.176)
   form(trim, 0, 0.836, 0.386, 0.408, 0.165, 0.81, 0.078)
@@ -107,6 +169,18 @@ export function fleet({
   form(glass, 0, 1.697, -0.098, 0.405, 0.167, 0.336, 0.076)
   form(ivory, 0, 1.641, 0.212, 0.18, 0.026, 0.019)
 
+  // A second helmeted rider appears on the pillion seat for the duration of the trip.
+  select('Pillion')
+  const jacket = finish('Rain jacket', 0xe54125, 0.45)
+  add(jacket, new T.CapsuleGeometry(0.212, 0.283, 6, 14).rotateX(-0.17), 0, 1.227, 0.572)
+  form(trim, 0, 1.729, 0.512, 0.391, 0.415, 0.43, 0.185)
+  form(glass, 0, 1.74, 0.409, 0.397, 0.176, 0.33, 0.076)
+  form(jacket, 0, 1.74, 0.724, 0.203, 0.049, 0.018)
+  for (const s of [-1, 1]) {
+    pipe(trim, 0.096, [s * 0.12, 1, 0.587], [s * 0.265, 0.794, 0.286], [s * 0.247, 0.474, 0.505])
+    form(trim, s * 0.247, 0.448, 0.445, 0.148, 0.125, 0.293, 0.056)
+    pipe(jacket, 0.072, [s * 0.142, 1.415, 0.54], [s * 0.261, 1.192, 0.34], [s * 0.228, 1.152, 0.052])
+  }
   select('Passenger')
   const skin = finish('Skin', 0x95502e, 0.63)
   const raincoat = finish('Raincoat', 0xeba41d, 0.42)

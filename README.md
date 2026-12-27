@@ -2,13 +2,24 @@
 
 [Play in your browser](https://monsoon-tuktuk.vercel.app/)
 
-Drive through a rainy night in Pettah, Colombo. Pick up passengers, earn rupees and try to finish the shift with all three hearts.
+Drive a tuk-tuk, car, bike or passenger van through Pettah, Colombo. Pick up passengers, earn rupees and try to finish the shift with all three hearts.
 
 ![Driving through Pettah toward the first passenger](previews/driving.jpg)
 
 ## First ride
 
-Choose **Start ride**. The tuk-tuk accelerates automatically. Move left for the first passenger and brake when the yellow prompt appears. Keep holding until the pickup changes to a green destination. Release the brake, avoid traffic and drive through the marked green lane before time runs out.
+Select a vehicle on the title screen, then choose **Start ride**. Your browser remembers your choice. All four vehicles are available immediately for passenger trips and Free Ride. Garage upgrades apply across the fleet.
+
+| Vehicle | Passenger seats | Handling |
+| --- | ---: | --- |
+| Tuk-tuk | 3 | Balanced steering and acceleration |
+| Car | 4 | Faster acceleration and a wider body |
+| Bike | 1 | Quick steering and a narrow profile |
+| Van | 6 | Slower acceleration and extra room for groups |
+
+Each accepted lane change automatically flashes the matching rear indicator and cockpit arrow twice. The pickup prompt shows the group size. Each extra passenger adds Rs 15 to the base fare, up to Rs 330 before tips. Group bookings count as one trip, and the career log counts everyone you deliver.
+
+In career mode the vehicle accelerates automatically. Move left for the first passenger and brake when the yellow prompt appears. Keep holding until the pickup changes to a green destination. Release the brake, avoid traffic and drive through the marked green lane before time runs out.
 
 | Action | Keyboard | Touch |
 | --- | --- | --- |
@@ -24,7 +35,7 @@ A missed pickup or expired fare costs the fare. Close passes increase the score 
 
 **Free ride** starts with manual throttle. Hold Gas, W or Up to move and release to coast. Explore without deadlines, fuel use or a crash limit. Pause and choose **End ride** to finish. Change the throttle mode and steering response in Settings.
 
-Traffic signals before merging and can move aside for the horn. Buses stop on the left. At occupied crossings the tuk-tuk brakes automatically and the passenger clock freezes. Career runs start with 1,200 m of fuel. Each delivery restores up to 400 m. An empty tank limits speed to about 32 km/h until the next delivery.
+Traffic signals before merging and can move aside for the horn. Buses stop on the left. At occupied crossings your vehicle brakes automatically and the passenger clock freezes. Career runs start with 1,200 m of fuel. Each delivery restores up to 400 m. An empty tank limits speed to about 32 km/h until the next delivery.
 
 Switch to the cockpit to see the wiper, speedometer, mirrors and turn signals. Impacts crack the glass and knock the plate out of alignment for the rest of the run. Settings has independent controls for changing rain, the day and night cycle and lightning. Reduced motion disables lightning.
 
@@ -59,6 +70,7 @@ npx playwright install chromium
 npm run check:scene
 npm run check:ride
 npm run check:features
+npm run check:vehicles
 npm run check:mobile
 ```
 
@@ -67,6 +79,7 @@ Keep the development server at `http://localhost:5173/` for the browser checks. 
 - The scene check saves screenshots to the system temporary directory or `SHOTS`. It exercises camera controls, fullscreen, WebGPU where available and forced WebGL 2.
 - The ride checks cover steering, braking, fares, timers, collisions, pause, stored preferences, replay and PNG export.
 - The feature checks cover the garage, cockpit, changing weather, free rides, local career progress and score sharing between two browser contexts.
+- The vehicle check tests each selection, cockpit, pickup, replay and the saved selection. Locally it advances the simulation through each drop-off with traffic cleared.
 - The mobile check sends touch events in Chromium, rotates the viewport and tests the pickup and replay flows. Emulation does not measure a physical phone's GPU or battery life.
 
 ## Rendering and assets
