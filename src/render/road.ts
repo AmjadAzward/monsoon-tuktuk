@@ -1,6 +1,7 @@
 import * as T from 'three/webgpu'
 import {
   positionWorld,
+  uniform,
   abs,
   float,
   smoothstep,
@@ -20,8 +21,12 @@ import {
 export function wetRoad(map: T.Texture, low: boolean) {
   const mat = new T.MeshBasicNodeMaterial()
   const p = positionWorld.xz
-  const detail = texture(map, p.mul(0.27))
-  const pool = texture(map, p.mul(vec2(0.031, 0.068)))
+  const travel = uniform(0),
+    driver = uniform(0)
+  const track = p.sub(vec2(0, travel)),
+    local = p.sub(vec2(driver, 0))
+  const detail = texture(map, track.mul(0.27))
+  const pool = texture(map, track.mul(vec2(0.031, 0.068)))
   const puddle = smoothstep(0.35, 0.59, pool.b)
   const mirror = reflector({ resolutionScale: low ? 0.25 : 0.6, bounces: false })
   const ripple = detail.rg.sub(0.5).mul(vec2(0.039, 0.39)).mul(puddle.mul(0.95).add(0.19))
@@ -31,9 +36,9 @@ export function wetRoad(map: T.Texture, low: boolean) {
   const wear = detail.b.mul(2.1).sub(0.27).saturate()
   const lane = float(1)
     .sub(smoothstep(0.045, 0.065, abs(x.sub(1.72))))
-    .mul(smoothstep(0.49, 0.51, fract(p.y.add(1.61).div(5.9))))
+    .mul(smoothstep(0.49, 0.51, fract(track.y.add(1.61).div(5.9))))
   const border = float(1).sub(smoothstep(0.045, 0.06, abs(x.sub(5.05))))
-  const light = sin(p.y.mul(0.53)).mul(0.35).add(0.62)
+  const light = sin(track.y.mul(0.53)).mul(0.35).add(0.62)
   const lines = vec3(0.31, 0.345, 0.365)
     .mul(lane)
     .add(vec3(0.98, 0.49, 0.04).mul(border))
@@ -46,17 +51,17 @@ export function wetRoad(map: T.Texture, low: boolean) {
     .mul(fresnel)
     .mul(mix(1.16, 0.44, puddle))
     .mul(detail.b.mul(1.75).add(0.24))
-  const shadow = smoothstep(0.63, 1.11, length(p.mul(vec2(1.02, 0.61))))
-  const tail = length(vec2(x.sub(0.56).mul(3.5), p.y.sub(1.64).mul(0.69)))
+  const shadow = smoothstep(0.63, 1.11, length(local.mul(vec2(1.02, 0.61))))
+  const tail = length(vec2(abs(local.x).sub(0.56).mul(3.5), p.y.sub(1.64).mul(0.69)))
   const red = vec3(0.37, 0.003, 0.001)
     .mul(float(1).sub(smoothstep(0.0, 1.4, tail)))
     .mul(wear)
   const beam = vec3(0.24, 0.208, 0.146)
-    .mul(float(1).sub(smoothstep(0.02, 1.2, length(p.add(vec2(0, 5)).mul(vec2(0.38, 0.195))))))
+    .mul(float(1).sub(smoothstep(0.02, 1.2, length(local.add(vec2(0, 5)).mul(vec2(0.38, 0.195))))))
     .mul(wear)
   const walk = smoothstep(5.42, 5.66, x)
   const joints = smoothstep(0.016, 0.032, fract(p.x.mul(2))).mul(
-    smoothstep(0.012, 0.026, fract(p.y.mul(1.31))),
+    smoothstep(0.012, 0.026, fract(track.y.mul(1.31))),
   )
   const visibility = mix(1, joints.mul(0.44).add(0.12), walk)
   mat.colorNode = ground.add(glossy).add(red).add(beam).mul(visibility).mul(shadow.mul(0.952).add(0.048))
@@ -64,5 +69,5 @@ export function wetRoad(map: T.Texture, low: boolean) {
   road.rotation.x = -Math.PI / 2
   road.position.z = -60
   road.add(mirror.target)
-  return road
+  return { road, travel, driver }
 }

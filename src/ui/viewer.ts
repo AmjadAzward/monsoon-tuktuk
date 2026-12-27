@@ -57,6 +57,7 @@ export function viewer(cam: PerspectiveCamera, density: (value: number) => void)
     }
   }
   window.addEventListener('keydown', (e) => {
+    if (document.body.dataset.mode !== 'home') return
     if (e.altKey || e.ctrlKey || e.metaKey || e.repeat) return
     const key = e.key.toLowerCase()
     const id: Record<string, string> = {

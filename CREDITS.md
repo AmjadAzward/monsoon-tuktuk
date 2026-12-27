@@ -30,3 +30,7 @@ An orthographic front elevation photographic street facade texture for 3D game. 
 ### `public/art/colombo.webp`
 
 Photoreal cinematic rainy nocturnal skyline of Colombo Sri Lanka, wide horizontal landscape 2:1. A distant telephoto view from ground level looking across rooftops towards the Lotus Tower with a glowing magenta lotus-flower bulb and a slim lit antenna, off-center just right of middle at 56% across the frame. Tower from rooftop to tip is 53% of frame height. Distant towers of city apartment blocks on either side dotted with tiny warm window lights, hazy layers of silhouettes disappearing into blue rainy fog. Dark atmospheric blue steel stormy sky covered in textured clouds, deep dark navy above and soft luminous petrol blue rain mist near horizon. Atmospheric moody real night, dense dark city with scattered lights. Lowest 15% of frame very dark silhouettes of low flat rooftops and some coconut palms. No roads, no foreground objects, no sea, no letters or text, no lightning. Realistic grainy night photography with subtle neon bloom.
+
+## Traffic
+
+The three-wheeler, saloon, bus and motorbike with rider share one compressed GLB. Original geometry and materials are authored locally in `scripts/model.mjs` and `scripts/fleet.mjs`. No third-party vehicle assets are required.

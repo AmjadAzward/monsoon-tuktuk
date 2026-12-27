@@ -1,3 +1,6 @@
+import { Drive } from './game/drive'
+import { controls } from './game/input'
+import { rigVehicles } from './render/ride'
 import { viewer } from './ui/viewer'
 import * as T from 'three/webgpu'
 import { film } from './render/lens'
@@ -41,8 +44,19 @@ async function init() {
   rigTuk(art.tuk)
   scene.add(art.tuk)
   await document.fonts.load('800 36px "Barlow Condensed"')
-  street(scene, art)
-  scene.add(wetRoad(art.road, low))
+  const route = street(scene, art)
+  const asphalt = wetRoad(art.road, low)
+  scene.add(asphalt.road)
+  const game = new Drive()
+  const vehicles = rigVehicles(scene, art.tuk, game)
+  const start = () => {
+    game.start()
+    document.body.dataset.mode = game.mode
+  }
+  controls(game, start, () => game.pause())
+  const hud = document.getElementById('stats')!
+  const notice = document.getElementById('notice')!
+  if (import.meta.env.DEV) Object.assign(window, { drive: game })
   const rain = monsoon(scene, low)
   const update = viewer(cam, rain.density)
   const render = film(renderer, scene, cam, low)
@@ -58,7 +72,22 @@ async function init() {
   function frame(now: number) {
     const dt = Math.min(0.07, (now - last) / 1000)
     last = now
-    if (update(dt)) rain.clock.value += dt
+    for (let t = dt; t > 0; t -= 1 / 90) game.tick(Math.min(t, 1 / 90))
+    if (document.body.dataset.mode !== game.mode) document.body.dataset.mode = game.mode
+    if (game.mode === 'home' ? update(dt) : game.mode === 'driving') rain.clock.value += dt
+    route(game.distance)
+    asphalt.travel.value = game.distance
+    asphalt.driver.value = game.x
+    vehicles(cam, dt)
+    hud.textContent =
+      Math.round(game.speed * 3.6) +
+      ' km/h • ' +
+      Math.floor(game.distance) +
+      ' m • ' +
+      game.crashes +
+      ' crashes'
+    notice.textContent =
+      game.mode === 'paused' ? 'Paused' : game.noticeTime ? game.notice : game.horn ? 'Beep!' : ''
     render()
     requestAnimationFrame(frame)
   }

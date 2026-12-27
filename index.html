@@ -7,7 +7,7 @@
     <title>Monsoon Tuk-Tuk · Pettah, Colombo</title>
     <link rel="icon" href="/mark.svg" />
   </head>
-  <body>
+  <body data-mode="home">
     <svg aria-hidden="true" class="symbols" xmlns="http://www.w3.org/2000/svg">
       <symbol id="rain" viewBox="0 0 24 24">
         <path
@@ -72,7 +72,18 @@
           <svg><use href="#arrow" /></svg>
         </button>
       </section>
+      <button id="start" class="primary">
+        Start ride <svg><use href="#arrow" /></svg>
+      </button>
     </main>
+    <section id="ride">
+      <div id="stats"></div>
+      <div id="notice"></div>
+      <button id="toggle" aria-label="Pause or resume">
+        <svg><use href="#pause" /></svg>
+      </button>
+      <button id="horn">Horn</button>
+    </section>
     <div id="loading" role="status">
       <h1>Monsoon <strong>Tuk-Tuk</strong></h1>
       <progress aria-label="Loading street" max="100"></progress>

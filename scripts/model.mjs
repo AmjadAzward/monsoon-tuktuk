@@ -1,5 +1,6 @@
 // Author the rickshaw in metres, facing -Z. Batch rigid parts by finish.
 import * as T from 'three'
+import { fleet } from './fleet.mjs'
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
 import { mergeGeometries, mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js'
 import { Document, NodeIO } from '@gltf-transform/core'
@@ -241,7 +242,9 @@ form(hood, 0, 1.126, -0.162, 0.653, 0.073, 0.153, 0.033)
 form(paint, 0, 0.752, -1.122, 1.228, 0.572, 0.465, 0.215)
 form(trim, 0, 1.305, -1.111, 1.234, 0.758, 0.156, 0.076, -0.247)
 form(glass, 0, 1.305, -1.114, 1.189, 0.721, 0.163, 0.08, -0.247)
+group = 'Wiper'
 pipe(trim, 0.011, [-0.45, 1.02, -1.28], [0.127, 1.28, -1.219], [0.345, 1.42, -1.185])
+group = 'Coachwork'
 disc(chrome, 0, 0.787, -1.349, 0.144, 0.082)
 disc(white, 0, 0.787, -1.395, 0.119, 0.035)
 for (const [x, z, id] of [
@@ -262,6 +265,21 @@ for (const [x, z, id] of [
       z + 0.091 * Math.cos((k * pi) / 3),
     )
 }
+fleet({
+  select: (name) => (group = name),
+  add,
+  finish,
+  form,
+  pipe,
+  disc,
+  shell,
+  trim,
+  chrome,
+  glass,
+  red,
+  white,
+  amber,
+})
 function accessor(type, array) {
   return doc.createAccessor().setType(type).setArray(array).setBuffer(buffer)
 }
