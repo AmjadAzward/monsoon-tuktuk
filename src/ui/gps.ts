@@ -16,6 +16,8 @@ export function gps(game: Drive) {
       choices.forEach((b, i) => {
         const name = districts[ids[i]].name
         if (b.lastElementChild!.textContent !== name) b.lastElementChild!.textContent = name
+        if (b.getAttribute('aria-label')?.split(' · ')[1] !== name)
+          b.setAttribute('aria-label', ['Left', 'Straight', 'Right'][i] + ' · ' + name)
         const active = game.plannedTurn === i - 1 ? 'true' : 'false'
         if (b.getAttribute('aria-pressed') !== active) b.setAttribute('aria-pressed', active)
       })

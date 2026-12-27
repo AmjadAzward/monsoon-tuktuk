@@ -19,6 +19,7 @@ import { street } from './render/street'
 import { wetRoad } from './render/road'
 import { monsoon } from './render/weather'
 import './style.css'
+import './mobile.css'
 
 const bar = document.querySelector('progress')!
 function progress(n: number) {
@@ -91,11 +92,14 @@ async function init() {
   function resize() {
     redraw = true
     renderer.setPixelRatio(Math.min(devicePixelRatio, { high: 1.4, medium: 1, low: 0.88 }[quality]))
-    renderer.setSize(innerWidth, innerHeight)
-    cam.aspect = innerWidth / innerHeight
+    // Never let the previous drawing buffer dictate the viewport after rotation.
+    const { clientWidth: w, clientHeight: h } = renderer.domElement
+    if (!w || !h) return
+    renderer.setSize(w, h, false)
+    cam.aspect = w / h
   }
   apply()
-  addEventListener('resize', resize)
+  new ResizeObserver(resize).observe(renderer.domElement)
   progress(88)
   let last = performance.now()
   function frame(now: number) {

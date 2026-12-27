@@ -12,6 +12,10 @@ On the title screen, select the location beside the pin in the lower left to cha
 
 The route connects Pettah, Fort, Galle Face, Colombo Port, Kandy, Nuwara Eliya, Port City, Kelani River, Katunayake and Ella. Distances are compressed for play. The route shuffles all ten areas and adjusts the order for your turns. Passenger fares draw from 30 stops based on the drop-off location.
 
+## Playing on a phone or tablet
+
+Use either orientation. Tap the left or right arrow to change one lane, or swipe on the road. Hold **Brake** for a normal stop or hold the road. In manual mode hold **Gas** while you steer with your other thumb. For a slide, hold **E-Brake** and steer at speed. Tap a destination by the GPS to choose your exit. If you change orientation, lift and press the pedals again.
+
 ## Navigation
 
 The GPS shows the road ahead, nearby police and the passenger pickup (gold) or drop-off (green). Choose a signed exit with **Q** for left, **R** for straight or **E** for right. You can also tap the district below the map. Your vehicle follows the selected fork at the stop line. Steering still changes lanes. A detour keeps the original passenger destination and adds time for extra distance.
@@ -33,10 +37,10 @@ In career mode the vehicle accelerates automatically. Move left for the first pa
 
 | Action | Keyboard | Touch |
 | --- | --- | --- |
-| Steer one lane | Left / Right or A / D | Swipe horizontally |
+| Steer one lane | Left / Right or A / D | Tap a lane arrow or swipe horizontally |
 | Accelerate | Hold W or Up | Hold Gas in manual mode |
 | Chase or cockpit view | C | Camera button |
-| Brake | Hold Down or S | Hold the road |
+| Brake | Hold Down or S | Hold Brake or hold the road |
 | Horn | Space | Horn |
 | Pause or resume | Esc | Pause, then Resume ride |
 | Mute | M | Speaker on the title screen, or Sound in Settings |
@@ -95,6 +99,7 @@ npm run check:lights
 npm run check:tour
 npm run check:locations
 npm run check:mobile
+npm run check:touch
 ```
 
 Keep the development server at `http://localhost:5173/` for the browser checks. The scene and mobile checks also accept a `URL` environment variable, including a trailing slash. The ride checks use development-only simulation access for deterministic collisions. The rules tests run without a server.

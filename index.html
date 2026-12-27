@@ -149,7 +149,7 @@
         <div class="hint keyboard">
           A/D Steer &nbsp; · &nbsp; W Gas &nbsp; · &nbsp; S Brake &nbsp; · &nbsp; Space Horn
         </div>
-        <div class="hint touch">Swipe to steer &nbsp; · &nbsp; Hold to brake</div>
+        <div class="hint touch">Tap arrows or swipe to steer · Hold Brake to stop</div>
       </div>
     </main>
     <section id="ride">
@@ -192,7 +192,12 @@
       <button id="toggle" aria-label="Pause or resume">
         <svg><use href="#pause" /></svg>
       </button>
-      <button id="handbrake" title="Emergency brake (Shift)">E-Brake</button>
+      <div id="steer">
+        <button id="lane-left" aria-label="Move one lane left"><svg><use href="#arrow" /></svg></button>
+        <button id="lane-right" aria-label="Move one lane right"><svg><use href="#arrow" /></svg></button>
+      </div>
+      <button id="brake" aria-label="Hold to brake">Brake</button>
+      <button id="handbrake" aria-label="Emergency brake" title="Emergency brake (Shift)">E-Brake</button>
       <button id="gas">Gas</button><button id="horn">Horn</button>
     </section>
     <div id="paused" class="overlay">
