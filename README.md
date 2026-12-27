@@ -128,3 +128,7 @@ The GitHub repository is connected to the Vercel project `monsoon-tuktuk`. The p
 Vite dev and preview each use an in-memory board that resets on restart. The game remains playable when the online board is unavailable. To verify the linked store, run `npx vercel env run -e production -- node scripts/blob-check.mjs`. It writes and deletes a temporary test file separate from the standings.
 
 For a manual release from a linked, authenticated workspace, run `npx vercel deploy --prod`.
+
+### Traffic and sights
+
+Morning and evening rush hours bring slower queues to busy districts. Watch for parked cars with hazard lights, shown in orange on GPS. Look for the railway crossing in Fort, beach umbrellas along Galle Face, the lakeside dagoba in Kandy, tea village houses in Nuwara Eliya and the tunnel and waterfall in Ella.

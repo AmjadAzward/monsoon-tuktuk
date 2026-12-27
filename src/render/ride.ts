@@ -121,7 +121,7 @@ export function rigVehicles(scene: T.Scene, tuk: T.Group, game: Drive) {
           const blink = part.userData.blink
           if (blink)
             part.visible =
-              blink === v.target - v.lane &&
+              (v.parked || blink === v.target - v.lane) &&
               ((v.mergingForHorn && v.signal > 0) || game.elapsed % 0.56 < 0.29)
           else part.scale.set(v.braking ? 2.8 : 1.1, v.braking ? 1.55 : 0.66, 1)
         }

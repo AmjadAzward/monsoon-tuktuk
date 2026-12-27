@@ -22,11 +22,17 @@ function openLane(g: Drive, v: Vehicle, lane: number, yielding: boolean) {
 }
 
 export function traffic(g: Drive, v: Vehicle, dt: number, travel: number) {
+  if (v.parked) return
   v.cooldown = Math.max(0, v.cooldown - dt)
   // The player moved this step but the other vehicles still have their previous offsets.
   const world = g.distance - travel + v.ahead
   const gapToStop = v.stop - world
   let desired = v.cruise
+  if (g.congested) {
+    // A rolling queue slows the inner lanes while bikes filter through gaps.
+    const wave = Math.sin(world * 0.052 - g.elapsed * 0.75)
+    desired *= v.kind === 'Bike' ? 0.92 : v.lane === 1 ? 0.83 : 0.48 + 0.38 * wave
+  }
   if (v.kind === 'Bus' && v.lane === -1) {
     if (gapToStop < 11) {
       desired = Math.min(desired, Math.sqrt(5 * Math.max(0, gapToStop)))

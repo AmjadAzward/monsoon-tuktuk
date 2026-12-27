@@ -27,6 +27,7 @@ export type Vehicle = {
   lane: number
   ahead: number
   speed: number
+  parked: boolean
   live: boolean
   closest: number
   passed: boolean
@@ -183,10 +184,40 @@ export class Drive {
     lane: 0,
     ahead: 0,
     speed: 0,
+    parked: false,
     live: false,
     closest: 99,
     passed: false,
   }))
+  private parkedSection = -1
+  get rushHour() {
+    const t = this.elapsed % 168
+    return (t >= 32 && t < 60) || (t >= 108 && t < 136)
+  }
+  get congested() {
+    const scene = this.route.district(this.distance).scene
+    return this.rushHour && ['market', 'rail', 'city', 'air', 'port', 'lake'].includes(scene)
+  }
+  private roadside() {
+    const index = this.section + 1
+    const ahead = index * districtLength + 36 - this.distance
+    if (ahead > 82 || this.parkedSection === index) return
+    this.parkedSection = index
+    const side = index % 2 ? 1 : -1
+    if (
+      !this.free &&
+      (Math.abs(this.fares.remaining - ahead) < 15 ||
+        Math.abs(this.fares.destinationAt - this.distance - ahead) < 15)
+    )
+      return
+    if (
+      this.fleet.some(
+        (v) => v.live && (v.lane === side || v.target === side) && Math.abs(v.ahead - ahead) < 14,
+      )
+    )
+      return
+    this.spawn(side, ahead, 'Car', true)
+  }
   get difficulty() {
     return Math.min(1, this.distance / 2400)
   }
@@ -219,14 +250,15 @@ export class Drive {
     this.spawn(-1, 63, 'Bus')
     this.spawn(1, 84, 'Car')
   }
-  spawn(lane: number, ahead: number, kind: Kind) {
+  spawn(lane: number, ahead: number, kind: Kind, parked = false) {
     const free = this.fleet.find((v) => !v.live)
     if (free)
       Object.assign(free, {
         kind,
         lane,
         ahead,
-        track: lane,
+        parked,
+        track: parked ? lane * 1.21 : lane,
         target: lane,
         cooldown: 2.2,
         signal: 0,
@@ -235,7 +267,7 @@ export class Drive {
         dwell: 0,
         braking: false,
         stop: Math.ceil((this.distance + ahead - 74) / 148.8) * 148.8 + 74,
-        speed: 4.5 + lane * 0.6,
+        speed: parked ? 0 : 4.5 + lane * 0.6,
         cruise: kind === 'Bike' ? 7.35 : kind === 'Bus' ? 3.9 : 4.5 + lane * 0.6,
         live: true,
         closest: 99,
@@ -261,7 +293,14 @@ export class Drive {
     // Address one driver per honk, even if several are waiting in the same lane.
     let lead: Vehicle | undefined
     for (const v of this.fleet) {
-      if (!v.live || v.ahead <= 0 || v.ahead > 76 || v.passed || Math.abs(v.track - this.lane) > 0.5)
+      if (
+        !v.live ||
+        v.parked ||
+        v.ahead <= 0 ||
+        v.ahead > 76 ||
+        v.passed ||
+        Math.abs(v.track - this.lane) > 0.5
+      )
         continue
       if (!lead || v.ahead - half[v.kind] < lead.ahead - half[lead.kind]) lead = v
     }
@@ -370,11 +409,19 @@ export class Drive {
       this.fares.tick(this, dt)
       if (this.fares.completed > previous) this.fuel = Math.min(1200, this.fuel + 400)
     }
-    const spacing = 27 - 12 * this.difficulty
+    this.roadside()
+    const crowded = this.congested
+    const spacing = crowded ? 12 : 27 - 12 * this.difficulty
     if (farthest < 94 - spacing) {
       const lane = Math.floor(Math.random() * 3) - 1
-      if (!this.fleet.some((v) => v.live && v.lane === lane && v.ahead > 75))
+      const open = (side: number) =>
+        !this.fleet.some((v) => v.live && (v.lane === side || v.target === side) && v.ahead > 79)
+      if (open(lane)) {
         this.spawn(lane, 94, types[Math.floor(Math.random() * 3)])
+        // A second queue leaves a lane for overtaking during the commute.
+        const other = lane === 1 ? 0 : 1
+        if (crowded && open(other) && Math.random() < 0.6) this.spawn(other, 91, 'Car')
+      }
     }
   }
 }

@@ -64,6 +64,8 @@ export class Fares {
     // Include time to change lanes before braking for a high-speed pickup.
     const approach = game.stoppingDistance + game.speed * 1.25
     this.remaining = Math.round(Math.max(approach, 48 + Math.random() * 26 + game.difficulty * 26))
+    const parked = game.fleet.find((v) => v.live && v.parked && Math.abs(v.ahead - this.remaining) < 14)
+    if (parked) this.side = -parked.lane
     this.budget = this.seconds = 13 - game.difficulty * 3
     this.offer(150 + Math.floor(Math.random() * 7) * 30, 1 + Math.floor(Math.random() * game.spec.seats))
     this.destination(game)

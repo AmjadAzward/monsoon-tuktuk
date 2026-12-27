@@ -66,6 +66,15 @@ export function gps(game: Drive) {
       c.arc(xx, yy, r, 0, Math.PI * 2)
       c.fill()
     }
+    for (const v of game.fleet)
+      if (v.live && v.ahead > 0 && v.ahead < span) {
+        dot(
+          x(v.ahead) + v.track * 5,
+          y(v.ahead),
+          v.parked ? 3 : 2,
+          v.parked ? '#ff9d37' : v.braking ? '#ff6767' : '#d4ebf1',
+        )
+      }
     if (!game.free) {
       const f = game.fares
       dot(x(f.remaining) + f.side * 5, y(f.remaining), 6, '#ffffff')
@@ -84,6 +93,10 @@ export function gps(game: Drive) {
     c.fill()
     c.font = '800 15px "Barlow Condensed"'
     c.fillStyle = '#d9f6ff'
+    if (game.congested) {
+      c.fillStyle = '#ffb34e'
+      c.fillText('Rush hour', 77, 18)
+    }
     c.fillText(game.choosing ? Math.ceil(game.junctionAhead) + ' m' : 'GPS', 8, 18)
   }
 }

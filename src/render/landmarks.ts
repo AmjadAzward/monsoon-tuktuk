@@ -47,6 +47,7 @@ const windows = neon.map((m, k) => {
   })
   return new T.MeshBasicMaterial({ map })
 })
+const foam = lit(0x75d3ec, 1.16)
 const bush = new T.IcosahedronGeometry(1, 2)
 const water = new T.MeshBasicMaterial({
   map: canvasMap(256, 512, (c) => {
@@ -198,7 +199,7 @@ export function landmarks(
           tower(16, z, 9, 7 + rng() * 17, 6.6, (i + n) % 5)
           box(iron, 9, 2.4, z, 4, 0.19, 5.4)
           box(light, 7, 2.32, z, 0.11, 0.16, 5.4)
-        } else tree(11, z, 7 + rng() * 3)
+        } else if (n !== 1) tree(11, z, 7 + rng() * 3)
       }
     if (mode === 'coast' && n === 1) {
       post(ivory, -10, 7, -13, 1.82, 14, 0.93)
@@ -234,7 +235,7 @@ export function landmarks(
       for (const s of sides) box(stone, x + s * 0.82, 0.19, -11.6, 0.107, 0.18, 37.2)
       for (let j = 0; j < 37; j++) box(iron, x, 0.08, 6.9 - j, 2.59, 0.14, 0.23)
     }
-    for (const z of [-2.3, -20.9]) {
+    for (const z of n === 1 ? [-20.9] : [-2.3, -20.9]) {
       box(red, -11.7, 1.44, z, 3.28, 2.11, 17.94)
       box(ivory, -11.7, 2.97, z, 3.24, 1.61, 17.9)
       box(iron, -11.7, 3.87, z, 3.31, 0.266, 17.99)
@@ -334,7 +335,7 @@ export function landmarks(
           put(new T.DodecahedronGeometry(1, 1).scale(3.16, h, 3.14), stone, s * 9.5, 0, z)
           if (j % 3 === 0) tree(s * 9.5, z, h + 4)
         } else {
-          for (let row = 0; row < 5; row++) {
+          for (let row = n === 1 && s === -1 ? 2 : 0; row < 5; row++) {
             const y = 0.65 + row * 1.25 + Math.sin((z - n * 37.2) * 0.19) * 0.61
             put(bush.clone().scale(2.51, 1.62, 3.92), leaves[row % 3], s * (9.6 + row * 3.7), y, z)
           }
@@ -342,6 +343,17 @@ export function landmarks(
         }
       }
       railing(s, stone)
+    }
+    if (mode === 'pass' && n === 1) {
+      const tunnel = new T.CylinderGeometry(6.5, 6.5, 37.2, 32, 10, true, -Math.PI / 2, Math.PI)
+      tunnel.rotateX(-Math.PI / 2)
+      const shell = alloy(0x232e3e)
+      shell.side = T.DoubleSide
+      put(tunnel, shell, 0, 1.35, -11.6)
+      for (const side of sides) {
+        box(iron, side * 6.45, 0.72, -11.6, 0.21, 1.46, 37.2)
+        box(light, side * 6.28, 1.14, -11.6, 0.12, 0.09, 37.2)
+      }
     }
     if (mode === 'pass' && n !== 2) {
       for (let j = 0; j < 5; j++) {
@@ -351,6 +363,73 @@ export function landmarks(
         for (const s of sides) box(iron, 6.56 * s, 0.77, z, 0.75, 1.58, 0.76)
       }
     }
+  }
+  // Location-specific landmarks sit beside the driving lanes.
+  if (mode === 'rail' && n === 1) {
+    for (const z of [-5.8, -7.4]) box(stone, 0, 0.034, z, 19, 0.063, 0.112)
+    for (let i = -8; i <= 8; i++) box(iron, i, 0.012, -6.6, 0.18, 0.03, 2.8)
+    for (const s of sides) {
+      const x = s * 5.24
+      post(iron, x, 1.6, -4, 0.077, 3.2)
+      for (const d of sides) {
+        beam(ivory, 0.094, [x - 0.64, 2.92 + 0.44 * d, -4], [x + 0.64, 2.92 - 0.44 * d, -4])
+        box(red, x + d * 0.23, 2.05, -4, 0.38, 0.42, 0.24)
+      }
+      for (let j = 0; j < 9; j++) box(j % 2 ? ivory : red, x, 0.3 + j * 0.44, -4.37, 0.133, 0.44, 0.12)
+    }
+  }
+  if (mode === 'lake' && n === 1) {
+    // White dagoba with a stepped terrace, square chamber and gilded spire.
+    const x = 10,
+      z = -12
+    for (let j = 0; j < 4; j++) post(ivory, x, 0.25 + j * 0.5, z, 4.68 - j * 0.28, 0.5)
+    put(new T.SphereGeometry(3.65, 28, 16, 0, 2 * pi, 0, pi / 2), ivory, x, 2, z)
+    box(ivory, x, 5.89, z, 2.27, 0.98, 2.27)
+    for (let j = 0; j < 8; j++) post(gold, x, 6.53 + j * 0.32, z, 0.97 - j * 0.11, 0.28)
+    post(gold, x, 9.4, z, 0.166, 1.4, 0.02)
+    glow(scene, x, 10.2, z, 0xffb039, 3, 3, 2)
+    for (let i = 0; i < 11; i++) box(neon[1], 6.14, 0.77, 1 - i * 2.4, 0.173, 0.19, 0.18)
+  }
+  if (mode === 'coast' && n !== 1) {
+    box(stone, -11.8, 0, -11.6, 10, 0.16, 37.2)
+    for (let i = 0; i < 5; i++) {
+      const x = -9 - rng() * 3,
+        z = 2 - i * 6.7
+      post(ivory, x, 1.26, z, 0.048, 2.52)
+      for (let j = 0; j < 10; j++)
+        put(
+          new T.ConeGeometry(1.86, 0.73, 2, 1, true, (j * pi) / 5, pi / 5),
+          j % 2 ? ivory : i % 2 ? red : teal,
+          x,
+          2.52,
+          z,
+        )
+      box(ivory, x + 0.53, 0.38, z, 0.71, 0.14, 1.94)
+      box(teal, x + 0.53, 0.53, z - 0.8, 0.71, 0.33, 0.46)
+    }
+  }
+  if (mode === 'tea' && n === 1) {
+    for (let i = 0; i < 4; i++) {
+      const x = -10.7,
+        z = 3 - i * 8.1
+      box(i % 2 ? ivory : teal, x, 2.1, z, 5.8, 4.2, 6.3)
+      put(new T.ConeGeometry(5.32, 2.68, 4).rotateY(pi / 4), red, x, 5.33, z)
+      box(iron, x + 3, 1.48, z, 0.21, 2.96, 1.18)
+      for (const d of sides) {
+        box(neon[1], x + 2.95, 2.44, z + 1.94 * d, 0.14, 1.19, 1.28)
+        box(iron, x + 3.05, 2.44, z + 1.94 * d, 0.12, 1.23, 0.058)
+      }
+    }
+  }
+  if (mode === 'pass' && n === 2) {
+    for (let i = 0; i < 32; i++) {
+      const h = 10 + rng() * 6,
+        z = -17 + i * 0.291
+      const x = 6.02 + rng() * 0.27
+      beam(i % 4 ? foam : ivory, 0.21, [x + 0.25, h, z], [x, 1, z + 0.6])
+      put(new T.IcosahedronGeometry(0.4 + rng() * 0.34, 1), foam, x, 0.68, z)
+    }
+    glow(scene, 6.61, 1.42, -11, 0x92f5ff, 4, 8, 0.85)
   }
   if (n === 0 || n === 2) {
     const z = -7.6

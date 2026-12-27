@@ -608,3 +608,20 @@ test('a detour preserves the promised drop and adjusts the distance and time', (
   assert.ok(Math.abs(g.fares.destinationAt - destinationAt - districtLength) < 0.001)
   assert.ok(g.route.district(g.fares.destinationAt).stops.includes(name))
 })
+
+test('rush hour slows city traffic, and a parked car stays put during a honk', () => {
+  const g = road()
+  g.manual = true
+  g.elapsed = 41
+  assert.ok(g.congested)
+  g.spawn(1, 34, 'Car', true)
+  g.spawn(0, 40, 'Car')
+  g.lane = 1
+  g.honk()
+  for (let i = 0; i < 90; i++) g.tick(0.01)
+  assert.equal(g.fleet[0].ahead, 34)
+  assert.equal(g.fleet[0].target, 1)
+  assert.ok(g.fleet[1].speed < g.fleet[1].cruise)
+  g.elapsed = 80
+  assert.equal(g.congested, false)
+})
