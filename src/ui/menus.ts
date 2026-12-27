@@ -11,7 +11,7 @@ export function menus(game: Drive, sky: CanvasImageSource, apply: () => void) {
   careerMenus(game)
   const settings = el('settings') as HTMLDialogElement
   const graphics = el('graphics') as HTMLSelectElement
-  for (const key of ['dynamic', 'flashes'] as const) {
+  for (const key of ['dynamic', 'flashes', 'daylight'] as const) {
     const node = el(key) as HTMLInputElement
     node.checked = prefs[key]
     node.onchange = () => save(key, Number((prefs[key] = node.checked)))

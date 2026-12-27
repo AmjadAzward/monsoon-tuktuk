@@ -1,6 +1,6 @@
 import * as T from 'three/webgpu'
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
-import { canvasMap } from './art'
+import { canvasMap, randomSource } from './art'
 import { prefs, save } from '../ui/settings'
 import { driver, catalogue } from '../game/profile'
 import type { Drive } from '../game/drive'
@@ -91,6 +91,35 @@ export function cabin(
     for (let j = 0; j < 9; j++)
       pad(frame, rubber, 0.01, 0.102, 0.127, s * (0.34 + j * 0.024), -0.556, -0.74, 0.005)
   }
+  // Keep impact cracks near the glass edges and out of the driver's sightline.
+  const rng = randomSource(1021)
+  const cracks = [1, -1].map((side) => {
+    const points: T.Vector3[] = []
+    for (let ray = 0; ray < 9; ray++) {
+      let x = side * 0.71,
+        y = side * 0.37
+      const angle = ray * 0.698 + rng() * 0.38
+      const length = 0.04 + rng() * 0.18
+      for (let k = 0; k < 7; k++) {
+        const a = angle + (rng() - 0.5) * 0.93
+        points.push(new T.Vector3(x, y, -1.08))
+        x += (Math.cos(a) * length) / 7
+        y += (Math.sin(a) * length) / 7
+        points.push(new T.Vector3(x, y, -1.08))
+        if (rng() < 0.25)
+          points.push(
+            new T.Vector3(x, y, -1.08),
+            new T.Vector3(x + 0.031 * Math.cos(a + 1), y + 0.031 * Math.sin(a + 1), -1.08),
+          )
+      }
+    }
+    const crack = new T.LineSegments(
+      new T.BufferGeometry().setFromPoints(points),
+      new T.LineBasicMaterial({ color: 0xc4ebf2, transparent: true, opacity: 0.56 }),
+    )
+    frame.add(crack)
+    return crack
+  })
   const wiper = new T.Group()
   wiper.position.set(-0.41, -0.712, -1.11)
   frame.add(wiper)
@@ -151,6 +180,7 @@ export function cabin(
     tuk.visible = !active
     button.setAttribute('aria-label', active ? 'Chase camera' : 'Cockpit camera')
     if (!active) return
+    cracks.forEach((crack, i) => (crack.visible = game.crashes > i))
     paint.color.set(catalogue.Paint[driver.equipped.Paint][2])
     const aspect = cam.aspect
     cam.fov = aspect < 1 ? 87 : 68

@@ -50,7 +50,7 @@ export function street(scene: T.Scene, art: Art) {
   const rng = randomSource(2498)
   const sky = new T.Mesh(
     new T.PlaneGeometry(228, 114),
-    new T.MeshBasicMaterial({ map: art.city, fog: false, color: 0xb4d0e0 }),
+    new T.MeshBasicMaterial({ map: art.city, fog: false, transparent: true, color: 0xb4d0e0 }),
   )
   sky.position.set(-24, 17, -140)
   scene.add(sky)
@@ -78,21 +78,30 @@ export function street(scene: T.Scene, art: Art) {
     scene.add(block)
     return block
   })
-  let head = 0
+  let head = 0,
+    previous = 3
   const queue = [0, 1, 2]
-  return (distance: number) => {
+  return (distance: number, mirrors: boolean, daylight: number) => {
+    sky.material.opacity = 1 - daylight * 0.93
     const index = Math.floor(distance / 37.2)
     if (index < head) {
+      previous = 3
       head = 0
       queue.splice(0, 3, 0, 1, 2)
     }
     while (head < index) {
       head++
       const free = blocks.map((_, i) => i).filter((i) => !queue.includes(i))
-      queue.shift()
+      previous = queue.shift()!
       queue.push(free[Math.floor(Math.random() * free.length)])
     }
     blocks.forEach((b) => (b.visible = false))
+    // Keep the last block behind the cab for the rear-facing camera.
+    if (mirrors) {
+      const rear = blocks[previous]
+      rear.visible = true
+      rear.position.z = distance - (head - 1) * 37.2
+    }
     queue.forEach((id, i) => {
       const b = blocks[id]
       b.visible = true

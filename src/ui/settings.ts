@@ -18,6 +18,7 @@ const stored = read('quality') as Quality
 export const prefs = {
   quality: quality.includes(stored) ? stored : 'auto',
   cockpit: read('cockpit') === '1',
+  daylight: read('daylight') !== '0',
   dynamic: read('dynamic') !== '0',
   flashes: read('flashes') !== '0',
   muted: read('muted') === '1',

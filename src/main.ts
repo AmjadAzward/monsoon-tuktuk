@@ -37,7 +37,8 @@ async function init() {
   scene.fog = new T.FogExp2(0x223950, 0.032)
   renderer.toneMapping = T.ACESFilmicToneMapping
   renderer.toneMappingExposure = 0.91
-  scene.add(new T.HemisphereLight(0xbce6ff, 0x644156, 0.68))
+  const ambient = new T.HemisphereLight(0xbce6ff, 0x644156, 0.68)
+  scene.add(ambient)
   function light(c: number, p: number, x: number, y: number, z: number) {
     const l = new T.PointLight(c, p, 14)
     l.position.set(x, y, z)
@@ -61,7 +62,7 @@ async function init() {
   const vehicles = rigVehicles(scene, art.tuk, game)
   garage(art.tuk)
   const cockpit = cabin(scene, cam, art.tuk, renderer, game)
-  const weatherCycle = storm(scene, rim, game)
+  const weatherCycle = storm(scene, rim, ambient, game)
   const hud = instruments(game)
   if (import.meta.env.DEV) Object.assign(window, { drive: game })
   const rain = monsoon(scene)
@@ -99,14 +100,15 @@ async function init() {
     }
     const weather = game.mode === 'home' ? update(dt) : game.mode === 'driving'
     if (weather) rain.clock.value += dt
-    const wet = weatherCycle()
+    const { wet, daylight } = weatherCycle()
     menu(dt, weather ? wet : 0)
     if (!redraw && (game.mode === 'paused' || game.mode === 'over')) {
       requestAnimationFrame(frame)
       return
     }
     redraw = false
-    route(game.distance)
+    route(game.distance, prefs.cockpit && game.mode !== 'home', daylight)
+    asphalt.daylight.value = daylight
     asphalt.travel.value = game.distance
     asphalt.driver.value = game.x
     rain.track.value = game.x

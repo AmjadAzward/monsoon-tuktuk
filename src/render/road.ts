@@ -21,6 +21,7 @@ import {
 export function wetRoad(map: T.Texture, low: boolean) {
   const mat = new T.MeshBasicNodeMaterial()
   const p = positionWorld.xz
+  const daylight = uniform(0)
   const travel = uniform(0),
     driver = uniform(0)
   const track = p.sub(vec2(0, travel)),
@@ -48,7 +49,10 @@ export function wetRoad(map: T.Texture, low: boolean) {
   const crossing = smoothstep(0.48, 0.51, fract(x.mul(1.27)))
     .mul(float(1).sub(smoothstep(4.8, 5, x)))
     .mul(float(1).sub(smoothstep(1.4, 1.6, abs(fract(track.y.add(19).div(148.8)).sub(0.5).mul(148.8)))))
-  const ground = asphalt.add(lines).add(vec3(0.27, 0.29, 0.3).mul(wear).mul(crossing))
+  const ground = asphalt
+    .mul(daylight.mul(6).add(1))
+    .add(lines)
+    .add(vec3(0.27, 0.29, 0.3).mul(wear).mul(crossing))
   const fresnel = float(0.48).add(smoothstep(0, 18, abs(p.y)).mul(0.4))
   const glossy = reflected
     .mul(fresnel)
@@ -72,5 +76,5 @@ export function wetRoad(map: T.Texture, low: boolean) {
   road.rotation.x = -Math.PI / 2
   road.position.z = -60
   road.add(mirror.target)
-  return { road, travel, driver, reflection: mirror.reflector }
+  return { road, travel, driver, daylight, reflection: mirror.reflector }
 }

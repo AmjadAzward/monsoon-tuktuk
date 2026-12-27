@@ -64,6 +64,13 @@ try {
   await snap('crossing')
   await page.evaluate(() => (drive.elapsed = 51))
   await snap('clear')
+  await page.evaluate(() => {
+    drive.elapsed = 72
+    drive.crashes = 2
+  })
+  await snap('day')
+  await page.keyboard.press('c')
+  await snap('day-chase')
 } finally {
   console.log(errors.slice(0, 4))
   await browser.close()

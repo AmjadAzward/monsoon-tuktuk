@@ -173,6 +173,7 @@ export function rigTuk(tuk: T.Group) {
   })
   const decal = new T.Mesh(new T.PlaneGeometry(0.453, 0.141), new T.MeshBasicMaterial({ map: plate }))
   decal.position.set(0, 0.637, 1.269)
+  decal.name = 'Registration'
   tuk.add(decal)
   const lotus = canvasMap(512, 220, (c) => {
     c.strokeStyle = '#ffcc61'

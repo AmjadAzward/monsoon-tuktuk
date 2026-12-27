@@ -27,6 +27,7 @@ export function rigVehicles(scene: T.Scene, tuk: T.Group, game: Drive) {
       pivots.get(id)!.attach(part)
     } else chassis.add(part)
   }
+  const plate = chassis.getObjectByName('Registration')!
   const pool = new Map<Kind, T.Group[]>()
   const assigned = new Map<Vehicle, T.Group>()
   const paints = [0xc43421, 0x167287, 0xf3e6d8, 0x616b81, 0x28654c]
@@ -106,7 +107,10 @@ export function rigVehicles(scene: T.Scene, tuk: T.Group, game: Drive) {
     tuk.position.x = x
     tuk.rotation.y = turn * 0.16
     chassis.rotation.z = -turn * 0.083 + shake * 0.44
-    chassis.position.y = bump
+    const damage = Math.min(game.crashes, 2)
+    plate.rotation.z = damage * 0.072
+    plate.position.y = 0.637 - damage * 0.013
+    chassis.position.y = bump - damage * 0.014
     for (const [id, p] of pivots) {
       if (id === 'Wiper')
         p.quaternion.setFromAxisAngle(blade, 0.32 + 0.42 * Math.sin(game.elapsed * 5.9))
