@@ -41,7 +41,7 @@ In career mode the vehicle accelerates automatically. Move left for the first pa
 | Pause or resume | Esc | Pause, then Resume ride |
 | Mute | M | Speaker on the title screen, or Sound in Settings |
 
-A missed pickup or expired fare costs the fare. Close passes increase the score multiplier up to 8×. Collisions reset it and take one heart. The third collision ends the run. Faster trips with fewer impacts, hard braking and sudden changes of direction earn larger tips.
+A missed pickup or expired fare costs the fare. Close passes increase the score multiplier up to 8×. Collisions reset it and take one heart. Three collisions without repair end the run. Faster trips with fewer impacts, hard braking and sudden changes of direction earn larger tips.
 
 **Free ride** starts with manual throttle. Hold Gas, W or Up to move and release to coast. Explore without deadlines, fuel use or a crash limit. Pause and choose **End ride** to finish. Change the throttle mode and steering response in Settings.
 
@@ -57,7 +57,7 @@ The red bar shows how close the officer is. Below 36 km/h the officer gains grou
 
 Mute silences the siren. Reduced motion or switching off flashes in Settings keeps the police lights steady.
 
-Switch to the cockpit to see the wiper, speedometer, mirrors and turn signals. Impacts crack the glass and knock the plate out of alignment for the rest of the run. Settings has independent controls for changing rain, the day and night cycle and lightning. Reduced motion disables lightning.
+Switch to the cockpit to see the wiper, speedometer, mirrors and turn signals. Impacts crack the glass and knock the plate out of alignment until you repair the vehicle. Settings has independent controls for changing rain, the day and night cycle and lightning. Reduced motion disables lightning.
 
 ![Driver view in the rain](previews/cockpit.jpg)
 
@@ -109,7 +109,7 @@ Keep the development server at `http://localhost:5173/` for the browser checks. 
 
 ## Rendering and assets
 
-Three.js builds and caches 40 street blocks as you approach them. A moving window keeps three blocks active, plus one behind the cockpit for the mirrors. The game reuses vehicles, applies distance-based detail and instances the shop structures, palms, lamps, kerbs and weather particles. Skyline panoramas blend between areas. Shop interiors use textured elevations. The route is fictional.
+Three.js builds and caches 30 street blocks and signed junctions as you approach them. A moving window keeps three blocks active, plus one behind the cockpit for the mirrors. The game reuses vehicles, applies distance-based detail and instances the shop structures, palms, lamps, kerbs and weather particles. Skyline panoramas blend between areas. Shop interiors use textured elevations. The route is fictional.
 
 Automatic quality uses screen width, input type and available CPU cores. The Settings menu overrides it. Low reduces resolution, reflection detail and rain density and disables bloom and lens effects. Use `?gl` to test WebGL 2 or `?low` to force the lightest preset. The client includes Three.js and both rendering backends, so the production build reports a large JavaScript chunk.
 
@@ -136,3 +136,7 @@ Morning and evening rush hours bring slower queues to busy districts. Watch for 
 ### Enforcement
 
 Posted game limits range from 40 km/h on hill roads to 100 km/h on expressways. Watch for a yellow roadside camera and a distance warning above the speedometer. Speeding past a camera or entering on red adds a star and restarts the chase. A second bike joins at two stars. At three, a patrol car can block one lane. Avoid the marked lane to prevent an arrest.
+
+### Repairs and fuel
+
+Each crash dents the vehicle and reduces top speed by 14% up to 28%. Two hits knock out the headlights and cause engine smoke. The green square on GPS marks a combined fuel and repair bay. Stop on the right under its canopy and hold the brake. Press **F** or tap **Repair + refuel** to restore the vehicle and fill the tank for free. Service is unavailable during a pursuit.

@@ -655,3 +655,24 @@ test('speed cameras enforce the displayed limit once and repeated offences call 
   g.tick(0.01)
   assert.equal(g.wanted, 0)
 })
+
+test('service requires a voluntary stop in the correct lane and restores full performance', () => {
+  const g = road()
+  const top = g.topSpeed
+  g.crashes = 2
+  g.fuel = 45
+  g.distance = 22
+  g.brake = true
+  assert.ok(g.topSpeed < top)
+  g.service()
+  assert.equal(g.crashes, 2)
+  g.x = 3.44
+  g.chase = 4
+  g.service()
+  assert.equal(g.fuel, 45)
+  g.chase = 0
+  g.service()
+  assert.equal(g.fuel, 1200)
+  assert.equal(g.crashes, 0)
+  assert.equal(g.topSpeed, top)
+})

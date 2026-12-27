@@ -1,3 +1,4 @@
+import { serviceBay, damage } from './render/service'
 import { junctions } from './render/junction'
 import { roadView } from './render/path'
 import { trafficLights } from './render/lights'
@@ -65,6 +66,8 @@ async function init() {
   const lights = trafficLights(scene, game)
   const marker = stopMarker(scene, art.tuk, game)
   const vehicles = rigVehicles(scene, art.tuk, game)
+  const bay = serviceBay(scene, game)
+  const impact = damage(art.tuk, game)
   const fitLights = garage(art.tuk, game)
   const cockpit = cabin(scene, cam, art.tuk, renderer, game)
   const weatherCycle = storm(scene, rim, ambient, game)
@@ -122,6 +125,9 @@ async function init() {
     asphalt.footprint.value.set(game.spec.width / 0.655, game.spec.length / 1.19)
     rain.track.value = game.x
     rain.speed.value = game.speed
+    bay()
+    impact()
+    asphalt.lamps.value = game.crashes >= 2 ? 0 : game.crashes ? 0.55 : 1
     fitLights()
     vehicles(cam, dt)
     marker()

@@ -1581,3 +1581,15 @@ dialog {
 #limit.fast {color:white;background:#b42024;border-color:white}
 #camera-info {margin-left:6px;font-size:14px}
 #wanted { color:#ffca52 }
+#service:not([hidden]) {
+  padding:10px;
+  border-radius:12px;
+  background:#54ffd5;
+  color:#062423;
+  font-size:16px;
+}
+#service:disabled {
+  background:#082d28ee;
+  color:#81ffe3;
+  pointer-events:none;
+}

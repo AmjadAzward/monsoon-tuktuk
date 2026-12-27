@@ -54,6 +54,7 @@ export function controls(game: Drive, start: () => void, pause: () => void) {
       sync()
     }
     if (k === ' ') game.honk()
+    if (k === 'f') game.service()
     if (k === 'q') game.plan(-1)
     if (k === 'e') game.plan(1)
     if (k === 'r') game.plan(0)
@@ -101,5 +102,6 @@ export function controls(game: Drive, start: () => void, pause: () => void) {
     release()
     pause()
   }
+  document.getElementById('service')!.onclick = () => game.service()
   document.getElementById('horn')!.onclick = () => game.honk()
 }

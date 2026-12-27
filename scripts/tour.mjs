@@ -33,6 +33,20 @@ try {
   assert.equal(await p.textContent('#area'), title)
   await p.setViewportSize({ width: 390, height: 844 })
   await snap('gps-mobile')
+  await p.evaluate(() => {
+    drive.distance = 148.8 + 22
+    drive.crashes = 2
+    drive.speed = 0
+    drive.x = 3.44
+    drive.lane = 1
+    drive.chase = 0
+    drive.fleet.forEach((v) => (v.live = false))
+  })
+  await p.keyboard.down('s')
+  await snap('service')
+  await p.tap('#service', { timeout: 3000 })
+  assert.equal(await p.evaluate(() => drive.crashes), 0)
+  await p.keyboard.up('s')
   assert.deepEqual(errors, [])
   console.log('GPS, keyboard and touch route choices, and driving to the selected area passed.')
 } finally {

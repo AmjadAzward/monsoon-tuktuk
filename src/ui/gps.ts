@@ -75,6 +75,10 @@ export function gps(game: Drive) {
           v.parked ? '#ff9d37' : v.braking ? '#ff6767' : '#d4ebf1',
         )
       }
+    if (game.serviceAhead < span) {
+      c.fillStyle = '#57ffb5'
+      c.fillRect(x(game.serviceAhead) + 6, y(game.serviceAhead) - 3, 7, 7)
+    }
     if (!game.free) {
       const f = game.fares
       dot(x(f.remaining) + f.side * 5, y(f.remaining), 6, '#ffffff')

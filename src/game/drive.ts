@@ -78,6 +78,26 @@ export class Drive {
   fuel = 1200
   response = 1
   crashes = 0
+  get serviceAhead() {
+    const gap = 22 - (this.distance % districtLength)
+    return gap < -10 ? gap + districtLength : gap
+  }
+  get canService() {
+    return (
+      this.mode === 'driving' &&
+      !this.chase &&
+      Math.abs(this.serviceAhead) <= 6 &&
+      Math.abs(this.x - laneWidth) < 1.1 &&
+      this.speed < 0.6 &&
+      this.brake
+    )
+  }
+  service() {
+    if (!this.canService) return
+    this.crashes = 0
+    this.fuel = 1200
+    this.announce('Repaired · Tank full')
+  }
   fares = new Fares()
   points = 0
   multiplier = 1
@@ -263,14 +283,14 @@ export class Drive {
     return Math.min(1, this.distance / 2400)
   }
   get topSpeed() {
-    return this.spec.topKmh / 3.6
+    return (this.spec.topKmh / 3.6) * (1 - Math.min(2, this.crashes) * 0.14)
   }
   get cruise() {
     if (!this.free && !this.fuel) return 9
     if (this.manual) return this.topSpeed
     // Keep the opening pickup approachable, then accelerate toward the vehicle limit.
     const start = 13 + (this.topSpeed - 25) * 0.23
-    return start + (this.topSpeed - start) * Math.min(1, this.distance / 1200)
+    return Math.min(this.topSpeed, start + (this.topSpeed - start) * Math.min(1, this.distance / 1200))
   }
   announce(text: string, duration = 1.4) {
     this.notice = text

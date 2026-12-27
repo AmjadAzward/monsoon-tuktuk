@@ -12,6 +12,22 @@ export function instruments(game: Drive) {
   return () => {
     if (game.mode === 'home') return
     map()
+    const service = get('service') as HTMLButtonElement
+    service.hidden =
+      !!game.chase ||
+      game.serviceAhead > 62 ||
+      game.serviceAhead < -6 ||
+      (!game.canService && !game.crashes && (game.free || game.fuel > 1080))
+    service.disabled = !game.canService
+    if (!service.hidden)
+      set(
+        'service',
+        game.canService
+          ? touch
+            ? 'Tap to repair + refuel'
+            : 'F · Repair + refuel'
+          : 'Service · Stop right · ' + Math.max(0, Math.round(game.serviceAhead)) + ' m',
+      )
     set('limit', String(game.speedLimit))
     get('limit').classList.toggle('fast', Math.round(game.speed * 3.6) > game.speedLimit)
     set(

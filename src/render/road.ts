@@ -90,6 +90,7 @@ export function wetRoad(map: T.Texture, low: boolean) {
   const red = vec3(0.37, 0.003, 0.001)
     .mul(float(1).sub(smoothstep(0.0, 1.4, tail)))
     .mul(wear)
+  const lamps = uniform(1)
   const beam = vec3(0.24, 0.208, 0.146)
     .mul(float(1).sub(smoothstep(0.02, 1.2, length(local.add(vec2(0, 5)).mul(vec2(0.38, 0.195))))))
     .mul(wear)
@@ -102,7 +103,12 @@ export function wetRoad(map: T.Texture, low: boolean) {
     smoothstep(0.012, 0.026, fract(track.y.mul(1.31))),
   )
   const visibility = mix(1, joints.mul(0.44).add(0.12), walk)
-  mat.colorNode = ground.add(glossy).add(red).add(beam).mul(visibility).mul(shadow.mul(0.952).add(0.048))
+  mat.colorNode = ground
+    .add(glossy)
+    .add(red)
+    .add(beam.mul(lamps))
+    .mul(visibility)
+    .mul(shadow.mul(0.952).add(0.048))
   const geometry = new T.PlaneGeometry(32, 160, 1, 160)
   const pos = geometry.attributes.position
   const road = new T.Mesh(geometry, mat)
@@ -125,6 +131,7 @@ export function wetRoad(map: T.Texture, low: boolean) {
     crossingAhead,
     driver,
     daylight,
+    lamps,
     footprint,
     reflection: mirror.reflector,
   }
