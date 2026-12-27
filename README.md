@@ -10,7 +10,11 @@ Drive a tuk-tuk, car, bike or passenger van on a fictional route through Sri Lan
 
 On the title screen, select the location beside the pin in the lower left to change your starting point. The game remembers your choice. All ten areas are available in both modes. Look below the score during a ride to see where you are.
 
-The route connects Pettah, Fort, Galle Face, Colombo Port, Kandy, Nuwara Eliya, Port City, Kelani River, Katunayake and Ella. Distances are compressed for play. Each lap visits every area once, then reshuffles. Passenger fares draw from 30 stops based on the drop-off location.
+The route connects Pettah, Fort, Galle Face, Colombo Port, Kandy, Nuwara Eliya, Port City, Kelani River, Katunayake and Ella. Distances are compressed for play. The route shuffles all ten areas and adjusts the order for your turns. Passenger fares draw from 30 stops based on the drop-off location.
+
+## Navigation
+
+The GPS shows the road ahead, nearby police and the passenger pickup (gold) or drop-off (green). Choose a signed exit with **Q** for left, **R** for straight or **E** for right. You can also tap the district below the map. Your vehicle follows the selected fork at the stop line. Steering still changes lanes. A detour keeps the original passenger destination and adds time for extra distance.
 
 ## First ride
 
@@ -88,6 +92,7 @@ npm run check:ride
 npm run check:features
 npm run check:vehicles
 npm run check:lights
+npm run check:tour
 npm run check:locations
 npm run check:mobile
 ```

@@ -1,3 +1,4 @@
+import { roadView } from './path'
 import * as T from 'three/webgpu'
 import { type Drive } from '../game/drive'
 import { lineAt, nextLight, phaseAt } from '../game/lights'
@@ -51,7 +52,7 @@ export function trafficLights(scene: T.Scene, game: Drive) {
     const index = nextLight(game.distance - 12)
     const ahead = lineAt(index) - game.distance
     gantry.visible = game.mode !== 'home' && ahead < 105
-    gantry.position.z = -ahead - 6
+    roadView.place(gantry, ahead + 2)
     const color = phaseAt(index, game.elapsed)
     faces.red.visible = color === 'red'
     faces.amber.visible = color === 'amber'

@@ -168,6 +168,14 @@
         <strong id="speed"></strong> km/h<small id="meters"></small><small id="tank"></small>
       </div>
       <div id="cash"><strong id="money"></strong><small id="fare"></small></div>
+      <div id="navigation">
+        <canvas id="gps" width="280" height="228" aria-label="GPS route and passenger location"></canvas>
+        <div id="exits" hidden>
+          <button aria-label="Take left fork"><b>↰ Q</b><span></span></button>
+          <button aria-label="Continue straight"><b>↑ R</b><span></span></button>
+          <button aria-label="Take right fork"><b>↱ E</b><span></span></button>
+        </div>
+      </div>
       <div id="road-status">
         <div id="light" hidden><i aria-hidden="true"></i><span id="light-info"></span></div>
         <div id="pursuit" hidden>

@@ -1,3 +1,4 @@
+import { roadView } from './path'
 import { vehicles } from '../game/vehicles'
 import * as T from 'three/webgpu'
 import { laneWidth, walkingSeconds, type Drive } from '../game/drive'
@@ -72,15 +73,16 @@ export function stopMarker(scene: T.Scene, tuk: T.Group, game: Drive) {
     const ahead = game.crossingAhead
     const step = game.crossed === game.crossAt ? 1 - game.crossing / walkingSeconds : 0
     walker.visible = game.mode !== 'home' && ahead < 65
-    walker.position.set(
+    roadView.place(
+      walker,
+      ahead,
       -5.27 + step * 10.54,
       step > 0 && step < 1 ? 0.042 * Math.abs(Math.sin(step * 36)) : 0,
-      -ahead,
+      1.57,
     )
-    walker.rotation.y = 1.57
     const f = game.fares
     root.visible = !game.free && game.mode !== 'home' && f.remaining < Math.max(72, game.speed * 2.6)
-    root.position.set(f.side * laneWidth, 0, -f.remaining)
+    roadView.place(root, f.remaining, f.side * laneWidth)
     const tint = f.onboard ? 0x37ffd6 : 0xffbd19
     zone.material.color.setHex(tint).multiplyScalar(1.38)
     flare.visible = !f.onboard

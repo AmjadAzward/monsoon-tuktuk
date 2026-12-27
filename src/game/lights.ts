@@ -1,8 +1,8 @@
-import { districtLength } from './route.ts'
+import { districtLength, junction } from './route.ts'
 
-// Signals are halfway between zebra crossings. All lanes share a stop line.
+// Each fork has a single stop line across all three lanes.
 export const firstCrossing = 55.4
-export const firstLine = firstCrossing + districtLength / 2
+export const firstLine = junction
 export const chaseSeconds = 12
 
 export function nextLight(front: number) {

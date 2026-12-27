@@ -45,7 +45,97 @@ export class Route {
     }
     return this.order[index - this.lap * count]
   }
+  private turns = new Map<number, Turn>()
+  private offsets = new Map<number, number>()
+  private branches = new Map<number, number[]>()
+  turn(index: number) {
+    return this.turns.get(index) ?? 0
+  }
+  offset(index: number) {
+    return this.offsets.get(index) ?? this.offsets.get(index - 1) ?? this.offsets.get(index - 2) ?? 0
+  }
+  // Promote an upcoming area and keep the skipped stops in the itinerary.
+  exits(index: number) {
+    if (!this.branches.has(index)) {
+      // Keep the next three options distinct, even when detours cross a lap boundary.
+      const ids = [this.at(index)]
+      for (let i = 1; i <= 3; i++) {
+        const id = this.at(index + i)
+        if (!ids.includes(id)) {
+          ids.push(id)
+          continue
+        }
+        // Long strings of the same turn can defer the same two areas indefinitely.
+        // Skip redundant future copies instead of filling the queue with them.
+        const start = index + i - this.lap * districts.length
+        while (this.order.length > start && ids.includes(this.order[start])) this.order.splice(start, 1)
+        if (this.order.length === start) this.order.push(...this.shuffle(ids[i - 1]))
+        const from = this.order.findIndex((entry, k) => k >= start && !ids.includes(entry))
+        const [next] = this.order.splice(from, 1)
+        this.order.splice(start, 0, next)
+        ids.push(next)
+      }
+      this.branches.set(index, [ids[2], ids[1], ids[3]])
+      for (const table of [this.turns, this.offsets, this.branches])
+        for (const key of table.keys()) if (key < index - 3) table.delete(key)
+    }
+    return this.branches.get(index)!
+  }
+  private lastMove?: { index: number; from: number }
+  choose(index: number, turn: Turn) {
+    const options = this.exits(index)
+    const id = options[turn + 1]
+    const start = index + 1 - this.lap * districts.length
+    if (this.lastMove?.index === index) {
+      this.order.splice(
+        this.lastMove.from - this.lap * districts.length,
+        0,
+        ...this.order.splice(start, 1),
+      )
+    }
+    const from = this.order.indexOf(id, start)
+    if (from < start) return
+    this.lastMove = { index, from: from + this.lap * districts.length }
+    this.turns.set(index, turn)
+    this.offsets.set(index + 1, this.offset(index) + turn * exitWidth)
+    this.order.splice(start, 0, ...this.order.splice(from, 1))
+  }
+  // Sample the same centre line for pavement, vehicles, GPS and the camera.
+  point(distance: number) {
+    const index = Math.floor(distance / districtLength)
+    const s = distance - index * districtLength
+    const p = contour(this.at(index), s)
+    p.x += this.offset(index) + this.turn(index) * fork(s)
+    return p
+  }
   district(distance: number) {
     return districts[this.at(Math.floor(distance / districtLength))]
   }
+}
+
+// Coordinates are metres along the drive. A short flat section joins the three exits.
+export const junction = 105
+export const exitWidth = 22
+export type Turn = -1 | 0 | 1
+export function fork(s: number) {
+  const t = Math.max(0, Math.min(1, (s - junction) / (districtLength - junction - 6)))
+  return exitWidth * t * t * (3 - 2 * t)
+}
+const contours = [
+  [5, 0.6],
+  [-7, 1.4],
+  [8, 0.8],
+  [-4, 0.4],
+  [13, 4.3],
+  [-16, 5.4],
+  [6, 1.1],
+  [-9, 2.5],
+  [3, 0.4],
+  [17, 6.4],
+]
+export function contour(id: number, s: number) {
+  const t = Math.min(1, Math.max(0, s / junction)) * Math.PI
+  const [bend, hill] = contours[id]
+  const wave = Math.sin(t) ** 2
+  return { x: bend * wave, y: hill * wave }
 }

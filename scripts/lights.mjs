@@ -17,7 +17,7 @@ try {
   await p.click('#free')
   await p.evaluate(() => {
     drive.fleet.forEach((v) => (v.live = false))
-    drive.distance = 111
+    drive.distance = 86
     drive.elapsed = 7
   })
   await p.waitForSelector('#light[data-color=amber]')
@@ -43,7 +43,7 @@ try {
   await snap('car-chase')
   await p.keyboard.press('c')
   await p.evaluate(() => {
-    drive.distance = 258
+    drive.distance = 233
     drive.elapsed = 10
     drive.speed = 0
     drive.fleet.forEach((v) => (v.live = false))
@@ -70,8 +70,8 @@ try {
   await p.click('#again')
   await p.evaluate(() => {
     drive.chase = 12
-    drive.elapsed = 9
-    drive.gas = true
+    drive.elapsed = 11
+    drive.manual = false
     for (let i = 0; i < 990; i++) {
       drive.fleet.forEach((v) => (v.live = false))
       drive.tick(1 / 90)

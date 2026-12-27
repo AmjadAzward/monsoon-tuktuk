@@ -1,4 +1,5 @@
-import { districts, blockLength, type Route } from '../game/route'
+import { roadView } from './path'
+import { districts, blockLength, contour, type Route } from '../game/route'
 import { horizon } from './horizon'
 import { landmarks } from './landmarks'
 import * as T from 'three/webgpu'
@@ -92,7 +93,9 @@ export function street(scene: T.Scene, art: Art) {
     sky(route, distance, daylight)
     const area = route.district(distance).scene
     distantTraffic.visible = area === 'market' || area === 'rail' || area === 'city'
-    distantTraffic.position.x = 1.8 * Math.sin(distance * 0.031)
+    const far = roadView.sample(54)
+    distantTraffic.position.x = far.x + 1.8 * Math.sin(distance * 0.031)
+    distantTraffic.position.y = far.y
     const index = Math.floor(distance / blockLength)
     for (const block of active) block.visible = false
     active.length = 0
@@ -101,7 +104,7 @@ export function street(scene: T.Scene, art: Art) {
       const block = getBlock(blockId(route, n))
       block.visible = true
       for (const part of block.children) if (part.userData.detail) part.visible = offset !== 2
-      block.position.z = distance - n * blockLength
+      roadView.block(block, n * blockLength, route.offset(Math.floor(n / 4)))
       active.push(block)
     }
     // Prepare the next block off the rendering path while the driver approaches it.
@@ -115,6 +118,8 @@ export function street(scene: T.Scene, art: Art) {
 function buildBlock(scene: T.Group, art: Art, id: number, assets: T.Mesh[]) {
   const district = districts[Math.floor(id / 4)]
   const section = id % 4
+  // The fourth block is an open junction with three driveable exits.
+  if (section === 3) return
   const variant = district.scene === 'market' ? [0, 1, 3, 5][section] : id + 10
   const instances = assets.map((part) => {
     const mesh = new T.InstancedMesh(part.geometry, part.material, 12)
@@ -382,5 +387,28 @@ function buildBlock(scene: T.Group, art: Art, id: number, assets: T.Mesh[]) {
     batch.userData.detail = [timber, foliage, paint].includes(m as T.MeshStandardMaterial)
     scene.add(batch)
     list.forEach((g) => g.dispose())
+  }
+  // Bend each cached block once, including instanced kerbs, palms and shop bays.
+  const start = section * blockLength
+  function shift(p: T.Vector3) {
+    const d = contour(Math.floor(id / 4), start - p.z)
+    p.x += d.x
+    p.y += d.y
+  }
+  const vertex = new T.Vector3()
+  for (const obj of scene.children) {
+    if (obj instanceof T.InstancedMesh) {
+      for (let i = 0; i < obj.count; i++) {
+        obj.getMatrixAt(i, matrixProduct)
+        shift(vertex.setFromMatrixPosition(matrixProduct))
+        obj.setMatrixAt(i, matrixProduct.setPosition(vertex))
+      }
+    } else if (obj instanceof T.Mesh) {
+      const pos = obj.geometry.attributes.position
+      for (let i = 0; i < pos.count; i++) {
+        shift(vertex.fromBufferAttribute(pos, i))
+        pos.setXYZ(i, vertex.x, vertex.y, vertex.z)
+      }
+    } else shift(obj.position)
   }
 }

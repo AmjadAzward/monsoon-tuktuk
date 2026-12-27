@@ -90,7 +90,7 @@ export function landmarks(
     d: number,
     angle = 0,
   ) {
-    put(new T.BoxGeometry(w, h, d), m, x, y, z, angle)
+    put(new T.BoxGeometry(w, h, d, 1, 1, Math.ceil(d / 4)), m, x, y, z, angle)
   }
   function post(m: T.Material, x: number, y: number, z: number, r: number, h: number, top = r) {
     put(new T.CylinderGeometry(top, r, h, 12), m, x, y, z)
@@ -133,7 +133,7 @@ export function landmarks(
     box(iron, 6.67 * s, 0.45, -11.6, 0.068, 0.074, 37.2)
   }
   function sea(s: number) {
-    put(new T.PlaneGeometry(66, 37.2).rotateX(-pi / 2), water, s * 39.7, -0.2, -11.6)
+    put(new T.PlaneGeometry(66, 37.2, 1, 12).rotateX(-pi / 2), water, s * 39.7, -0.2, -11.6)
     railing(s, stone)
     for (let j = 0; j < 3; j++) {
       const x = s * (15 + rng() * 23),

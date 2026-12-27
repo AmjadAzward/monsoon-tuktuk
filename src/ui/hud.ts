@@ -1,3 +1,4 @@
+import { gps } from './gps'
 import { Drive, laneWidth, escapeSpeed, captureSeconds } from '../game/drive'
 export function instruments(game: Drive) {
   const get = (id: string) => document.getElementById(id)!
@@ -6,9 +7,11 @@ export function instruments(game: Drive) {
     if (node.textContent !== value) node.textContent = value
   }
   const touch = matchMedia('(pointer:coarse)').matches
+  const map = gps(game)
   const job = get('job')
   return () => {
     if (game.mode === 'home') return
+    map()
     const f = game.fares
     const inLane = Math.abs(game.x - f.side * laneWidth) < 1.13
     const stop = Math.abs(f.remaining) <= 6

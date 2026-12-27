@@ -1,4 +1,4 @@
-import { Route, districtLength } from './route.ts'
+import { Route, districtLength, junction, type Turn } from './route.ts'
 import { vehicles, type Ride } from './vehicles.ts'
 import { traffic } from './traffic.ts'
 import { firstCrossing, chaseSeconds, lineAt, nextLight, phaseAt } from './lights.ts'
@@ -35,6 +35,23 @@ export type Mode = 'home' | 'driving' | 'paused' | 'over'
 export class Drive {
   mode: Mode = 'home'
   route = new Route()
+  plannedTurn: Turn = 0
+  get section() {
+    return Math.floor(this.distance / districtLength)
+  }
+  get junctionAhead() {
+    return this.section * districtLength + junction - this.distance
+  }
+  get choosing() {
+    return this.junctionAhead > 0 && this.junctionAhead <= 94
+  }
+  plan(turn: Turn) {
+    if (this.mode !== 'driving' || !this.choosing) return
+    this.route.choose(this.section, turn)
+    this.plannedTurn = turn
+    this.signalStart = this.elapsed
+    this.signalSide = turn
+  }
   vehicle: Ride = 'Tuk-tuk'
   get spec() {
     return vehicles[this.vehicle]
@@ -279,6 +296,16 @@ export class Drive {
         this.chase = chaseSeconds
         this.announce('Red light · Police chase!', 2)
       }
+    }
+    if (this.junctionAhead > 0 && travel >= this.junctionAhead) {
+      const turn = this.plannedTurn
+      if (!turn) this.route.choose(this.section, turn)
+      if (turn) {
+        this.signalStart = this.elapsed
+        this.signalSide = turn
+      }
+      if (!this.free) this.fares.reroute(this)
+      this.plannedTurn = 0
     }
     this.distance += travel
     this.points += travel * this.multiplier

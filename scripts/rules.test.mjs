@@ -566,3 +566,45 @@ test('a collision that fills the arrest meter ends a free ride immediately', () 
   assert.equal(g.policeResult, 'Arrested')
   assert.equal(g.chase, 0)
 })
+
+import { junction, exitWidth, contour } from '../src/game/route.ts'
+test('fork previews, straight reset and turns agree with the next neighbourhood for many laps', () => {
+  for (const turn of [-1, 0, 1]) {
+    const route = new Route()
+    for (let n = 0; n < 80; n++) {
+      const exits = route.exits(n)
+      assert.equal(new Set(exits).size, 3)
+      assert.ok(!exits.includes(route.at(n)))
+      route.choose(n, 1)
+      route.choose(n, -1)
+      route.choose(n, 0)
+      assert.equal(route.at(n + 1), exits[1])
+      route.choose(n, turn)
+      assert.equal(route.at(n + 1), exits[turn + 1])
+      const start = route.point(n * districtLength + junction)
+      const end = route.point((n + 1) * districtLength)
+      assert.ok(Math.abs(end.x - start.x - turn * exitWidth) < 0.01)
+      assert.ok(Math.abs(end.y - start.y) < 0.01)
+    }
+  }
+  assert.ok(contour(9, 50).y > 5)
+})
+test('a detour preserves the promised drop and adjusts the distance and time', () => {
+  const g = road()
+  g.distance = 39
+  g.fares.remaining = 0
+  g.x = -3.44
+  g.lane = -1
+  g.brake = true
+  g.fares.tick(g, 0.01)
+  const { name, budget, destinationAt } = g.fares
+  g.plan(-1)
+  g.distance = junction - 0.02
+  g.speed = 10
+  g.tick(0.01)
+  assert.equal(g.route.at(1), g.route.exits(0)[0])
+  assert.equal(g.fares.name, name)
+  assert.ok(g.fares.budget > budget)
+  assert.ok(Math.abs(g.fares.destinationAt - destinationAt - districtLength) < 0.001)
+  assert.ok(g.route.district(g.fares.destinationAt).stops.includes(name))
+})

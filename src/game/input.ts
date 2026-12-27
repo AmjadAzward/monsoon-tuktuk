@@ -54,6 +54,9 @@ export function controls(game: Drive, start: () => void, pause: () => void) {
       sync()
     }
     if (k === ' ') game.honk()
+    if (k === 'q') game.plan(-1)
+    if (k === 'e') game.plan(1)
+    if (k === 'r') game.plan(0)
   })
   addEventListener('keyup', (e) => {
     down.delete(e.key.toLowerCase())

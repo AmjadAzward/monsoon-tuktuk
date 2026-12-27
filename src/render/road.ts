@@ -1,7 +1,9 @@
+import { roadView } from './path'
+import { firstLine, firstCrossing } from '../game/lights'
 import { crossingSpacing } from '../game/drive'
 import * as T from 'three/webgpu'
 import {
-  positionWorld,
+  uv,
   uniform,
   abs,
   float,
@@ -21,7 +23,7 @@ import {
 // aggregate. The blue channel contains packed albedo / roughness variation.
 export function wetRoad(map: T.Texture, low: boolean) {
   const mat = new T.MeshBasicNodeMaterial()
-  const p = positionWorld.xz
+  const p = vec2(uv().x.mul(32).sub(16), float(20).sub(uv().y.mul(160)))
   const daylight = uniform(0)
   const footprint = uniform(new T.Vector2(1, 1))
   const crossingAhead = uniform(0)
@@ -55,8 +57,17 @@ export function wetRoad(map: T.Texture, low: boolean) {
   const fromCenter = abs(offsetZ.sub(offsetZ.div(crossingSpacing).round().mul(crossingSpacing)))
   const band = smoothstep(1.45, 1.55, fromCenter).oneMinus()
   const stripe = abs(fract(x.mul(1.25).add(0.5)).sub(0.5))
-  const crossing = smoothstep(0.25, 0.3, stripe).oneMinus().mul(band).mul(smoothstep(5, 5.05, x).oneMinus())
-  const stopLine = smoothstep(crossingSpacing / 2 - 0.26, crossingSpacing / 2 - 0.2, fromCenter)
+  const crossing = smoothstep(0.25, 0.3, stripe)
+    .oneMinus()
+    .mul(band)
+    .mul(smoothstep(5, 5.05, x).oneMinus())
+  const stopZ = offsetZ.add(firstLine - firstCrossing)
+  const stopLine = smoothstep(
+    0.2,
+    0.26,
+    abs(stopZ.sub(stopZ.div(crossingSpacing).round().mul(crossingSpacing))),
+  )
+    .oneMinus()
     .mul(smoothstep(5, 5.05, x).oneMinus())
   const paint = crossing.add(stopLine)
   const ground = asphalt
@@ -82,15 +93,39 @@ export function wetRoad(map: T.Texture, low: boolean) {
   const beam = vec3(0.24, 0.208, 0.146)
     .mul(float(1).sub(smoothstep(0.02, 1.2, length(local.add(vec2(0, 5)).mul(vec2(0.38, 0.195))))))
     .mul(wear)
+  const segment = fract(track.y.negate().div(crossingSpacing)).mul(crossingSpacing)
+  mat.maskNode = x.lessThan(
+    mix(16, 5.35, smoothstep(104, 112, segment).mul(smoothstep(143, 149, segment).oneMinus())),
+  )
   const walk = smoothstep(5.42, 5.66, x)
   const joints = smoothstep(0.016, 0.032, fract(p.x.mul(2))).mul(
     smoothstep(0.012, 0.026, fract(track.y.mul(1.31))),
   )
   const visibility = mix(1, joints.mul(0.44).add(0.12), walk)
   mat.colorNode = ground.add(glossy).add(red).add(beam).mul(visibility).mul(shadow.mul(0.952).add(0.048))
-  const road = new T.Mesh(new T.PlaneGeometry(32, 160), mat)
+  const geometry = new T.PlaneGeometry(32, 160, 1, 160)
+  const pos = geometry.attributes.position
+  const road = new T.Mesh(geometry, mat)
+  road.frustumCulled = false
+  function shape() {
+    for (let i = 0; i <= 160; i++) {
+      const p = roadView.sample(140 - i)
+      pos.setXYZ(2 * i, p.x - 16, 80 - i, p.y)
+      pos.setXYZ(2 * i + 1, p.x + 16, 80 - i, p.y)
+    }
+    pos.needsUpdate = true
+  }
   road.rotation.x = -Math.PI / 2
   road.position.z = -60
   road.add(mirror.target)
-  return { road, travel, crossingAhead, driver, daylight, footprint, reflection: mirror.reflector }
+  return {
+    road,
+    shape,
+    travel,
+    crossingAhead,
+    driver,
+    daylight,
+    footprint,
+    reflection: mirror.reflector,
+  }
 }

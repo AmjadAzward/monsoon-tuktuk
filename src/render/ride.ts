@@ -1,3 +1,4 @@
+import { roadView } from './path'
 import { patrol } from './police'
 import { playerModel } from './rides'
 import { indicators } from './signals'
@@ -108,8 +109,13 @@ export function rigVehicles(scene: T.Scene, tuk: T.Group, game: Drive) {
       const model = assigned.get(v) ?? acquire(v.kind)
       model.visible = true
       assigned.set(v, model)
-      model.position.set(v.track * laneWidth, 0, -v.ahead)
-      model.rotation.y = v.signal > 0 ? 0 : (v.track - v.target) * 0.19
+      roadView.place(
+        model,
+        v.ahead,
+        v.track * laneWidth,
+        0,
+        v.signal > 0 ? 0 : (v.track - v.target) * 0.19,
+      )
       for (const part of model.children)
         if (part instanceof T.Sprite) {
           const blink = part.userData.blink

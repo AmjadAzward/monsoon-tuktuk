@@ -1,3 +1,4 @@
+import { districtLength } from './route.ts'
 import { vehicles, type Ride } from './vehicles.ts'
 import type { Drive } from './drive'
 export class Fares {
@@ -10,6 +11,32 @@ export class Fares {
     const stops = game.route.district(this.dropAt).stops
     const options = stops.filter((stop) => stop !== this.name)
     this.name = options[this.name ? Math.floor(Math.random() * options.length) : 0]
+  }
+  get destinationAt() {
+    return this.dropAt
+  }
+  reroute(game: Drive) {
+    // A detour keeps the promised destination. Extend the deadline for extra road only.
+    const old = Math.floor(this.dropAt / districtLength)
+    if (old <= game.section || game.route.district(this.dropAt).stops.some((s) => s === this.name))
+      return
+    const min = game.distance + (this.onboard ? 0 : this.remaining) + 10
+    for (let i = game.section + 1; i <= game.section + 22; i++) {
+      const change = (i - old) * districtLength
+      if (
+        this.dropAt + change < min ||
+        !game.route.district(this.dropAt + change).stops.some((s) => s === this.name)
+      )
+        continue
+      this.dropAt += change
+      if (this.onboard) {
+        this.remaining += change
+        const extra = Math.ceil(Math.max(0, change) / game.cruise)
+        this.seconds += extra
+        this.budget += extra
+      }
+      break
+    }
   }
   side = -1
   remaining = 39

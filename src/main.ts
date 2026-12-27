@@ -1,3 +1,5 @@
+import { junctions } from './render/junction'
+import { roadView } from './render/path'
 import { trafficLights } from './render/lights'
 import { cabin } from './render/cabin'
 import { storm } from './render/storm'
@@ -59,6 +61,7 @@ async function init() {
   const asphalt = wetRoad(art.road, quality === 'low')
   scene.add(asphalt.road)
   const game = new Drive()
+  const fork = junctions(scene, game)
   const lights = trafficLights(scene, game)
   const marker = stopMarker(scene, art.tuk, game)
   const vehicles = rigVehicles(scene, art.tuk, game)
@@ -109,6 +112,8 @@ async function init() {
       return
     }
     redraw = false
+    roadView.update(game.route, game.distance)
+    asphalt.shape()
     route(game.route, game.distance, prefs.cockpit && game.mode !== 'home', daylight)
     asphalt.daylight.value = daylight
     asphalt.travel.value = game.distance
@@ -121,6 +126,7 @@ async function init() {
     vehicles(cam, dt)
     marker()
     lights()
+    fork()
     rain.density(wet * { high: 1, medium: 0.65, low: 0.3 }[quality])
     rain.speed.value *= 0.27 + 0.73 * wet
     cockpit(wet, dt)
