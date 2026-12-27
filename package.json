@@ -13,6 +13,7 @@
     "check:ride": "node scripts/ride-check.mjs && node scripts/fares-check.mjs && node scripts/menus-check.mjs"
   },
   "dependencies": {
+    "@vercel/blob": "^3.0.1",
     "three": "^0.188.0"
   },
   "devDependencies": {

@@ -96,3 +96,64 @@ test('a bus stops and resumes while an approaching bike signals and passes', () 
   assert.ok(stopped && g.fleet[0].speed > 1)
   assert.ok(merge && g.fleet[1].lane === 0)
 })
+
+import { validRun, rank, leaderboard } from '../server/scores.mjs'
+import { createServer } from 'node:http'
+const run = {
+  id: '1'.repeat(32),
+  name: 'Colombo',
+  meters: 233,
+  score: 456,
+  cash: 223,
+  fares: 1,
+  near: 0,
+  seconds: 19,
+}
+test('standings keep one best per driver and reject implausible runs', () => {
+  assert.ok(validRun(run))
+  for (const change of [
+    { name: '<script>' },
+    { cash: 1000 },
+    { score: 1e6 },
+    { near: -1 },
+    { seconds: 1 },
+    { id: null },
+  ])
+    assert.ok(!validRun({ ...run, ...change }))
+  const { rows } = rank([], run)
+  assert.equal(rank(rows, { ...run, score: 150 }).improved, false)
+  assert.deepEqual(rank(rows, { ...run, score: 700 }).rows, [{ name: run.name, id: run.id, score: 700 }])
+  let top = []
+  for (let i = 0; i < 30; i++) top = rank(top, { ...run, id: String(i), score: i }).rows
+  assert.equal(top.length, 25)
+  assert.equal(top[0].score, 29)
+  assert.equal(top.at(-1).score, 5)
+})
+test('API retries concurrent writes, hides driver IDs and limits repeat submissions', async (t) => {
+  let rows = [],
+    attempts = 0
+  const server = createServer(
+    leaderboard({
+      read: async () => ({ rows }),
+      write: async (next) => {
+        if (!attempts++) return false
+        rows = next
+        return true
+      },
+    }),
+  )
+  await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve))
+  t.after(() => server.close())
+  const url = 'http://127.0.0.1:' + server.address().port
+  const post = (body) =>
+    fetch(url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body),
+    })
+  assert.equal((await post({})).status, 400)
+  assert.equal((await (await post(run)).json()).rank, 1)
+  assert.equal(attempts, 2)
+  assert.equal((await post(run)).status, 429)
+  assert.deepEqual(await (await fetch(url)).json(), { rows: [{ name: run.name, score: run.score }] })
+})
