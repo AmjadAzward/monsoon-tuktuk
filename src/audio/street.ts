@@ -53,6 +53,7 @@ export function soundscape() {
   const motor = voice('sawtooth', 45, 0)
   const thrum = voice('triangle', 72, 0)
   let horn = false,
+    signal = 0,
     hits = 0,
     passes = 0,
     aboard = false,
@@ -79,6 +80,8 @@ export function soundscape() {
       const hz = 39 + rpm * 81 + 1.65 * Math.sin(g.elapsed * 19)
       set(motor.pitch, hz)
       set(thrum.pitch, 2.014 * hz)
+      if (live && g.indicator && signal !== g.indicator) burst('bandpass', 2200, 740, 0.19, 0.066, true)
+      signal = g.indicator
       if (g.horn > 0 && !horn) {
         burst('square', 392, 388, 0.08, 0.31)
         burst('sawtooth', 496, 490, 0.12, 0.38)

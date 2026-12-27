@@ -1,3 +1,4 @@
+import { indicators } from './signals'
 import * as T from 'three/webgpu'
 import { laneWidth, types, half, type Drive, type Kind, type Vehicle } from '../game/drive'
 import { glow } from './art'
@@ -27,6 +28,7 @@ export function rigVehicles(scene: T.Scene, tuk: T.Group, game: Drive) {
       pivots.get(id)!.attach(part)
     } else chassis.add(part)
   }
+  const blink = indicators(chassis, 0.57, 0.712, 1.269, 0.139, 0.089, 0.245)
   const plate = chassis.getObjectByName('Registration')!
   const pool = new Map<Kind, T.Group[]>()
   const assigned = new Map<Vehicle, T.Group>()
@@ -104,6 +106,7 @@ export function rigVehicles(scene: T.Scene, tuk: T.Group, game: Drive) {
     const turn = home ? 0 : T.MathUtils.clamp((x - game.lane * laneWidth) * 0.65, -1, 1)
     const bump = home ? 0 : Math.sin(game.distance * 1.5) * Math.min(0.014, game.speed * 0.001)
     const shake = home ? 0 : Math.max(0, game.grace - 1.54) * 0.42
+    blink(game.indicator)
     tuk.position.x = x
     tuk.rotation.y = turn * 0.16
     chassis.rotation.z = -turn * 0.083 + shake * 0.44

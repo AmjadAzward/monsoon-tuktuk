@@ -27,6 +27,13 @@ export class Drive {
   mode: Mode = 'home'
   x = 0
   lane = 0
+  private signalStart = -2
+  private signalSide = 0
+  get indicator() {
+    const age = this.elapsed - this.signalStart
+    // Flash immediately and repeat once, even for a quick lane change.
+    return age < 1.12 && age % 0.56 < 0.33 ? this.signalSide : 0
+  }
   speed = 0
   distance = 0
   elapsed = 0
@@ -119,8 +126,12 @@ export class Drive {
       })
   }
   change(direction: number) {
+    const next = Math.max(-1, Math.min(1, this.lane + direction))
+    if (next === this.lane || this.mode !== 'driving') return
+    this.signalStart = this.elapsed
+    this.signalSide = Math.sign(next - this.lane)
     if (this.fares.onboard && Math.abs(this.x - this.lane * laneWidth) > 1) this.fares.roughness += 0.08
-    this.lane = Math.max(-1, Math.min(1, this.lane + direction))
+    this.lane = next
   }
   pause() {
     this.brake = this.gas = false

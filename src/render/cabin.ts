@@ -160,18 +160,27 @@ export function cabin(
   const needle = new T.Group()
   dash.add(needle)
   pad(needle, new T.MeshBasicMaterial({ color: 0xff4821 }), 0.009, 0.132, 0.005, 0, 0.05, 0.065)
-  const lights = [-1, 1].map((s) =>
-    pad(
-      dash,
-      new T.MeshBasicMaterial({ color: 0x3bff87 }),
-      0.046,
-      0.019,
-      0.012,
-      s * 0.219,
-      0.019,
-      0.025,
-    ),
-  )
+  const lights = [-1, 1].map((side) => {
+    const arrow = new T.Shape()
+    arrow.moveTo(0.048, 0)
+    for (const [x, y] of [
+      [0.005, 0.034],
+      [0.005, 0.013],
+      [-0.044, 0.013],
+      [-0.044, -0.013],
+      [0.005, -0.013],
+      [0.005, -0.034],
+    ])
+      arrow.lineTo(x, y)
+    const lamp = new T.Mesh(
+      new T.ShapeGeometry(arrow),
+      new T.MeshBasicMaterial({ color: new T.Color(0.12, 3, 0.66) }),
+    )
+    lamp.position.set(side * 0.238, 0.076, 0.032)
+    if (side < 0) lamp.rotation.z = Math.PI
+    dash.add(lamp)
+    return lamp
+  })
   let lastMirror = -1,
     sweep = 0
   return (wet: number, dt: number) => {
@@ -197,10 +206,7 @@ export function cabin(
     dash.position.set(0, -0.55, -0.765)
     dash.scale.set(Math.min(1.22, 1 / aspect), Math.min(1, aspect * 1.2), 1)
     needle.rotation.z = (0.75 - (1.5 * game.speed * 3.6) / 100) * Math.PI
-    lights.forEach(
-      (l, i) =>
-        (l.visible = (game.lane * 3.44 - game.x) * (i ? 1 : -1) > 0.18 && game.elapsed % 0.5 < 0.32),
-    )
+    lights.forEach((lamp, i) => (lamp.visible = game.indicator === (i ? 1 : -1)))
     if (game.mode === 'driving') sweep += dt * (wet > 0.05 ? 2 + wet * 3 : 0)
     wiper.rotation.z = wet < 0.05 ? -1.39 : -0.56 - 0.87 * Math.cos(sweep)
     // Both mirrors sample one lower-resolution backwards camera.
