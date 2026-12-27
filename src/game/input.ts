@@ -91,7 +91,7 @@ export function controls(game: Drive, start: () => void, pause: () => void) {
   document.addEventListener('visibilitychange', () => {
     if (document.hidden && game.mode === 'driving') pause()
   })
-  document.getElementById('start')!.onclick = start
+  document.getElementById('start')!.onclick = () => start()
   document.getElementById('toggle')!.onclick = () => {
     down.clear()
     gasPointer = -1

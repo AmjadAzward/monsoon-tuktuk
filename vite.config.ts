@@ -20,5 +20,5 @@ function localScores(server) {
 export default defineConfig({
   plugins: [{ name: 'local-scores', configureServer: localScores, configurePreviewServer: localScores }],
   // Keep import.meta.url relative to the loader and its bundled Basis decoder.
-  optimizeDeps: { exclude: ['three/addons/loaders/KTX2Loader.js'] },
+  optimizeDeps: { include: ['three'], exclude: ['three/addons/loaders/KTX2Loader.js'] },
 })
