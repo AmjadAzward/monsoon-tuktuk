@@ -90,6 +90,12 @@
           <svg><use href="#arrow" /></svg>
         </button>
       </section>
+      <div id="hub">
+        <button id="garage">
+          <svg viewBox="0 0 24 24"><path d="M3 20V8l9-5 9 5v12M7 20V10h10v10M7 13h10M7 16h10" /></svg
+          >Garage
+        </button>
+      </div>
       <div id="launch">
         <div class="racemodes">
           <button id="start" class="primary">
@@ -151,6 +157,19 @@
         <button class="quit">Main menu</button>
       </section>
     </div>
+    <dialog id="workshop">
+      <section class="panel">
+        <div class="heading">
+          <h2>Garage</h2>
+          <strong id="balance"></strong>
+        </div>
+        <div id="tabs"></div>
+        <div id="parts"></div>
+        <div id="part-info"></div>
+        <button class="primary" id="buy"></button>
+        <button class="quit" id="exit-garage">Back to street</button>
+      </section>
+    </dialog>
     <dialog id="settings">
       <section class="panel">
         <h2>Settings</h2>

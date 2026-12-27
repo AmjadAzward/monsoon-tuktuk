@@ -1,3 +1,4 @@
+import { garage } from './ui/garage'
 import { instruments } from './ui/hud'
 import { stopMarker } from './render/stop'
 import { Drive } from './game/drive'
@@ -56,6 +57,7 @@ async function init() {
   const game = new Drive()
   const marker = stopMarker(scene, art.tuk, game)
   const vehicles = rigVehicles(scene, art.tuk, game)
+  garage(art.tuk)
   const hud = instruments(game)
   if (import.meta.env.DEV) Object.assign(window, { drive: game })
   const rain = monsoon(scene)

@@ -945,3 +945,160 @@ dialog {
     bottom: var(--pad);
   }
 }
+#hub {
+  position: absolute;
+  left: var(--pad);
+  top: calc(var(--pad) + 125px);
+  display: grid;
+  justify-items: start;
+  gap: 9px;
+}
+#hub button {
+  font: 800 18px 'Barlow Condensed';
+  text-transform: uppercase;
+  gap: 11px;
+  padding: 11px 19px 11px 14px;
+  border-radius: 24px;
+  letter-spacing: 0.04em;
+  border: 1px solid #ffffff3a;
+  backdrop-filter: blur(8px);
+  background: var(--glass);
+}
+#hub svg {
+  color: var(--gold);
+}
+.tuning main {
+  visibility: hidden;
+}
+#workshop {
+  margin: auto var(--pad) auto auto;
+}
+#workshop::backdrop {
+  background: linear-gradient(90deg, transparent 36%, #020d19c9);
+  backdrop-filter: none;
+}
+.heading,
+#tabs,
+#parts button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 9px;
+}
+#balance,
+#part-info {
+  color: var(--gold);
+}
+#tabs {
+  border-bottom: 1px solid #ffffff30;
+}
+#tabs button {
+  padding: 8px 3px 12px;
+  font: 800 18px 'Barlow Condensed';
+  text-transform: uppercase;
+  border-bottom: 3px solid transparent;
+}
+#tabs [aria-pressed='true'] {
+  color: var(--gold);
+  border-color: var(--gold);
+}
+#parts {
+  display: grid;
+  gap: 5px;
+}
+#parts button {
+  padding: 9px 13px;
+  border-radius: 14px;
+  border: 1px solid transparent;
+}
+#parts small {
+  margin: 0 0 0 auto;
+}
+#parts span {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  box-shadow: 0 0 0 2px #ffffff30;
+  display: grid;
+  place-items: center;
+}
+#parts [aria-pressed='true'] {
+  background: #ffbc1414;
+  border-color: var(--gold);
+}
+#buy:disabled {
+  background: #324252;
+  box-shadow: none;
+  color: #b8c9d3;
+  cursor: default;
+}
+@media (max-width: 760px) {
+  #hub {
+    top: calc(var(--pad) + 88px);
+    gap: 6px;
+  }
+  #hub button {
+    font-size: 14px;
+    padding: 8px 12px;
+    gap: 6px;
+  }
+  #hub svg {
+    width: 17px;
+    height: 17px;
+  }
+}
+@media (orientation: portrait) {
+  #workshop {
+    margin: auto auto 1.5vh;
+    max-height: 54dvh;
+  }
+  #workshop .panel {
+    gap: 9px;
+    padding: 15px;
+  }
+  #parts {
+    display: flex;
+  }
+  #parts button {
+    flex: 1;
+    flex-direction: column;
+    font-size: 12px;
+    gap: 5px;
+    padding: 6px 1px;
+  }
+  #parts small {
+    font-size: 11px;
+    margin: 0;
+  }
+  #part-info {
+    text-align: center;
+    font-size: 14px;
+  }
+  #workshop::backdrop {
+    background: linear-gradient(transparent 35%, #020d19b3);
+  }
+}
+@media (max-height: 530px) {
+  #hub {
+    top: 100px;
+    gap: 4px;
+  }
+  #hub button {
+    font-size: 14px;
+    padding: 6px 9px;
+  }
+  #workshop .panel {
+    width: 42vw;
+    padding: 14px;
+    gap: 10px;
+  }
+  #workshop h2 {
+    font-size: 25px;
+  }
+  #parts button {
+    padding: 4px 8px;
+  }
+  #tabs button {
+    font-size: 15px;
+  }
+}

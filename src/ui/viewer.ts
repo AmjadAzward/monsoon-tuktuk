@@ -62,6 +62,15 @@ export function viewer(cam: PerspectiveCamera) {
   })
 
   return function update(dt: number) {
+    if (document.body.classList.contains('tuning')) {
+      cam.position.set(-3.48, 1.44, 4.42)
+      cam.fov = cam.aspect < 1 ? 60 : 44
+      cam.lookAt(0, 1.01, 0)
+      if (cam.aspect < 1) cam.translateY(-1.3)
+      else cam.translateX(1.27)
+      cam.updateProjectionMatrix()
+      return !paused
+    }
     const target = shots[active]
     const k = 1 - Math.exp(-6 * dt)
     for (const key of ['x', 'y', 'z', 'aim', 'fov'] as const) pose[key] += (target[key] - pose[key]) * k

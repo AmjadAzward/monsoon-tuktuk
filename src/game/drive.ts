@@ -34,6 +34,7 @@ export class Drive {
   free = false
   manual = false
   gas = false
+  engine = 0
   response = 1
   crashes = 0
   fares = new Fares()
@@ -136,7 +137,7 @@ export class Drive {
     const acceleration = this.brake ? -19 : this.gas ? 7.4 : this.manual ? -3.6 : 6
     this.speed = Math.min(
       this.manual || this.gas ? 24 : Math.max(this.cruise, this.speed - 3.6 * dt),
-      Math.max(0, this.speed + dt * acceleration),
+      Math.max(0, this.speed + dt * acceleration * (acceleration > 0 ? 1 + this.engine * 0.15 : 1)),
     )
     const ahead = this.crossAt - this.distance
     if (ahead < -10) this.crossAt += 148.8

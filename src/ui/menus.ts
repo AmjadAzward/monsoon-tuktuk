@@ -1,3 +1,4 @@
+import { bank, driver } from '../game/profile'
 import { Drive } from '../game/drive'
 import { controls } from '../game/input'
 import { soundscape } from '../audio/street'
@@ -33,6 +34,7 @@ export function menus(game: Drive, sky: CanvasImageSource, apply: () => void) {
       ? 'Explore without deadlines or a crash limit. End the ride whenever you like.'
       : 'Stop in yellow to pick up a passenger. Drive through green to collect the fare.'
     el('finish').querySelector('h2')!.textContent = free ? 'Free ride complete' : 'Run complete'
+    game.engine = driver.equipped.Engine
     document.body.dataset.mode = game.mode
   }
   function pause() {
@@ -51,7 +53,7 @@ export function menus(game: Drive, sky: CanvasImageSource, apply: () => void) {
   }
   response.onchange = () => save('response', (game.response = prefs.response = Number(response.value)))
   el('resume').onclick = pause
-  for (const b of document.querySelectorAll<HTMLButtonElement>('.quit'))
+  for (const b of document.querySelectorAll<HTMLButtonElement>('.overlay .quit'))
     b.onclick = () => {
       if (game.mode === 'paused') {
         game.mode = 'over'
@@ -100,6 +102,7 @@ export function menus(game: Drive, sky: CanvasImageSource, apply: () => void) {
   let over = false
   return (dt: number, weather: boolean) => {
     if (game.mode === 'over' && !over) {
+      bank(game)
       if (!game.free) prefs.best = Math.max(prefs.best, game.score)
       save('best', prefs.best)
       refresh()
