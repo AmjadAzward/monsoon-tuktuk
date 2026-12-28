@@ -1,3 +1,4 @@
+import type { RearView } from './mirror'
 import { dressTraffic } from './local-vehicles'
 import { lights, color } from '../game/junctions'
 import { village } from './village'
@@ -495,9 +496,14 @@ export function island(env: T.Texture | null, templates: Record<Kind, T.Group>) 
   for (const [color, parts] of batch)
     scene.add(new T.Mesh(mergeGeometries(parts), new T.MeshStandardMaterial({ color })))
   batch.clear()
-  let chaseView = 0,
-    renderTime = 0
-  return (w: World, player: T.Object3D, aspect: number, high: boolean, renderer: T.WebGPURenderer) => {
+  return (
+    w: World,
+    player: T.Object3D,
+    aspect: number,
+    high: boolean,
+    renderer: T.WebGPURenderer,
+    mirror: RearView,
+  ) => {
     rural(w)
     shower.position.set(w.x, w.height + 0.06, w.z)
     shower.rotation.y = w.yaw
@@ -549,24 +555,11 @@ export function island(env: T.Texture | null, templates: Record<Kind, T.Group>) 
     cam.fov = 60 + Math.max(0, 1 - aspect) * 23
     cam.aspect = aspect
     cam.updateProjectionMatrix()
-    if (w.time < renderTime) chaseView = 0
-    const count = patrols.filter((p) => p?.visible).length
-    chaseView = T.MathUtils.damp(
-      chaseView,
-      count ? 1 + (count - 1) * 0.55 : 0,
-      6,
-      Math.max(0, w.time - renderTime),
-    )
-    renderTime = w.time
-    const pull = high ? 0 : chaseView,
-      back = 7 + 4.5 * pull,
-      focus = 4 - 4.3 * pull
-    cam.position.set(
-      w.x + dx * back,
-      w.height + (high ? 26 : 4.5 + 4 * pull - back * Math.sin(w.pitch)),
-      w.z + dz * back,
-    )
-    cam.lookAt(w.x - dx * focus, w.height + 0.75 + focus * Math.sin(w.pitch), w.z - dz * focus)
+    cam.position.set(w.x + dx * 7, w.height + (high ? 26 : 4.5 - 7 * Math.sin(w.pitch)), w.z + dz * 7)
+    cam.lookAt(w.x - dx * 4, w.height + 0.75 + 4 * Math.sin(w.pitch), w.z - dz * 4)
+    if (high) cam.layers.enable(1)
+    else cam.layers.disable(1)
+    mirror(scene, cam)
     renderer.render(scene, cam)
     for (const rider of patrols) if (rider?.visible) parent.add(rider)
     parent.add(player)

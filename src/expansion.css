@@ -118,3 +118,46 @@
     font-size: 14px;
   }
 }
+
+#rear-view {
+  width: clamp(140px, 16vw, 246px);
+  aspect-ratio: 2.5;
+  border-radius: 6px;
+  border: 3px solid #122331;
+  box-shadow:
+    0 0 0 1px #b3dbed9c,
+    0 3px 8px #0007;
+  pointer-events: none;
+}
+#rear-view[hidden] {
+  display: none;
+}
+@media (max-height: 520px) {
+  #rear-view {
+    width: clamp(98px, 32vh, 152px);
+  }
+}
+/* Keep the mirror and the arrest meter together when service and signal prompts appear. */
+@media (orientation: portrait) and (max-width: 760px) {
+  #ride:has(#rear-view:not([hidden])) #notice {
+    top: auto;
+    bottom: calc(var(--pad) + var(--pedal) + 70px);
+    max-width: 90%;
+    width: max-content;
+    font-size: 14px;
+  }
+  #ride:has(#rear-view:not([hidden])):has(#notice:not(:empty)) #advice {
+    display: none;
+  }
+}
+@media (max-height: 360px) and (orientation: landscape) {
+  #ride #road-status:has(#rear-view:not([hidden])) #light {
+    padding-block: 2px;
+  }
+  #ride #road-status:has(#rear-view:not([hidden])) #pursuit {
+    padding-top: 2px;
+  }
+  #ride #rear-view {
+    width: 96px;
+  }
+}

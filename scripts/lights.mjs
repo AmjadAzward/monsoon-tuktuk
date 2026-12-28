@@ -29,6 +29,7 @@ try {
   await p.waitForSelector('#pursuit:visible', { timeout: 4500 })
   await p.keyboard.up('w')
   await p.waitForTimeout(550)
+  await p.waitForSelector('#rear-view:visible')
   await snap('chase')
   await p.keyboard.press('Escape')
   const remaining = await p.evaluate(() => drive.chase)
@@ -41,6 +42,7 @@ try {
   await snap('phone-chase')
   await p.keyboard.press('c')
   await snap('car-chase')
+  assert.equal(await p.isVisible('#rear-view'), true)
   await p.keyboard.press('c')
   await p.evaluate(() => {
     drive.distance = 233
@@ -57,6 +59,7 @@ try {
   await snap('arrested')
   await p.click('#again')
   assert.equal(await p.evaluate(() => drive.capture), 0)
+  await p.waitForSelector('#rear-view', { state: 'hidden' })
   await p.keyboard.down('s')
   await p.evaluate(() => {
     drive.chase = 12
@@ -81,6 +84,7 @@ try {
   await p.waitForSelector('#pursuit', { state: 'hidden', timeout: 4000 })
   assert.equal(await p.evaluate(() => drive.mode), 'driving')
   assert.equal(await p.evaluate(() => drive.chase), 0)
+  assert.equal(await p.isVisible('#rear-view'), false)
   assert.deepEqual(errors, [])
   console.log(
     'Traffic lights, red-light pursuit, pause, cockpit, arrest, surrender and timed escape passed.',

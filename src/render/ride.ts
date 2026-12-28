@@ -116,7 +116,7 @@ export function rigVehicles(scene: T.Scene, tuk: T.Group, game: Drive) {
   const blade = new T.Vector3(0, -0.244, 0.97).normalize()
   const update = (cam: T.PerspectiveCamera, dt: number) => {
     const home = game.mode === 'home'
-    const chase = pursue(dt)
+    pursue()
     const block = game.blockade
     interceptor.visible = !!block && !home
     if (block) roadView.place(interceptor, block.ahead, block.track * laneWidth, 0, 0.48)
@@ -184,19 +184,16 @@ export function rigVehicles(scene: T.Scene, tuk: T.Group, game: Drive) {
     follow += (x - follow) * (1 - Math.exp(-9 * dt))
     const portrait = Math.max(0, 1 - cam.aspect)
     cam.fov = 50 + game.speed * 0.32 + portrait * 41
-    // Lift the chase camera so the rider stays visually behind the rear bumper.
-    const pursuit = chase * (game.wanted >= 2 ? 1.65 : 1)
     cam.position.set(
       follow * 0.83 + shake * Math.sin(game.elapsed * 106),
       3.08 +
-        pursuit * 3.2 +
         (game.vehicle === 'Van' ? 0.65 : 0) +
         portrait * 1.3 +
         bump +
         shake * Math.cos(76 * game.elapsed),
-      6.6 + (game.spec.length - 1.19) * 1.19 + portrait * 2.1 + pursuit * 4.6,
+      6.6 + (game.spec.length - 1.19) * 1.19 + portrait * 2.1,
     )
-    cam.lookAt(follow * 0.88, 1.71, 1.65 * pursuit)
+    cam.lookAt(follow * 0.88, 1.71, 0)
     cam.updateProjectionMatrix()
   }
   return Object.assign(update, { templates })

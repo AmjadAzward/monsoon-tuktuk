@@ -37,6 +37,44 @@ try {
     await page.evaluate(() => Object.assign(drive.world, { x: 97, z: 26, yaw: 0, velocity: 0 }))
     await page.tap('#exits button:nth-child(2)')
     assert.equal(await page.evaluate(() => drive.world.assisted?.turn), 0)
+    for (const [width, height] of [
+      [568, 320],
+      [320, 568],
+    ]) {
+      await page.setViewportSize({ width, height })
+      await page.evaluate(() => {
+        drive.chase = 12
+        drive.capture = 0
+        Object.assign(drive.world, { x: -3, z: 125, yaw: 0, velocity: 0 })
+      })
+      await page.waitForSelector('#rear-view:visible')
+      const covered = await page.evaluate(() => {
+        const m = document.querySelector('#rear-view').getBoundingClientRect()
+        return [
+          'notice',
+          'exits',
+          'gps',
+          'job',
+          'light',
+          'service',
+          'pursuit',
+          'handbrake',
+          'toggle',
+          'view',
+        ].filter((id) => {
+          const r = document.getElementById(id).getBoundingClientRect()
+          return (
+            r.width &&
+            r.height &&
+            r.right > m.left &&
+            r.left < m.right &&
+            r.top < m.bottom &&
+            r.bottom > m.top
+          )
+        })
+      })
+      assert.deepEqual(covered, [])
+    }
   }
   assert.deepEqual(errors, [])
   console.log('City taxi passed')

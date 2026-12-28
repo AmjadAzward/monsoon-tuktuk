@@ -56,6 +56,7 @@ export function cabin(
   pad(enclosed, paint, 2.4, 0.56, 0.22, 0, -0.982, -1, 0.1)
   pad(enclosed, rubber, 2.4, 0.18, 0.23, 0, -0.816, -0.992, 0.078)
   const rear = new T.PerspectiveCamera(56, 2.15, 0.14, 100)
+  rear.layers.enable(1)
   const rt = new T.RenderTarget(384, 178)
   for (const s of [-1, 1]) {
     tube(

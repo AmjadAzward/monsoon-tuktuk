@@ -57,12 +57,12 @@ export function patrol(scene: T.Scene, template: T.Group, game: Drive) {
   const backup = bike.clone()
   backup.name = 'island-backup'
   scene.add(backup)
+  // A close pursuer between the bumper and the chase camera would obscure the driver.
+  // Keep it in the rear cameras and overhead view, with its full physics still active.
+  for (const model of [bike, backup]) model.traverse((part) => part.layers.set(1))
   const reduced = matchMedia('(prefers-reduced-motion: reduce)')
-  let zoom = 0
-  return (dt: number) => {
+  return () => {
     const live = game.mode === 'driving'
-    if (game.mode === 'home' || (game.elapsed < 1 && !game.chase)) zoom = 0
-    if (live) zoom = T.MathUtils.damp(zoom, game.chase ? 1 : 0, 4, dt)
     for (const [i, model] of [bike, backup].entries()) {
       const rider = game.patrol.bikes[i]
       model.visible = !!rider && !!game.chase
@@ -81,6 +81,5 @@ export function patrol(scene: T.Scene, template: T.Group, game: Drive) {
         lamp.children.forEach((halo) => (halo.visible = on))
       })
     } else if (game.mode !== 'paused') bike.visible = false
-    return zoom
   }
 }

@@ -1,3 +1,4 @@
+import { rearView } from './render/mirror'
 import { island } from './render/world'
 import { serviceBay, damage } from './render/service'
 import { junctions } from './render/junction'
@@ -68,6 +69,7 @@ async function init() {
   const asphalt = wetRoad(art.road, quality === 'low')
   scene.add(asphalt.road)
   const game = new Drive()
+  const mirror = rearView(renderer, game, art.tuk)
   const fork = junctions(scene, game)
   const lights = trafficLights(scene, game)
   const marker = stopMarker(scene, art.tuk, game)
@@ -131,13 +133,13 @@ async function init() {
       vehicles(cam, dt)
       fitLights()
       hud()
-      explore(game.world, art.tuk, cam.aspect, prefs.cockpit, renderer)
+      explore(game.world, art.tuk, cam.aspect, prefs.cockpit, renderer, mirror)
       requestAnimationFrame(frame)
       return
     }
     roadView.update(game.route, game.distance)
     asphalt.shape()
-    route(game.route, game.distance, prefs.cockpit && game.mode !== 'home', daylight)
+    route(game.route, game.distance, (prefs.cockpit || !!game.chase) && game.mode !== 'home', daylight)
     asphalt.daylight.value = daylight
     asphalt.travel.value = game.distance
     asphalt.crossingAhead.value = game.crossingAhead
@@ -157,6 +159,7 @@ async function init() {
     rain.speed.value *= 0.27 + 0.73 * wet
     cockpit(wet, dt)
     hud()
+    mirror(scene, cam)
     render(wet)
     requestAnimationFrame(frame)
   }
