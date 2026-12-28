@@ -14,6 +14,8 @@ export function gps(game: Drive) {
     if (game.choosing) {
       const ids = game.route.exits(game.section)
       choices.forEach((b, i) => {
+        b.disabled = false
+        b.classList.remove('suggested')
         const name = districts[ids[i]].name
         if (b.lastElementChild!.textContent !== name) b.lastElementChild!.textContent = name
         if (b.getAttribute('aria-label')?.split(' · ')[1] !== name)

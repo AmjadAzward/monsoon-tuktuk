@@ -1068,3 +1068,114 @@ test('only the first island bus takes the waiting queue', () => {
   )
   assert.equal(w.traffic.waiting, 0)
 })
+
+test('city turns and all clockwise exits follow the pedals and clear the planted centre', () => {
+  for (const ring of [false, true])
+    for (const t of [-1, 0, 1]) {
+      const g = road(),
+        w = (g.world = new World())
+      w.traffic.cars = []
+      w.x = ring ? 97 : -3
+      w.z = ring ? 29 : 129
+      g.plan(t)
+      assert.ok(w.assisted)
+      advanceRoad(g, 10)
+      assert.equal(w.z, ring ? 29 : 129)
+      for (let i = 0; i < 1300 && w.assisted; i++) {
+        w.velocity = 7
+        g.tick(0.01)
+        assert.ok(Math.hypot(w.x - 100, w.z) > 5)
+      }
+      assert.equal(w.assisted, undefined)
+      assert.equal(g.crashes, 0)
+      assert.ok(Math.abs(w.yaw + (t * Math.PI) / 2) < 0.01)
+    }
+})
+test('manual steering cancels a queued exit and crossing a red starts a pursuit', () => {
+  const g = road(),
+    w = (g.world = new World())
+  w.traffic.cars = []
+  Object.assign(w, { x: -3, z: 116, time: 13, velocity: 8 })
+  g.plan(1)
+  w.steer = -1
+  g.tick(0.01)
+  assert.equal(w.assisted, undefined)
+  w.steer = 0
+  advanceRoad(g, 90)
+  assert.ok(g.chase > 0)
+  assert.equal(g.wanted, 1)
+})
+test('village roads connect to GPS, with stronger drag on mud and longer wet braking', () => {
+  const route = directions({ x: 0, z: 300 })({ x: 100, z: 200 })
+  assert.equal(route.meters, 200)
+  function run(x, z, wet) {
+    const g = road(),
+      w = (g.world = new World())
+    w.traffic.cars = []
+    Object.assign(w, { x, z, velocity: 10 })
+    g.wet = wet
+    g.brake = true
+    advanceRoad(g, 20)
+    return w.velocity
+  }
+  assert.ok(run(-3, 170, 1) > run(-3, 170, 0))
+  assert.ok(run(100, 224, 0) < run(100, 257, 0))
+})
+test('two-way traffic and both responders operate without penalising a parked driver', () => {
+  const g = road(),
+    w = (g.world = new World())
+  w.x = -3
+  advanceRoad(g, 20)
+  assert.ok(w.traffic.cars.some((a) => Math.abs(a.x - 5) < 0.1 && Math.cos(a.yaw) < -0.9))
+  assert.deepEqual(
+    w.traffic.cars.filter((a) => a.rescue).map((a) => a.rescue),
+    ['Ambulance', 'Fire engine'],
+  )
+  advanceRoad(g, 1000)
+  assert.equal(g.wanted, 0)
+})
+
+test('only sustained obstruction of a responder starts a pursuit', () => {
+  const g = road(),
+    w = (g.world = new World())
+  const ambulance = w.traffic.cars.find((c) => c.rescue === 'Ambulance')
+  w.traffic.cars = [ambulance]
+  // Hold a slow line in front of the ambulance on an unobstructed stretch.
+  ambulance.s = 49
+  w.x = -3.5
+  w.z = 143
+  for (let i = 0; i < 440; i++) {
+    w.velocity = 3
+    g.tick(0.01)
+    if (i === 200) assert.equal(g.wanted, 0)
+  }
+  assert.equal(g.wanted, 1)
+  w.x = 3
+  g.tick(0.01)
+  assert.equal(w.traffic.siren, '')
+  assert.equal(w.traffic.blocked, 0)
+})
+test('a driver entering an occupied roundabout must give way', () => {
+  const g = road(),
+    w = (g.world = new World())
+  Object.assign(w, { x: 97, z: 11.02, velocity: 6 })
+  const car = w.traffic.cars[0]
+  w.traffic.cars = [car]
+  car.route = { length: 100, at: (s) => ({ x: 106, z: s - car.s }) }
+  g.tick(0.01)
+  assert.equal(g.wanted, 1)
+  assert.ok(g.chase > 0)
+})
+test('pedestrians stay on marked crossings and wildlife stays on the village loop', () => {
+  const g = road(),
+    w = (g.world = new World())
+  w.traffic.cars = []
+  for (let i = 0; i < 800; i++) {
+    g.tick(0.05)
+    for (const a of w.walkers) {
+      if (a.name === 'Pedestrian') {
+        assert.ok((a.z === 39 && Math.abs(a.x + 100) <= 12) || (a.z === 43 && Math.abs(a.x) <= 12))
+      } else assert.ok(a.z > 208)
+    }
+  }
+})

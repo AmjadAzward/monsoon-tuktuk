@@ -11,6 +11,8 @@ export const stops = [
   { x: 100, z: -150, name: 'Sigiriya' },
   { x: 200, z: 75, name: 'Arugam Bay' },
   { x: 300, z: 0, name: 'Nuwara Eliya' },
+  { x: 0, z: 300, name: 'Paddy market' },
+  { x: 100, z: 250, name: 'Wewa village' },
 ]
 export const distance = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.z - b.z)
 const grid = new Map<string, Point>()
@@ -33,6 +35,8 @@ for (const n of roads)
     connect(node(n, m), node(n, m + 25))
     connect(node(m, n), node(m + 25, n))
   }
+for (const x of [-100, 100]) for (let z = 200; z < 300; z += 25) connect(node(x, z), node(x, z + 25))
+for (let x = -100; x < 100; x += 25) connect(node(x, 300), node(x + 25, 300))
 // Sample the same switchbacks for navigation, road surface and vehicle height.
 export const pass: { x: number; z: number; y: number }[] = []
 function sample(x: number, z: number) {

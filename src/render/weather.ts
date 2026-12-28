@@ -14,7 +14,7 @@ import {
 } from 'three/tsl'
 import { randomSource } from './art'
 
-export function monsoon(scene: T.Scene) {
+export function monsoon(scene: T.Object3D) {
   const clock = uniform(0)
   const rng = randomSource(7351)
   const layers: T.InstancedBufferGeometry[] = []

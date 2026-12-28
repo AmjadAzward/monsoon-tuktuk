@@ -1,3 +1,5 @@
+import { approach, color, path, follow, gravel } from './junctions.ts'
+import { patches, walkers } from './countryside.ts'
 import { IslandTraffic } from './island-traffic.ts'
 import type { Drive } from './drive'
 import { directions, roads, stops, surface } from './island-routes.ts'
@@ -22,6 +24,48 @@ const sites = [
   [155, 100],
 ]
 export class World {
+  city = false
+  wet = 0
+  walkers = walkers(0)
+  get village() {
+    return this.z > 208
+  }
+  get patch() {
+    return patches.some((p) => ((this.x - p.x) / 3) ** 2 + ((this.z - p.z) / 4) ** 2 < 1)
+  }
+  get flood() {
+    return (
+      this.event === 0 && Math.hypot(this.x - this.site[0], this.z - this.site[1]) < 4 + this.wet * 2
+    )
+  }
+  get warning() {
+    const a = this.walkers.find(
+      (a) =>
+        this.range(a) < 29 &&
+        (this.x - a.x) * Math.sin(this.yaw) + (this.z - a.z) * Math.cos(this.yaw) > 0,
+    )
+    return a
+      ? a.name + ' crossing'
+      : this.village
+        ? this.patch
+          ? 'Mud · Low grip'
+          : 'Village · Gravel road'
+        : this.wet > 0.68
+          ? 'Monsoon · Brake early'
+          : ''
+  }
+  offence = ''
+  assisted?: ReturnType<typeof path>
+  get junction() {
+    return approach(this, this.yaw)
+  }
+  get yieldRing() {
+    return this.traffic.cars.some((a) => Math.hypot(a.x - 100, a.z) < 10)
+  }
+  plan(t: -1 | 0 | 1) {
+    const j = this.junction
+    if (j?.exits[t + 1]) this.assisted = path(j, t)
+  }
   jobs: IslandJobs | null = null
   guide: { target: (typeof stops)[number]; route: ReturnType<typeof directions> } | null = null
   navigate(index: number) {
@@ -87,43 +131,60 @@ export class World {
     )
   }
   tick(g: Drive, dt: number) {
+    this.offence = ''
     this.time += dt
+    this.wet = g.wet
+    this.walkers = walkers(this.time)
     this.traffic.tick(this, g, dt)
     this.boost = Math.max(0, this.boost - dt)
     const v = this.velocity
+    const loose = this.village
+    const grip =
+      1 - this.wet * 0.22 - (loose ? 0.14 : 0) - (this.patch ? (loose ? 0.32 : 0.24 * this.wet) : 0)
     const accel =
       g.brake && !g.emergency && (!g.chase || v > 0.5)
         ? v > 0
-          ? -19
+          ? -19 * grip
           : -5
         : g.gas && !g.emergency
           ? 8 * g.spec.acceleration * (this.boost ? 1.5 : 1)
-          : -Math.sign(v) * Math.min(Math.abs(v) / dt, g.emergency ? 28 : 4)
+          : -Math.sign(v) * Math.min(Math.abs(v) / dt, g.emergency ? 28 * grip : 4)
     this.velocity = Math.max(-7, Math.min(g.fuel ? g.spec.topKmh / 3.6 : 6, v + dt * accel))
+    if (loose) this.velocity *= Math.exp(-dt * (this.patch ? 1.3 : 0.38))
+    if (this.steer || this.analog || this.pulse || this.velocity < 0) this.assisted = undefined
     this.yaw -=
       (this.steer || this.analog || Math.sign(this.pulse)) *
       Math.max(-1, Math.min(1, this.velocity / 5)) *
       dt *
       1.65 *
+      grip *
       g.spec.steering *
       g.response
     this.pulse = Math.sign(this.pulse) * Math.max(0, Math.abs(this.pulse) - dt)
     const step = this.velocity * dt
-    const x = this.x - Math.sin(this.yaw) * step,
-      z = this.z - Math.cos(this.yaw) * step
+    const next = this.assisted && step > 0 ? follow(this, this.assisted.points, step) : null
+    const x = next?.x ?? this.x - Math.sin(this.yaw) * step,
+      z = next?.z ?? this.z - Math.cos(this.yaw) * step
     const [hx, hz] = this.site
     const hazard = Math.hypot(hx - x, hz - z) < 4
     const alley = g.spec.width < 0.8 && z >= 100 && z <= 200 && Math.abs(Math.abs(x) - 50) < 2
     const height = surface(x, z)
+    const crossing = this.walkers.find(
+      (a) =>
+        Math.hypot(a.x - x, a.z - z) < a.r + g.spec.width &&
+        Math.hypot(a.x - x, a.z - z) < this.range(a),
+    )
     const impact = !g.grace && this.traffic.collision(x, z, g)
     const blocked =
       height === null &&
+      !gravel(x, z) &&
       (Math.max(Math.abs(x), Math.abs(z)) > 207 ||
         (!alley && !roads.some((r) => Math.min(Math.abs(x - r), Math.abs(z - r)) < 7)))
     // Drivers already inside the crossing can clear a closing barrier.
     const barrier = x < 210 && this.gate > 0.7 && Math.abs(z + 50) < 6 && Math.abs(this.z + 50) >= 6
     const train = x < 210 && Math.abs(z + 50) < 2.5 && Math.abs(x - this.train) < 27
     if (
+      crossing ||
       impact ||
       Math.hypot(x - 100, z) < 3.2 ||
       blocked ||
@@ -135,7 +196,13 @@ export class World {
       if (!g.grace && Math.abs(v) > 3) {
         g.crashes++
         g.grace = 1.5
-        g.announce(train || barrier ? 'Rail crossing' : 'Impact · Visit garage')
+        g.announce(
+          crossing
+            ? crossing.name + ' crossing'
+            : train || barrier
+              ? 'Rail crossing'
+              : 'Impact · Visit garage',
+        )
       }
       this.velocity = 0
     } else {
@@ -145,9 +212,19 @@ export class World {
         this.pitch += (Math.atan(rise / step) - this.pitch) * Math.min(1, dt * 10)
         this.velocity -= 9.81 * Math.sin(this.pitch) * dt
       }
+      const j = this.junction
+      if (j && j.gap >= 11 && (j.x - x) * j.dx + (j.z - z) * j.dz < 11) {
+        if (j.signal && color(this.time, !!j.dz) === 'red') this.offence = 'Red light'
+        if (j.ring && this.yieldRing) this.offence = 'Failed to yield'
+      }
+      if (next && this.assisted) {
+        this.yaw = next.yaw
+        this.assisted.points.splice(0, next.index)
+        if (!this.assisted.points.length) this.assisted = undefined
+      }
       this.x = x
       this.z = z
-      if (hazard) this.velocity *= Math.exp(-dt * 3)
+      if (this.flood) this.velocity *= Math.exp(-dt * (2 + this.wet * 2))
       g.distance += Math.abs(step)
       g.fuel = Math.max(0, g.fuel - Math.abs(step))
     }

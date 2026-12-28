@@ -1,5 +1,9 @@
 import { dressTraffic } from './local-vehicles'
-import { cart, house, shrine, placeLocal } from './local'
+import { lights, color } from '../game/junctions'
+import { village } from './village'
+import { prefs } from '../ui/settings'
+import { monsoon } from './weather'
+import { kit, board, cart, house, shrine, placeLocal } from './local'
 import * as T from 'three/webgpu'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { roads, shops, places, type World } from '../game/world'
@@ -165,6 +169,53 @@ export function island(env: T.Texture | null, templates: Record<Kind, T.Group>) 
     parent.add(m)
     return m
   }
+  const signals: Array<(time: number) => void> = []
+  for (const center of [...lights, { x: 100, z: 0 }]) {
+    for (const side of [-1, 1])
+      for (const vertical of [true, false]) {
+        const x = center.x + side * (vertical ? -8.3 : 10),
+          z = center.z + side * (vertical ? 10 : 8.3)
+        shape(
+          white,
+          center.x + side * (vertical ? -3.8 : 11),
+          0.05,
+          center.z + side * (vertical ? 11 : 3.8),
+          vertical ? 7 : 0.38,
+          0.03,
+          vertical ? 0.38 : 7,
+        )
+        shape(dark, x, 1.9, z, 0.15, 3.8, 0.15)
+        if (center.x === 100 && center.z === 0) {
+          const sign = kit()
+          sign.sign(board(['GIVE WAY'], '#ac2622'), 0, 3.6, 0, 2.7, 0.9)
+          placeLocal(
+            scene,
+            sign.done(),
+            x,
+            z,
+            vertical ? (side === 1 ? 0 : Math.PI) : (side * Math.PI) / 2,
+          )
+          continue
+        }
+        shape(0x101a25, x, 3.8, z, vertical ? 0.94 : 0.5, 2.4, vertical ? 0.5 : 0.94)
+        const lamp = moving(
+          red,
+          scene,
+          x + (vertical ? 0 : 0.29 * side),
+          4,
+          z + (vertical ? 0.29 * side : 0),
+          vertical ? 0.65 : 0.1,
+          0.58,
+          vertical ? 0.1 : 0.65,
+        )
+        signals.push((time) => {
+          const c = color(time, vertical)
+          lamp.position.y = c === 'red' ? 4.51 : c === 'amber' ? 3.8 : 3.09
+          lamp.material.emissive.setHex(c === 'red' ? 0xff1611 : c === 'amber' ? gold : 0x00ff66)
+          lamp.material.color.setHex(0)
+        })
+      }
+  }
   const marker = new T.Group()
   const ring = new T.Mesh(
     new T.RingGeometry(5.6, 6, 48),
@@ -232,9 +283,9 @@ export function island(env: T.Texture | null, templates: Record<Kind, T.Group>) 
   }
   for (const [i, p] of stops.entries()) {
     if (i === 9) continue
-    const dx = p.x === 200 ? -12 : 12
-    label(p.name, p.x + dx, 5, p.z)
-    placeLocal(scene, cart(i), p.x + dx, p.z, dx > 0 ? -0.95 : 0.95, 1.28)
+    const dx = p.z === 300 ? 0 : p.x === 200 ? -12 : 12
+    label(p.name, p.x + dx, 5, p.z + (dx ? 0 : 11))
+    placeLocal(scene, cart(i), p.x + dx, p.z + (dx ? 0 : 11), dx > 0 ? -0.95 : 0.95, 1.28)
   }
   label('තේ කඩය · தேநீர்', 12, 5, 137)
   placeLocal(scene, cart(2), 12, 137, -0.95, 1.2)
@@ -282,14 +333,19 @@ export function island(env: T.Texture | null, templates: Record<Kind, T.Group>) 
   for (let i = 0; i < 5; i++) shape(dark, -184 + i * 9, 2, -58, 0.2, 4, 0.2)
   for (let i = 0; i < 20; i++)
     shape([red, gold, white][i % 3], -37 + i * 4, 5, -110, 0.75, 1.2, 0.75, round)
-  const people = new T.InstancedMesh(cube, new T.MeshStandardMaterial(), 42 * 4)
+  const rural = village(scene)
+  const shower = new T.Group()
+  scene.add(shower)
+  const rain = monsoon(shower)
+  const stormSky = new T.Color(0x819bad)
+  const people = new T.InstancedMesh(cube, new T.MeshStandardMaterial(), 64 * 7)
   people.frustumCulled = false
   scene.add(people)
   const temp = new T.Object3D(),
     tint = new T.Color()
   function crowd(w: World) {
     let count = 0
-    function person(x: number, z: number, y: number, color: number, phase: number) {
+    function person(x: number, z: number, y: number, color: number, phase: number, talk = false) {
       const stride = 0.16 * Math.sin(phase)
       function part(c: number, a: number, b: number, d: number, sx: number, sy: number, sz: number) {
         temp.position.set(x + a, y + b, z + d)
@@ -300,6 +356,17 @@ export function island(env: T.Texture | null, templates: Record<Kind, T.Group>) 
       }
       part(dark, -0.12, 0.36, stride, 0.17, 0.72, 0.19)
       part(dark, 0.12, 0.36, -stride, 0.17, 0.72, 0.19)
+      for (const s of [-1, 1])
+        part(
+          color,
+          s * 0.34,
+          talk ? 1.28 + stride * s : 1.04,
+          talk ? 0.27 : s * stride,
+          0.14,
+          talk ? 0.23 : 0.58,
+          talk ? 0.57 : 0.16,
+        )
+      if (talk) part(gold, 0.39, 0.88, 0, 0.31, 0.36, 0.24)
       part(color, 0, 1.06, 0, 0.54, 0.75, 0.38)
       part(0x9e613b, 0, 1.62, 0, 0.32, 0.39, 0.34)
     }
@@ -317,6 +384,15 @@ export function island(env: T.Texture | null, templates: Record<Kind, T.Group>) 
       if (w.gate || i < 3)
         person(-182 + i * 2.8, -56 + Math.sin(w.time + i), 0.8, i % 2 ? gold : 0x4488b8, w.time * 3 + i)
     }
+    for (const a of w.walkers) if (a.name === 'Pedestrian') person(a.x, a.z, 0, gold, w.time * 7)
+    for (const i of [0, 1, 2]) {
+      const phase = (w.time + 5 * i) % 16
+      const pause = phase >= 4 && phase < 12
+      const z = 15 + 10 * i - Math.max(0, 4 - phase, phase - 12) - 1.7
+      person(-113, z, 0, [red, gold, white][i], w.time * (pause ? 3 : 6), pause)
+      person(-112.5, 16.8 + 10 * i, 0, 0x20a491, w.time * 3 + Math.PI, true)
+    }
+    person(10, 125 + Math.abs((w.time % 18) - 9), 0, red, w.time * 6)
     people.count = count
     people.instanceMatrix.needsUpdate = true
     if (people.instanceColor) people.instanceColor.needsUpdate = true
@@ -338,7 +414,39 @@ export function island(env: T.Texture | null, templates: Record<Kind, T.Group>) 
             m.material = m.material.clone()
             m.material.color.setHex([red, 0x089981, white, gold, 0x324268][v.id % 5])
           }
-        dressTraffic(model, v.kind, v.id)
+        if (v.rescue) {
+          const fire = v.kind === 'Lorry',
+            h = fire ? 3 : 2.25
+          const { box, sign, done } = kit()
+          if (fire) {
+            box(red, 0, 1.88, 0.83, 2 * v.width, 2.08, 2 * v.half - 1.6)
+            for (const side of [-1, 1]) box(white, 0.42 * side, h, 0, 0.1, 0.1, 4.6)
+            for (let i = -2; i <= 2; i += 0.4) box(white, 0, h, i, 0.86, 0.09, 0.09)
+          } else {
+            box(white, 0, 1.4, 0.35, 2 * v.width, 1.55, 2 * v.half - 0.64)
+            for (const side of [-1, 1]) {
+              box(red, side * v.width, 1.52, 0.65, 0.05, 0.8, 0.26)
+              box(red, side * v.width, 1.52, 0.65, 0.05, 0.26, 0.8)
+            }
+          }
+          sign(board([v.rescue.toUpperCase()], '#ba1724', '#ffffff'), 0, 1.47, v.half + 0.08, 1.76, 0.51)
+          box(dark, 0, h, -0.9, 1.58, 0.15, 0.36)
+          model.add(done())
+          for (const side of [-1, 1]) {
+            const beacon = moving(
+              side === 1 ? 0xff1020 : 0x105aff,
+              model,
+              0.38 * side,
+              h + 0.18,
+              -0.9,
+              0.72,
+              0.22,
+              0.34,
+            )
+            beacon.material.emissive.copy(beacon.material.color)
+            beacon.userData.beacon = side
+          }
+        } else dressTraffic(model, v.kind, v.id)
         for (const side of [-1, 1]) {
           const lamp = moving(gold, model, side * v.width * 0.8, 0.82, v.half + 0.09, 0.19, 0.13, 0.09)
           lamp.userData.side = side
@@ -350,6 +458,8 @@ export function island(env: T.Texture | null, templates: Record<Kind, T.Group>) 
       model.position.set(v.x, surface(v.x, v.z) ?? 0, v.z)
       model.rotation.y = v.yaw
       for (const m of model.children) {
+        if (m.userData.beacon)
+          m.visible = !prefs.flashes || m.userData.beacon === (w.time % 0.6 < 0.3 ? 1 : -1)
         if (m.userData.side) m.visible = m.userData.side === v.signal && w.time % 0.54 < 0.27
         if (m.userData.brake) m.visible = v.braking
       }
@@ -386,6 +496,19 @@ export function island(env: T.Texture | null, templates: Record<Kind, T.Group>) 
     scene.add(new T.Mesh(mergeGeometries(parts), new T.MeshStandardMaterial({ color })))
   batch.clear()
   return (w: World, player: T.Object3D, aspect: number, high: boolean, renderer: T.WebGPURenderer) => {
+    rural(w)
+    shower.position.set(w.x, w.height + 0.06, w.z)
+    shower.rotation.y = w.yaw
+    rain.clock.value = w.time
+    rain.density(0.65 * w.wet)
+    rain.speed.value = Math.abs(w.velocity) * (w.flood ? 3 : w.wet * (w.patch ? 2.5 : 1))
+    const fog = scene.fog as T.FogExp2
+    fog.density = 0.007 + w.wet * 0.009 + w.height * 0.00014
+    fog.color.setHex(0xffedd0).lerp(stormSky, w.wet)
+    ;(scene.background as T.Color).setHex(0xb9e7ff).lerp(stormSky, w.wet)
+    sun.intensity = 2.6 - w.wet * 1.6
+    hazards[0].scale.setScalar(1 + w.wet * 0.5)
+    for (const signal of signals) signal(w.time)
     crowd(w)
     traffic(w)
     falls.children.forEach((m, i) => (m.position.y = 36 - ((i * 13 + w.time * 18) % 35)))

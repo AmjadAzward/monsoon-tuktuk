@@ -47,7 +47,7 @@ export function menus(game: Drive, sky: CanvasImageSource, apply: () => void) {
   )
   const guide = el('island-guide') as HTMLSelectElement
   stops.forEach((p, i) => guide.add(new Option(p.name, String(i))))
-  function start(free = false, explore = false) {
+  function start(free = false, explore = false, city = false) {
     if (settings.open) return
     if (!free && suspension()) {
       const dialog = el('suspended') as HTMLDialogElement
@@ -67,9 +67,12 @@ export function menus(game: Drive, sky: CanvasImageSource, apply: () => void) {
     game.start(free, prefs.throttle === 'default' ? free : prefs.throttle === 'manual', prefs.response)
     if (explore) {
       game.world = new World()
+      game.world.city = city
+      game.world.x = -3
       if (free) game.world.navigate(guide.selectedIndex - 1)
       if (!free) {
         game.world.jobs = new IslandJobs()
+        if (city) game.world.jobs.drop = stops[8]
         game.world.jobs.offer(game, game.world)
       }
       game.manual = true
@@ -79,7 +82,7 @@ export function menus(game: Drive, sky: CanvasImageSource, apply: () => void) {
     document.body.classList.toggle('exploring', explore)
     document.body.classList.toggle('free', free)
     el('paused').querySelector('p')!.textContent = explore
-      ? 'Hold arrows to turn, brake to reverse. Stop beside P for fuel, G for repairs or F for tea. Use F or tap the shop. Camera switches to overhead.'
+      ? 'Choose exits with Q/R/E or tap the GPS buttons. Steering cancels a turn. Brake to reverse. Stop beside P for fuel, G for repairs or F for tea. Use F or tap the shop. Camera switches to overhead.'
       : free
         ? 'Explore without deadlines or a crash limit. End the ride whenever you like.'
         : 'Stop in yellow to pick up a passenger. Drive through green to collect the fare.'
@@ -91,7 +94,8 @@ export function menus(game: Drive, sky: CanvasImageSource, apply: () => void) {
     if (!document.querySelector('dialog[open]')) game.pause()
   }
   controls(game, start, pause)
-  el('again').onclick = () => start(game.free, !!game.world)
+  el('city').onclick = () => start(false, true, true)
+  el('again').onclick = () => start(game.free, !!game.world, game.world?.city)
   el('island-shift').onclick = () => {
     ;(el('places') as HTMLDialogElement).close()
     start(false, true)

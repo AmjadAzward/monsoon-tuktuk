@@ -50,7 +50,16 @@ export class Drive {
     return this.junctionAhead > 0 && this.junctionAhead <= 94
   }
   plan(turn: Turn) {
-    if (this.mode !== 'driving' || !this.choosing) return
+    if (this.mode !== 'driving') return
+    if (this.world) {
+      this.world.plan(turn)
+      if (this.world.assisted) {
+        this.signalStart = this.elapsed
+        this.signalSide = turn
+      }
+      return
+    }
+    if (!this.choosing) return
     this.route.choose(this.section, turn)
     this.plannedTurn = turn
     this.signalStart = this.elapsed
@@ -66,6 +75,7 @@ export class Drive {
   private signalSide = 0
   get indicator() {
     const age = this.elapsed - this.signalStart
+    if (this.world?.assisted) return age % 0.56 < 0.33 ? this.world.assisted.turn : 0
     // Flash immediately and repeat once, even for a quick lane change.
     return age < 1.12 && age % 0.56 < 0.33 ? this.signalSide : 0
   }
@@ -500,6 +510,7 @@ export class Drive {
         w = this.world,
         z = w.z
       w.tick(this, dt)
+      if (w.offence) this.violation(w.offence)
       const crosses = (a: number, b: number, line: number) => (a - line) * (b - line) <= 0 && a !== line
       if (
         this.speed * 3.6 > 60 &&

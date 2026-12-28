@@ -22,7 +22,7 @@ The GPS shows the road ahead, nearby police and the passenger pickup (gold) or d
 
 ## First ride
 
-Select a vehicle on the title screen, then choose **Start ride**. Your browser remembers your choice. All four vehicles are available immediately for passenger trips and Free Ride. Garage upgrades apply across the fleet.
+Select a vehicle on the title screen, then choose **City taxi** for island fares or **Classic** for timed rides. Your browser remembers your choice. All four vehicles are available immediately for passenger trips and Free Ride. Garage upgrades apply across the fleet.
 
 | Vehicle | Passenger seats | Top speed | Handling |
 | --- | ---: | ---: | --- |
@@ -156,6 +156,12 @@ Rain reduces steering grip and increases braking distance. Hills affect accelera
 
 Tap the trip card to review, accept or skip a booking. A pickup also accepts the request. Tap again during the ride to reply to your passenger. VIP, tourist, group and airport requests depend on destination and capacity. Heavy rain and rush hour each add 25% to the quoted price. Driver ratings reflect speed, comfort and punctuality and appear in Career.
 
+### City taxi
+
+Pick up your first passenger in Mirissa and follow the GPS to Arugam Bay. Stop within 8 metres of both markers. Choose a turn near a junction with Q, R or E (left, ahead or right), or tap an exit beside the GPS. A mint border suggests the route. You control speed and braking throughout. Steer or reverse to cancel the turn. At the roundabout give way to circulating traffic and choose the first, second or third exit clockwise.
+
+Keep left, stop at red lights and give ambulances and fire engines room. Blocking responders for over four seconds while driving can start a police pursuit. Watch for the two striped pedestrian crossings. Rain reduces traction and increases flood depth. The gravel loop south of town links Wewa village and Paddy market. Slow down for mud, elephants, buffalo, cattle and monkeys.
+
 ### Explore island
 
 Open the location picker and select Explore island. This unranked, stylized island brings four landmarks together on a fictional road grid. Hold A/D or the steering arrows to turn. Use W or Gas to accelerate, hold S or Brake to reverse and use Shift or E-Brake to stop. Switch views for an overhead camera. Stars mark landmarks. Stop by P (petrol), G (garage) or F (food) and tap the shop or press F for free service. Tea boosts acceleration for 30 seconds. Watch for changing road hazards and wait for the rail barriers to lift.
@@ -174,7 +180,7 @@ Run `npm run build`, then `npm run preview` and `npm run check:offline` to test 
 
 Open the location picker and select Island taxi to earn career fares on the free-steering map. Follow the GPS line and stop inside the yellow pickup and green destination rings. Release the pedals or hold the emergency brake to stay still. Tap the booking for the full route, fare and passenger dialogue. End the shift from Pause to bank earnings. Island shifts are excluded from the lane leaderboard.
 
-For a self-guided drive, pick a Free drive GPS destination before launching Explore island. The ten stops include Mirissa, Negombo, Jaffna, Dambulla, Arugam Bay and Nuwara Eliya. The eastern hill road connects two junctions via three hairpins and a 42 m summit. Locations are fictionalized and compressed.
+For a self-guided drive, pick a Free drive GPS destination before launching Explore island. The twelve stops include Mirissa, Negombo, Jaffna, Dambulla, Arugam Bay and Nuwara Eliya. The eastern hill road connects two junctions via three hairpins and a 42 m summit. Locations are fictionalized and compressed.
 
 Island traffic follows left-hand circuits through the coast, hills and city. Drivers slow for school traffic, the festival and rail gates. More impatient buses can signal, overtake and merge when there is space. Honk to ask the closest driver ahead to move over. Keep left around the planted roundabout. Radar checks also cover east–west routes and the pass.
 

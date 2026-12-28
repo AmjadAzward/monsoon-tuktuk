@@ -1,4 +1,5 @@
 import { roads, places, shops, events } from '../game/world'
+import { color } from '../game/junctions'
 import { pass } from '../game/island-routes'
 import type { Drive } from '../game/drive'
 export function islandHUD(g: Drive, set: (id: string, s: string) => void) {
@@ -7,8 +8,8 @@ export function islandHUD(g: Drive, set: (id: string, s: string) => void) {
   c.save()
   c.fillStyle = '#072837'
   c.fillRect(0, 0, 140, 114)
-  c.translate(50, 57)
-  c.scale(0.215, 0.215)
+  c.translate(50, 46)
+  c.scale(0.2, 0.2)
   c.beginPath()
   for (const p of pass) c.lineTo(p.x, p.z)
   c.lineWidth = 16
@@ -19,6 +20,9 @@ export function islandHUD(g: Drive, set: (id: string, s: string) => void) {
     c.fillRect(r - 8, -208, 16, 416)
     c.fillRect(-208, r - 8, 416, 16)
   }
+  c.fillStyle = '#e2b26e'
+  for (const x of [-100, 100]) c.fillRect(x - 7, 200, 14, 107)
+  c.fillRect(-100, 293, 200, 14)
   c.fillStyle = '#50ebc4'
   for (const x of [-50, 50]) c.fillRect(x - 4, 100, 8, 100)
   c.fillStyle = w.gate ? '#ff7151' : '#fff'
@@ -89,7 +93,31 @@ export function islandHUD(g: Drive, set: (id: string, s: string) => void) {
   c.lineTo(-20, 20)
   c.fill()
   c.restore()
-  for (const id of ['light', 'exits']) document.getElementById(id)!.hidden = true
+  const j = w.junction
+  const route = jobs?.path ?? guide?.path
+  const turnIndex = j && route?.findIndex((p) => Math.hypot(p.x - j.x, p.z - j.z) < 9)
+  const out =
+    j && turnIndex !== undefined && turnIndex >= 0
+      ? route?.slice(turnIndex + 1).find((p) => Math.hypot(p.x - j.x, p.z - j.z) > 9)
+      : null
+  const recommended = j && out ? 1 + Math.sign((out.z - j.z) * j.dx - (out.x - j.x) * j.dz) : -1
+  const exits = document.getElementById('exits')!,
+    light = document.getElementById('light')!
+  exits.hidden = !j
+  if (j)
+    exits.querySelectorAll('button').forEach((b, i) => {
+      b.classList.toggle('suggested', recommended === i)
+      const label = (j.ring ? ['1st', '2nd', '3rd'] : ['Left', 'Ahead', 'Right'])[i]
+      b.disabled = !j.exits[i]
+      if (b.lastElementChild!.textContent !== label) b.lastElementChild!.textContent = label
+      b.setAttribute('aria-label', label + ' exit')
+      b.setAttribute('aria-pressed', String(w.assisted?.turn === i - 1))
+    })
+  light.hidden = !j?.signal
+  if (j?.signal) {
+    light.dataset.color = color(w.time, !!j.dz)
+    set('light-info', light.dataset.color + ' · ' + Math.max(0, Math.ceil(j.gap - 11)) + ' m')
+  }
   document.getElementById('gas')!.hidden = false
   const b = document.getElementById('service') as HTMLButtonElement
   b.hidden = !w.shop
@@ -104,28 +132,34 @@ export function islandHUD(g: Drive, set: (id: string, s: string) => void) {
   set('camera-info', '')
   set('score', String(g.crashes))
   set('combo', 'hits')
-  set('lives', jobs ? 'Island taxi' : 'Explore')
+  set('lives', w.city ? 'City taxi' : jobs ? 'Island taxi' : 'Explore')
   set('speed', (w.velocity < 0 ? 'R ' : '') + Math.round(g.speed * 3.6))
   set('area', w.landmark.name)
   set('tank', 'Fuel ' + Math.ceil(g.fuel / 12) + '%')
   set('meters', w.height > 1 ? Math.round(w.height) + ' m high' : Math.floor(g.distance) + ' m')
   set(
     'notice',
-    g.noticeTime
-      ? g.notice
-      : Math.hypot(w.x - 100, w.z) < 30
-        ? 'Roundabout · Keep left'
-        : w.school && Math.hypot(w.x + 100, w.z - 65) < 32
-          ? 'School traffic · Slow down'
-          : w.festival && Math.hypot(w.x, w.z + 100) < 45
-            ? 'Festival procession'
-            : w.bell
-              ? 'Rail crossing · Wait'
-              : Math.hypot(w.x - w.site[0], w.z - w.site[1]) < 34
-                ? events[w.event]
-                : w.boost
-                  ? 'Boost ' + Math.ceil(w.boost) + 's'
-                  : '',
+    w.traffic.siren
+      ? w.traffic.siren + ' · Give way'
+      : j?.ring && w.yieldRing
+        ? 'Yield to circulating traffic'
+        : g.noticeTime
+          ? g.notice
+          : w.warning
+            ? w.warning
+            : Math.hypot(w.x - 100, w.z) < 30
+              ? 'Roundabout · Keep left'
+              : w.school && Math.hypot(w.x + 100, w.z - 65) < 32
+                ? 'School traffic · Slow down'
+                : w.festival && Math.hypot(w.x, w.z + 100) < 45
+                  ? 'Festival procession'
+                  : w.bell
+                    ? 'Rail crossing · Wait'
+                    : Math.hypot(w.x - w.site[0], w.z - w.site[1]) < 34
+                      ? events[w.event]
+                      : w.boost
+                        ? 'Boost ' + Math.ceil(w.boost) + 's'
+                        : '',
   )
   set(
     'advice',

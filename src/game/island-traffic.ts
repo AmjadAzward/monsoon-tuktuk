@@ -4,6 +4,7 @@ import type { Drive, Kind } from './drive'
 import { pass as hill, distance, type Point } from './island-routes.ts'
 
 // Left-hand circuits share stretches of road so faster drivers have to pass and merge.
+import { approach, color } from './junctions.ts'
 type Corner = [number, number]
 const circuits: Corner[][] = [
   [
@@ -70,7 +71,7 @@ const circuits: Corner[][] = [
 ]
 // Climb the pass on the left and rejoin the eastern coastal boulevard.
 circuits.push([
-  [195, 95],
+  [205, 97],
   ...hill
     .filter((_, i) => i % 3 === 0)
     .map((p): Corner => {
@@ -80,7 +81,7 @@ circuits.push([
       const d = distance(a, b)
       return [p.x + (3 * (b.z - a.z)) / d, p.z - (3 * (b.x - a.x)) / d]
     }),
-  [195, -97],
+  [205, -97],
 ])
 // Round each corner with a quadratic arc. Re-sample by distance for constant road speed.
 function loop(points: Corner[]) {
@@ -116,10 +117,24 @@ function loop(points: Corner[]) {
   }
   return { length, at }
 }
+// Return traffic on the opposite side of the central boulevard.
+circuits.push([
+  [5, -95],
+  [5, 195],
+  [195, 195],
+  [195, -95],
+])
 const routes = circuits.map(loop)
 function make(id: number) {
-  const route = routes[id === 11 ? 1 : id % routes.length]
-  const s = id === 1 ? 10 : id === 11 ? route.length - 32 : route.length * ((id * 0.381966 + 0.14) % 1)
+  const route = routes[id >= 24 ? [9, 9, 0, 4, 9, 9][id - 24] : id === 11 ? 1 : id % 9]
+  const s =
+    id >= 24
+      ? [175, 65, 490, 285, 360, 540][id - 24]
+      : id === 1
+        ? 10
+        : id === 11
+          ? route.length - 32
+          : route.length * ((id * 0.381966 + 0.14) % 1)
   const local: Partial<Record<number, Kind>> = {
     3: 'Batta',
     4: 'Fish',
@@ -128,10 +143,13 @@ function make(id: number) {
     12: 'Lorry',
     15: 'Fish',
     19: 'Van',
+    26: 'Van',
+    27: 'Lorry',
   }
   const kind: Kind = local[id] ?? (id % 5 === 1 ? 'Bus' : id % 4 === 2 ? 'Bike' : 'Car')
   return {
     id,
+    rescue: id === 26 ? 'Ambulance' : id === 27 ? 'Fire engine' : '',
     kind,
     route,
     s,
@@ -139,15 +157,17 @@ function make(id: number) {
     yaw: 0,
     speed: 0,
     cruise:
-      kind === 'Tractor'
-        ? 5
-        : kind === 'Bus'
-          ? id === 1
-            ? 11
-            : 16
-          : kind === 'Bike'
-            ? 13
-            : 9 + (id % 4),
+      id === 26 || id === 27
+        ? 18
+        : kind === 'Tractor'
+          ? 5
+          : kind === 'Bus'
+            ? id === 1
+              ? 11
+              : 16
+            : kind === 'Bike'
+              ? 13
+              : 9 + (id % 4),
     half: half[kind],
     width: width[kind],
     boarded: 0,
@@ -161,8 +181,11 @@ function make(id: number) {
 }
 type Motor = ReturnType<typeof make>
 export class IslandTraffic {
-  cars = Array.from({ length: 24 }, (_, id) => make(id))
+  cars = Array.from({ length: 30 }, (_, id) => make(id))
   waiting = 6
+  siren = ''
+  blocked = 0
+  private warned = false
   private nextQueue = 0
   private horn = false
   tick(w: World, g: Drive, dt: number) {
@@ -189,7 +212,31 @@ export class IslandTraffic {
         .sort((a, b) => w.range(a) - w.range(b))[0]
       if (lead) lead.yieldUntil = w.time + 3
     }
-    for (const car of this.cars) this.advance(car, w, dt)
+    this.siren = ''
+    for (const car of this.cars) {
+      this.advance(car, w, dt)
+      if (!car.rescue || w.range(car) > 32) continue
+      const x = w.x - car.x,
+        z = w.z - car.z,
+        // Ignore the visual lean during a merge when measuring lane clearance.
+        heading = car.yaw + car.signal * 0.09,
+        s = Math.sin(heading),
+        c = Math.cos(heading)
+      if (-s * x - c * z > 0 && Math.abs(x * c - z * s) < 2.5 && Math.cos(w.yaw - car.yaw) > 0.65)
+        this.siren = car.rescue
+    }
+    const j = w.junction
+    const waiting = j?.signal && color(w.time, !!j.dz) !== 'green'
+    if (this.siren && w.velocity > 1 && w.velocity < 18 && !w.bell && !waiting) {
+      this.blocked += dt
+      if (this.blocked > 4 && !this.warned) {
+        w.offence = 'Blocked ' + this.siren
+        this.warned = true
+      }
+    } else {
+      this.blocked = 0
+      this.warned = false
+    }
   }
   private advance(v: Motor, w: World, dt: number) {
     const p = v.route.at(v.s),
@@ -205,6 +252,18 @@ export class IslandTraffic {
       ) < 17
     const rail = p.x < 210 && Math.abs(p.z + 50) < 30 && Math.abs(dz) > 0.8
     let goal = p.x > 210 ? Math.min(10, v.cruise) : junction ? 8 : v.cruise
+    const j = approach(p, Math.atan2(-dx, -dz))
+    if (
+      j &&
+      j.gap > 10 + v.half &&
+      ((j.signal && color(w.time, !!j.dz) !== 'green') || (j.ring && w.yieldRing))
+    )
+      goal = Math.min(goal, Math.sqrt(16 * Math.max(0, j.gap - 11 - v.half)))
+    for (const person of w.walkers) {
+      const gap = ahead(person)
+      if (gap > 0 && gap < 23 && Math.abs(across(person) - v.offset) < 3)
+        goal = Math.min(goal, Math.sqrt(16 * Math.max(0, gap - v.half - 2)))
+    }
     if (w.school && Math.abs(p.x + 100) < 8 && p.z > 15 && p.z < 90) goal = Math.min(goal, 5)
     if (w.festival && Math.abs(p.z + 100) < 8 && Math.abs(p.x) < 60) goal = Math.min(goal, 6)
     // The first bus to reach the school stop picks up the queue. The second can continue.
@@ -245,6 +304,14 @@ export class IslandTraffic {
         if (Math.abs(side - 3.3) < 2.6) inner = false
         if (Math.abs(side) < 2.6) outer = false
       }
+      if (
+        !player &&
+        a.rescue &&
+        gap < 0 &&
+        Math.abs(side - v.offset) < 2.5 &&
+        Math.cos(a.yaw - v.yaw) > 0.7
+      )
+        pass = true
       if (gap <= 0) continue
       const alignment = Math.cos(a.yaw - v.yaw)
       if (!player && Math.abs(alignment) < 0.6) {
@@ -261,6 +328,9 @@ export class IslandTraffic {
       }
       if (Math.abs(side - v.offset) > 2.15) continue
       const room = gap - v.half - length
+      // Wait outside the railway if a queue prevents clearing the far rail.
+      if (rail && line > 6 + v.half && room < line + 8 + v.half && alignment > 0.7)
+        goal = Math.min(goal, Math.sqrt(16 * Math.max(0, line - 7 - v.half)))
       const speed = player ? Math.abs(w.velocity) : a.speed
       if (alignment > 0.7 && room < 20 && v.cruise > speed + 1 && v.offset < 1 && v.yieldUntil < w.time)
         pass = true
