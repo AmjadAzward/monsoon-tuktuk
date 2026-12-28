@@ -100,6 +100,12 @@ export class Route {
     this.offsets.set(index + 1, this.offset(index) + turn * exitWidth)
     this.order.splice(start, 0, ...this.order.splice(from, 1))
   }
+  // Traffic that already cleared the split stays on the original road.
+  straightPoint(index: number, distance: number) {
+    const s = distance - (index + 1) * districtLength
+    const p = contour(this.exits(index)[1], Math.max(0, s))
+    return { x: this.offset(index) + p.x, y: p.y }
+  }
   // Sample the same centre line for pavement, vehicles, GPS and the camera.
   point(distance: number) {
     const index = Math.floor(distance / districtLength)
@@ -120,8 +126,15 @@ export const forkStart = junction + 8
 export const exitWidth = 22
 export type Turn = -1 | 0 | 1
 export function fork(s: number) {
-  const t = Math.max(0, Math.min(1, (s - forkStart) / (districtLength - forkStart - 6)))
-  return exitWidth * t * t * (3 - 2 * t)
+  // Integrate a smooth acceleration ramp at either end, with constant
+  // heading through the middle. Both slope and curvature finish at zero.
+  const span = districtLength - forkStart
+  const ramp = span * 0.38
+  const run = Math.max(0, Math.min(span, s - forkStart))
+  const u = Math.min(run, span - run)
+  const k = u / ramp
+  const x = (exitWidth * (u < ramp ? ramp * k * k * k * (1 - k * 0.5) : u - ramp * 0.5)) / (span - ramp)
+  return run <= span / 2 ? x : exitWidth - x
 }
 const contours = [
   [5, 0.6],

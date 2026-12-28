@@ -62,8 +62,6 @@ export function junctions(scene: T.Scene, game: Drive) {
       }
     }
     box(steel, exit, 7.3, 141, 11.3, 0.16, 0.16)
-    const spur = new T.Group()
-    root.add(spur)
     const start = forkStart
     const road = new T.PlaneGeometry(10.5, 74, 1, 74)
     const pos = road.attributes.position
@@ -90,12 +88,12 @@ export function junctions(scene: T.Scene, game: Drive) {
           if (i % 6 < 3) mark(1.72, 0.09)
         }
     }
-    spur.add(new T.Mesh(road, pavement))
+    root.add(new T.Mesh(road, pavement))
     for (const [mat, geometries] of pieces) {
       const mesh = new T.Mesh(mergeGeometries(geometries), mat)
-      ;(mat === white ? spur : root).add(mesh)
+      root.add(mesh)
     }
-    return { side, sign, spur }
+    return { side, sign }
   })
   return () => {
     const n = game.section - (game.distance % districtLength < 9 && game.section > 0 ? 1 : 0)
@@ -104,9 +102,8 @@ export function junctions(scene: T.Scene, game: Drive) {
     if (!root.visible) return
     roadView.block(root, origin, game.route.offset(n))
     const exits = game.route.exits(n)
-    for (const { side, sign, spur } of branches) {
+    for (const { side, sign } of branches) {
       sign.material = signs[exits[side + 1]]
-      spur.visible = game.route.turn(n) !== side
     }
   }
 }

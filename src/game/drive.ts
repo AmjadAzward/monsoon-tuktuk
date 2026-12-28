@@ -349,6 +349,8 @@ export class Drive {
   horn = 0
   notice = ''
   noticeTime = 0
+  departing: Vehicle[] = []
+  departureSection = 0
   fleet: Vehicle[] = Array.from({ length: 14 }, () => ({
     target: 0,
     track: 0,
@@ -544,7 +546,9 @@ export class Drive {
     this.pursue(dt)
     if (this.policeResult) return
     this.pedestrians(dt)
-    const travel = this.speed * dt
+    // Speed measures metres along the bend, not just along the forward axis.
+    const slope = this.route.point(this.distance + 0.5).x - this.route.point(this.distance - 0.5).x
+    const travel = (this.speed * dt) / Math.hypot(1, slope)
     if (
       this.cameraAhead > 0 &&
       this.cameraAhead <= travel &&
@@ -560,7 +564,7 @@ export class Drive {
     const lightIndex = nextLight(this.front)
     // Judge the nose at the instant it crosses, even if the light changes mid-step.
     if (travel > 0 && this.front + travel >= lineAt(lightIndex)) {
-      const atLine = this.elapsed - dt + this.lightAhead / this.speed
+      const atLine = this.elapsed - dt + (dt * this.lightAhead) / travel
       if (phaseAt(lightIndex, atLine) === 'red') {
         this.violation('Red light')
       }
@@ -569,6 +573,12 @@ export class Drive {
       const turn = this.exitDirection
       this.route.choose(this.section, turn)
       if (turn) {
+        this.departureSection = this.section
+        for (const [i, v] of this.fleet.entries()) {
+          if (!v.live || v.blockade || v.ahead < this.junctionAhead + 7) continue
+          this.departing.push(v)
+          this.fleet[i] = { ...v, live: false }
+        }
         this.signalStart = this.elapsed
         this.signalSide = turn
       }
@@ -577,6 +587,15 @@ export class Drive {
     this.distance += travel
     this.points += travel * this.multiplier
 
+    if (this.departing.length) {
+      for (const v of this.departing) v.ahead += v.speed * dt - travel
+      this.departing = this.departing.filter(
+        (v) =>
+          v.ahead > -9 &&
+          v.ahead < 90 &&
+          this.distance < (this.departureSection + 1) * districtLength + 8,
+      )
+    }
     this.handle(dt, previousSpeed)
     let farthest = 0
     let alongside: Vehicle | undefined
@@ -655,7 +674,7 @@ export class Drive {
       const fuel = this.fuel
       this.fuel = Math.max(0, this.fuel - this.speed * dt)
       if (fuel > 0 && !this.fuel) this.announce('Reserve · Finish a fare to refuel', 2.5)
-      this.fares.tick(this, dt)
+      this.fares.tick(this, dt, travel)
       if (this.fares.completed > previous) this.fuel = Math.min(1200, this.fuel + 400)
     }
     this.roadside()

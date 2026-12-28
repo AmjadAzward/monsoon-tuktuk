@@ -1,6 +1,14 @@
 import { cart, house, shrine, placeLocal, shopBoard } from './local'
 import { roadView } from './path'
-import { districts, blockLength, contour, type Route } from '../game/route'
+import {
+  districts,
+  blockLength,
+  exitWidth,
+  forkStart,
+  districtLength,
+  contour,
+  type Route,
+} from '../game/route'
 import { horizon } from './horizon'
 import { landmarks } from './landmarks'
 import * as T from 'three/webgpu'
@@ -94,6 +102,8 @@ export function street(scene: T.Scene, art: Art) {
     sky(route, distance, daylight)
     const area = route.district(distance).scene
     distantTraffic.visible = area === 'market' || area === 'rail' || area === 'city'
+    const toFork = forkStart - (distance % districtLength)
+    distantTraffic.visible &&= toFork > 54 || toFork < -20
     const far = roadView.sample(54)
     distantTraffic.position.x = far.x + 1.8 * Math.sin(distance * 0.031)
     distantTraffic.position.y = far.y
@@ -102,6 +112,21 @@ export function street(scene: T.Scene, art: Art) {
     active.length = 0
     for (let offset = mirrors ? -1 : 0; offset <= 2; offset++) {
       const n = index + offset
+      // Build each signed approach in its own position before the fork.
+      // Selecting one must never move the block at the end of another.
+      if (n > 0 && n % 4 === 0) {
+        const prior = n / 4 - 1
+        const exits = route.exits(prior)
+        for (const [i, id] of exits.entries()) {
+          if (n < index && i - 1 !== route.turn(prior)) continue
+          const branch = getBlock(id * 4)
+          branch.visible = true
+          for (const part of branch.children) if (part.userData.detail) part.visible = offset !== 2
+          roadView.block(branch, n * blockLength, route.offset(prior) + (i - 1) * exitWidth)
+          active.push(branch)
+        }
+        continue
+      }
       const block = getBlock(blockId(route, n))
       block.visible = true
       for (const part of block.children) if (part.userData.detail) part.visible = offset !== 2

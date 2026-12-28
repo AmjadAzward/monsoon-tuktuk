@@ -1339,3 +1339,35 @@ test('steering into an island shortcut keeps a van inside its road bounds', () =
   assert.ok(w.alley)
   assert.equal(g.crashes, 0)
 })
+
+test('the split preserves the approach tangent and vehicles already on the straight road', () => {
+  for (const side of [-1, 1]) {
+    const g = road()
+    g.distance = forkStart - 0.02
+    const prior = g.route.point(g.distance + 34)
+    const car = g.spawn(0, 34, 'Car')
+    g.steer(side)
+    g.speed = 12
+    g.tick(0.01)
+    assert.ok(g.departing.includes(car))
+    const same = g.route.straightPoint(0, g.distance + car.ahead)
+    assert.ok(Math.abs(same.x - prior.x) < 0.1)
+    assert.ok(Math.abs(g.route.point(forkStart + 0.5).x) < 0.002)
+    assert.ok(Math.abs(g.route.point(districtLength - 0.5).x - side * exitWidth) < 0.002)
+    const distance = g.distance,
+      remaining = g.fares.remaining
+    let arc = 0,
+      z = distance,
+      p = g.route.point(distance)
+    for (let i = 0; i < 100; i++) {
+      g.speed = 15
+      g.tick(0.01)
+      const q = g.route.point(g.distance)
+      arc += Math.hypot(q.x - p.x, g.distance - z)
+      z = g.distance
+      p = q
+    }
+    assert.ok(Math.abs(arc - 15) < 0.25)
+    assert.ok(Math.abs(remaining - g.fares.remaining - (g.distance - distance)) < 0.01)
+  }
+})

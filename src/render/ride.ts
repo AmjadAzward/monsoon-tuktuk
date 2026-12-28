@@ -126,7 +126,7 @@ export function rigVehicles(scene: T.Scene, tuk: T.Group, game: Drive) {
       if (
         home ||
         m.userData.kind !== v.kind ||
-        !game.fleet.includes(v) ||
+        (!game.fleet.includes(v) && !game.departing.includes(v)) ||
         v.blockade ||
         !v.live ||
         v.ahead > 76
@@ -134,7 +134,7 @@ export function rigVehicles(scene: T.Scene, tuk: T.Group, game: Drive) {
         m.visible = false
         assigned.delete(v)
       }
-    for (const v of game.fleet) {
+    for (const v of game.departing.length ? [...game.fleet, ...game.departing] : game.fleet) {
       if (!v.live || v.blockade || home || v.ahead > 76) continue
       const model = assigned.get(v) ?? acquire(v.kind)
       model.visible = true
@@ -145,6 +145,7 @@ export function rigVehicles(scene: T.Scene, tuk: T.Group, game: Drive) {
         v.track * laneWidth,
         0,
         v.signal > 0 ? 0 : (v.track - v.target) * 0.19,
+        game.departing.includes(v) ? game.departureSection : undefined,
       )
       for (const part of model.children)
         if (part instanceof T.Sprite) {
@@ -165,7 +166,7 @@ export function rigVehicles(scene: T.Scene, tuk: T.Group, game: Drive) {
     for (const option of options) option(game, turn, bump, shake)
     blink(game.indicator)
     tuk.position.x = x
-    tuk.rotation.y = turn * 0.16 - game.drift * 0.27
+    tuk.rotation.y = turn * 0.16 - game.drift * 0.27 + (game.world || home ? 0 : roadView.heading)
     chassis.rotation.x = game.pitch
     chassis.rotation.z = -turn * 0.083 + shake * 0.44
     const damage = Math.min(game.crashes, 2)

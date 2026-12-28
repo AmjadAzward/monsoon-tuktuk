@@ -142,8 +142,8 @@ export class Fares {
     this.destination(game)
     this.quote(game)
   }
-  tick(game: Drive, dt: number) {
-    this.remaining -= game.speed * dt
+  tick(game: Drive, dt: number, travel = game.speed * dt) {
+    this.remaining -= travel
     if (this.onboard) {
       if (game.speed * 3.6 > game.speedLimit + 5) {
         this.fastTime += dt

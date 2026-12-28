@@ -36,7 +36,7 @@ export function serviceBay(scene: T.Scene, game: Drive) {
   }
   return () => {
     const gap = game.serviceAhead
-    bay.visible = game.mode !== 'home' && gap < 76
+    bay.visible = game.mode !== 'home' && gap < 48
     if (bay.visible) roadView.place(bay, gap)
   }
 }

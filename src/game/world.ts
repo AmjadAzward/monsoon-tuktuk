@@ -231,7 +231,11 @@ export class World {
         if (j.ring && this.yieldRing) this.offence = 'Failed to yield'
       }
       if (next && this.assisted) {
-        this.yaw = next.yaw
+        // Ease through waypoint headings along the short arc, even across ±π.
+        const look = follow(this, this.assisted.points, step + 1.35)
+        const heading = Math.atan2(this.x - look.x, this.z - look.z)
+        const difference = heading - this.yaw
+        this.yaw += Math.atan2(Math.sin(difference), Math.cos(difference)) * (1 - Math.exp(-step / 0.72))
         this.assisted.points.splice(0, next.index)
         if (!this.assisted.points.length) this.assisted = undefined
       }

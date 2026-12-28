@@ -1,5 +1,5 @@
 import * as T from 'three/webgpu'
-import { districts, districtLength, type Route } from '../game/route'
+import { districts, districtLength, forkStart, type Route } from '../game/route'
 import { canvasMap, randomSource } from './art'
 
 // Each panorama uses the storm clouds from the original skyline with a different
@@ -155,7 +155,7 @@ export function horizon(scene: T.Scene, city: T.Texture) {
   return (route: Route, distance: number, daylight: number) => {
     const phase = distance / districtLength
     const index = Math.floor(phase)
-    const blend = T.MathUtils.smoothstep(phase - index, 0.69, 1)
+    const blend = T.MathUtils.smoothstep(phase - index, forkStart / districtLength, 1)
     const fade = 1 - daylight * 0.78
     show(back, route.at(index), (fade * (1 - blend)) / (1 - blend * fade || 1))
     show(front, route.at(index + 1), blend * fade)

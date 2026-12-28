@@ -1,4 +1,5 @@
 import { roadView } from './path'
+import { forkStart } from '../game/route'
 import { firstLine, signalSpacing } from '../game/lights'
 import { crossingSpacing } from '../game/drive'
 import * as T from 'three/webgpu'
@@ -25,6 +26,7 @@ export function wetRoad(map: T.Texture, low: boolean) {
   const mat = new T.MeshBasicNodeMaterial()
   const p = vec2(uv().x.mul(32).sub(16), float(20).sub(uv().y.mul(160)))
   const daylight = uniform(0)
+  const visibleAhead = uniform(150)
   const footprint = uniform(new T.Vector2(1, 1))
   const crossingAhead = uniform(0)
   const travel = uniform(0),
@@ -98,9 +100,15 @@ export function wetRoad(map: T.Texture, low: boolean) {
   const beam = vec3(0.24, 0.208, 0.146)
     .mul(float(1).sub(smoothstep(0.02, 1.2, length(local.add(vec2(0, 5)).mul(vec2(0.38, 0.195))))))
     .mul(wear)
-  mat.maskNode = x.lessThan(
-    mix(16, 5.35, smoothstep(104, 112, segment).mul(smoothstep(143, 149, segment).oneMinus())),
-  )
+  // Only reveal the reflective strip beyond the split as the car enters
+  // its branch. The three fixed roads underneath keep their positions.
+  mat.maskNode = p.y
+    .greaterThan(visibleAhead.negate())
+    .and(
+      x.lessThan(
+        mix(16, 5.35, smoothstep(104, 112, segment).mul(smoothstep(143, 149, segment).oneMinus())),
+      ),
+    )
   const walk = smoothstep(5.42, 5.66, x)
   const joints = smoothstep(0.016, 0.032, fract(p.x.mul(2))).mul(
     smoothstep(0.012, 0.026, fract(track.y.mul(1.31))),
@@ -117,6 +125,9 @@ export function wetRoad(map: T.Texture, low: boolean) {
   const road = new T.Mesh(geometry, mat)
   road.frustumCulled = false
   function shape() {
+    const toFork = forkStart - (roadView.distance % crossingSpacing)
+    const fade = T.MathUtils.smoothstep(toFork, 0, 52) + T.MathUtils.smoothstep(-toFork, 0, 16)
+    visibleAhead.value = T.MathUtils.lerp(Math.max(5, toFork + 6), 150, fade)
     for (let i = 0; i <= 160; i++) {
       const p = roadView.sample(140 - i)
       pos.setXYZ(2 * i, p.x - 16, 80 - i, p.y)
