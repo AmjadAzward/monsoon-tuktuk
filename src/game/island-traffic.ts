@@ -214,7 +214,7 @@ export class IslandTraffic {
     }
     this.siren = ''
     for (const car of this.cars) {
-      this.advance(car, w, dt)
+      this.advance(car, w, dt, g)
       if (!car.rescue || w.range(car) > 32) continue
       const x = w.x - car.x,
         z = w.z - car.z,
@@ -238,7 +238,7 @@ export class IslandTraffic {
       this.warned = false
     }
   }
-  private advance(v: Motor, w: World, dt: number) {
+  private advance(v: Motor, w: World, dt: number, g: Drive) {
     const p = v.route.at(v.s),
       q = v.route.at(v.s + 2)
     const dx = (q.x - p.x) / distance(p, q),
@@ -341,14 +341,25 @@ export class IslandTraffic {
     const target =
       (v.passUntil > w.time && inner && !junction && !rail) || (!outer && v.offset > 1) ? 3.3 : 0
     v.signal = Math.abs(target - v.offset) > 0.15 ? Math.sign(target - v.offset) : 0
+    const priorOffset = v.offset
     v.offset += Math.max(-dt * 2.9, Math.min(dt * 2.9, target - v.offset))
     v.braking = goal < v.speed - 0.1
     v.speed += Math.max(-dt * 12, Math.min(dt * 4, goal - v.speed))
-    v.s += v.speed * dt
-    const pos = v.route.at(v.s)
-    v.x = pos.x - dz * v.offset
-    v.z = pos.z + dx * v.offset
-    v.yaw = Math.atan2(-dx, -dz) - v.signal * 0.09
+    const s = v.s + v.speed * dt,
+      pos = v.route.at(s)
+    const next = {
+      x: pos.x - dz * v.offset,
+      z: pos.z + dx * v.offset,
+      yaw: Math.atan2(-dx, -dz) - v.signal * 0.09,
+    }
+    if (g.patrol.occupied(next, v.half, v.width)) {
+      v.offset = priorOffset
+      v.braking = true
+      v.speed = 0
+      return
+    }
+    v.s = s
+    Object.assign(v, next)
   }
   collision(x: number, z: number, g: Drive) {
     return this.cars.some((v) => {

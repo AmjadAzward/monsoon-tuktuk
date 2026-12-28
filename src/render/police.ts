@@ -2,6 +2,7 @@ import * as T from 'three/webgpu'
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
 import type { Drive } from '../game/drive'
 import { chaseSeconds } from '../game/lights'
+import { roadView } from './path'
 import { prefs } from '../ui/settings'
 import { canvasMap, glow } from './art'
 
@@ -54,46 +55,25 @@ export function patrol(scene: T.Scene, template: T.Group, game: Drive) {
     return lamp
   })
   const backup = bike.clone()
+  backup.name = 'island-backup'
   scene.add(backup)
   const reduced = matchMedia('(prefers-reduced-motion: reduce)')
-  let side = 1
   let zoom = 0
   return (dt: number) => {
-    backup.visible = game.wanted >= 2 && game.chase > 0
-    if (backup.visible) {
-      backup.position.set(
-        T.MathUtils.clamp(game.x - side * 1.85, -4.42, 4.42),
-        0,
-        game.spec.length + 2.85 - game.capture,
-      )
-      backup.rotation.copy(bike.rotation)
-    }
     const live = game.mode === 'driving'
     if (game.mode === 'home' || (game.elapsed < 1 && !game.chase)) zoom = 0
     if (live) zoom = T.MathUtils.damp(zoom, game.chase ? 1 : 0, 4, dt)
+    for (const [i, model] of [bike, backup].entries()) {
+      const rider = game.patrol.bikes[i]
+      model.visible = !!rider && !!game.chase
+      if (!model.visible) continue
+      if (game.world) {
+        model.position.set(rider.x, rider.height, rider.z)
+        model.rotation.set(rider.pitch, rider.yaw, 0, 'YXZ')
+      } else roadView.place(model, -game.distance - rider.z, rider.x, 0, rider.yaw)
+    }
     if (game.chase && live) {
       const age = chaseSeconds - game.chase
-      if (!bike.visible) {
-        side = game.x > 0 ? -1 : 1
-        bike.position.x = game.x + side * 1.5
-        bike.position.z = game.spec.length + 7
-      }
-      bike.visible = true
-      if (game.lane) side = -game.lane
-      // Trail the rider in the gap between lanes, then lean into each turn.
-      const target = game.x + side * (prefs.cockpit ? 1.1 : 1.55)
-      const offset = target - bike.position.x
-      bike.position.x += T.MathUtils.clamp(offset * 4, -8, 8) * dt
-      // Close alongside the driver as the arrest meter fills.
-      const retreat = Math.max(0, 1.4 - game.chase) ** 2 * 3
-      const tail = T.MathUtils.lerp(
-        1.68 + 0.29 * Math.sin(age * 2) + retreat,
-        -game.spec.length,
-        game.capture,
-      )
-      bike.position.z = T.MathUtils.damp(bike.position.z, game.spec.length + tail, 4, dt)
-      bike.rotation.z = T.MathUtils.clamp(-offset * 0.18, -0.26, 0.26)
-      bike.rotation.y = bike.rotation.z * 0.6
       const steady = reduced.matches || !prefs.flashes
       beacons.forEach((lamp, i) => {
         const on = steady || Math.floor(age * 4) % 2 === i

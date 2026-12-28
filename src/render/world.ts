@@ -495,6 +495,8 @@ export function island(env: T.Texture | null, templates: Record<Kind, T.Group>) 
   for (const [color, parts] of batch)
     scene.add(new T.Mesh(mergeGeometries(parts), new T.MeshStandardMaterial({ color })))
   batch.clear()
+  let chaseView = 0,
+    renderTime = 0
   return (w: World, player: T.Object3D, aspect: number, high: boolean, renderer: T.WebGPURenderer) => {
     rural(w)
     shower.position.set(w.x, w.height + 0.06, w.z)
@@ -535,8 +537,9 @@ export function island(env: T.Texture | null, templates: Record<Kind, T.Group>) 
       visible = player.visible,
       pos = player.position.clone(),
       rot = player.rotation.clone()
-    const bike = parent.getObjectByName('island-patrol')
-    if (bike?.visible) player.add(bike)
+    // Patrols have their own road poses, independent of the player's chassis.
+    const patrols = ['island-patrol', 'island-backup'].map((name) => parent.getObjectByName(name))
+    for (const rider of patrols) if (rider?.visible) scene.add(rider)
     scene.add(player)
     player.visible = true
     player.position.set(w.x, w.height, w.z)
@@ -546,10 +549,26 @@ export function island(env: T.Texture | null, templates: Record<Kind, T.Group>) 
     cam.fov = 60 + Math.max(0, 1 - aspect) * 23
     cam.aspect = aspect
     cam.updateProjectionMatrix()
-    cam.position.set(w.x + dx * 7, w.height + (high ? 26 : 4.5 - 7 * Math.sin(w.pitch)), w.z + dz * 7)
-    cam.lookAt(w.x - dx * 4, w.height + 0.75 + 4 * Math.sin(w.pitch), w.z - dz * 4)
+    if (w.time < renderTime) chaseView = 0
+    const count = patrols.filter((p) => p?.visible).length
+    chaseView = T.MathUtils.damp(
+      chaseView,
+      count ? 1 + (count - 1) * 0.55 : 0,
+      6,
+      Math.max(0, w.time - renderTime),
+    )
+    renderTime = w.time
+    const pull = high ? 0 : chaseView,
+      back = 7 + 4.5 * pull,
+      focus = 4 - 4.3 * pull
+    cam.position.set(
+      w.x + dx * back,
+      w.height + (high ? 26 : 4.5 + 4 * pull - back * Math.sin(w.pitch)),
+      w.z + dz * back,
+    )
+    cam.lookAt(w.x - dx * focus, w.height + 0.75 + focus * Math.sin(w.pitch), w.z - dz * focus)
     renderer.render(scene, cam)
-    if (bike?.visible) parent.add(bike)
+    for (const rider of patrols) if (rider?.visible) parent.add(rider)
     parent.add(player)
     player.visible = visible
     player.position.copy(pos)

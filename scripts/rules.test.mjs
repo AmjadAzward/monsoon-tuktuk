@@ -1179,3 +1179,80 @@ test('pedestrians stay on marked crossings and wildlife stays on the village loo
     }
   }
 })
+
+test('patrol waits behind a bus, cannot arrest through it and resumes after it clears', () => {
+  const g = road(),
+    w = (g.world = new World())
+  w.x = -5
+  const bus = w.traffic.cars[1]
+  bus.route = { length: 100, at: (s) => ({ x: -5, z: 181 - (s - bus.s) }) }
+  bus.s = 0
+  bus.dwellUntil = 20
+  w.traffic.cars = [bus]
+  g.chase = 12
+  advanceRoad(g, 350)
+  const bike = g.patrol.bikes[0]
+  assert.ok(bike.z > bus.z + bus.half + 1)
+  assert.equal(g.policeResult, null)
+  assert.ok(g.capture < 0.01)
+  w.traffic.cars = []
+  advanceRoad(g, 165)
+  assert.ok(bike.z < 180)
+  assert.ok(g.capture > 0)
+})
+test('the patrol takes the driven clockwise arc and keeps backup clear of the van', () => {
+  const g = road(),
+    w = (g.world = new World())
+  Object.assign(w, { x: 97, z: 30 })
+  w.traffic.cars = []
+  g.vehicle = 'Van'
+  g.wanted = 2
+  g.chase = 12
+  g.plan(1)
+  let turned = false
+  for (let i = 0; i < 880; i++) {
+    w.velocity = 8
+    g.tick(0.01)
+    const [bike, backup] = g.patrol.bikes
+    assert.ok(bike && backup)
+    assert.ok(Math.hypot(bike.x - 100, bike.z) > 5)
+    assert.ok(Math.hypot(bike.x - backup.x, bike.z - backup.z) > 2.3)
+    assert.ok(!g.patrol.occupied(w, g.spec.length, g.spec.width))
+    if (bike.x > 110 && Math.sin(bike.yaw) < -0.95) turned = true
+  }
+  assert.ok(turned)
+})
+test('a police bike samples its own tyre height and grade on a climbing road', () => {
+  const g = road(),
+    w = (g.world = new World())
+  w.traffic.cars = []
+  Object.assign(w, { x: 265, z: 100, yaw: -Math.PI / 2, height: surface(265, 100) })
+  g.chase = 12
+  for (let i = 0; i < 120; i++) {
+    w.velocity = 10
+    g.tick(0.01)
+    const bike = g.patrol.bikes[0]
+    assert.equal(bike.height, surface(bike.x, bike.z))
+    assert.ok(bike.height < w.height && bike.pitch > 0)
+  }
+})
+test('classic patrol respects the player and other traffic through a lane change', () => {
+  const g = road()
+  g.manual = true
+  g.vehicle = 'Van'
+  g.speed = 15
+  g.chase = 12
+  g.wanted = 2
+  g.spawn(0, -6, 'Car')
+  g.steer(1)
+  for (let i = 0; i < 120; i++) {
+    g.tick(0.01)
+    assert.ok(!g.patrol.occupied({ x: g.x, z: -g.distance, yaw: 0 }, g.spec.length, g.spec.width))
+    for (const v of g.fleet)
+      if (v.live && v.kind === 'Car')
+        assert.ok(!g.patrol.occupied({ x: v.track * 3.44, z: -g.distance - v.ahead, yaw: 0 }, 2, 0.91))
+  }
+  assert.equal(g.patrol.bikes.length, 2)
+  g.start()
+  assert.equal(g.patrol.bikes.length, 0)
+})

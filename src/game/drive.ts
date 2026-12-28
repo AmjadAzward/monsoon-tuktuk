@@ -4,6 +4,7 @@ import { Route, districtLength, junction, type Turn } from './route.ts'
 import { vehicles, type Ride } from './vehicles.ts'
 import { traffic } from './traffic.ts'
 import { firstCrossing, chaseSeconds, lineAt, nextLight, phaseAt } from './lights.ts'
+import { Patrol } from './patrol.ts'
 import { Fares } from './fares.ts'
 export { laneWidth } from './road-fleet.ts'
 export const crossingSpacing = districtLength
@@ -269,6 +270,7 @@ export class Drive {
       car.track = lane
     }
   }
+  patrol = new Patrol()
   capture = 0
   policeResult: 'Arrested' | 'Surrendered' | null = null
   get front() {
@@ -335,7 +337,8 @@ export class Drive {
   private pursue(dt: number) {
     if (!this.chase) return
     // At rest the bike closes the full gap in three seconds. Speed opens it back up.
-    const closing = Math.max(-1, 1 - this.speed / escapeSpeed)
+    // A patrol held up in traffic must catch up before it can make an arrest.
+    const closing = Math.max(-1, Math.min(this.patrol.delayed ? 0 : 1, 1 - this.speed / escapeSpeed))
     // A stopped driver cannot run out the escape timer, even in its final second.
     const stopped = this.speed < 0.5
     const active = stopped ? dt : Math.min(this.chase, dt)
@@ -501,6 +504,10 @@ export class Drive {
   }
   tick(dt: number) {
     if (this.mode !== 'driving') return
+    this.simulate(dt)
+    this.patrol.tick(this, dt)
+  }
+  private simulate(dt: number) {
     this.elapsed += dt
     this.grace = Math.max(0, this.grace - dt)
     this.horn = Math.max(0, this.horn - dt)
@@ -583,8 +590,21 @@ export class Drive {
     let alongside: Vehicle | undefined
     for (const v of this.fleet) {
       if (!v.live) continue
+      const previousTrack = v.track
       traffic(this, v, dt, travel)
       v.ahead += dt * v.speed - travel
+      if (
+        this.patrol.occupied(
+          { x: v.track * laneWidth, z: -this.distance - v.ahead, yaw: 0 },
+          half[v.kind],
+          width[v.kind],
+        )
+      ) {
+        v.track = previousTrack
+        v.ahead -= dt * v.speed
+        v.speed = 0
+        v.braking = true
+      }
       // Remove passed vehicles before they can rear-end a braking player.
       if ((v.passed && this.speed < v.speed) || v.ahead < -9 || v.ahead > 116) {
         v.live = false

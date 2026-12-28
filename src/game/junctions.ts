@@ -12,6 +12,15 @@ export function color(time: number, vertical: boolean) {
 export function gravel(x: number, z: number) {
   return z >= 200 && z < 307 && (Math.abs(Math.abs(x) - 100) < 7 || (Math.abs(x) < 107 && z > 293))
 }
+// Shared bounds for the driver and police, including the narrow southern alleys.
+export function onStreet(x: number, z: number, narrow: boolean) {
+  if (gravel(x, z)) return true
+  if (narrow && z >= 100 && z <= 200 && Math.abs(Math.abs(x) - 50) < 2) return true
+  return (
+    Math.max(Math.abs(x), Math.abs(z)) <= 207 &&
+    roads.some((r) => Math.min(Math.abs(x - r), Math.abs(z - r)) < 7)
+  )
+}
 function direction(dx: number, dz: number, t: Turn) {
   return t ? { x: -dz * t, z: dx * t } : { x: dx, z: dz }
 }

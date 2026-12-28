@@ -1,4 +1,4 @@
-import { approach, color, path, follow, gravel } from './junctions.ts'
+import { approach, color, path, follow, onStreet } from './junctions.ts'
 import { patches, walkers } from './countryside.ts'
 import { IslandTraffic } from './island-traffic.ts'
 import type { Drive } from './drive'
@@ -167,7 +167,6 @@ export class World {
       z = next?.z ?? this.z - Math.cos(this.yaw) * step
     const [hx, hz] = this.site
     const hazard = Math.hypot(hx - x, hz - z) < 4
-    const alley = g.spec.width < 0.8 && z >= 100 && z <= 200 && Math.abs(Math.abs(x) - 50) < 2
     const height = surface(x, z)
     const crossing = this.walkers.find(
       (a) =>
@@ -175,15 +174,12 @@ export class World {
         Math.hypot(a.x - x, a.z - z) < this.range(a),
     )
     const impact = !g.grace && this.traffic.collision(x, z, g)
-    const blocked =
-      height === null &&
-      !gravel(x, z) &&
-      (Math.max(Math.abs(x), Math.abs(z)) > 207 ||
-        (!alley && !roads.some((r) => Math.min(Math.abs(x - r), Math.abs(z - r)) < 7)))
+    const blocked = height === null && !onStreet(x, z, g.spec.width < 0.8)
     // Drivers already inside the crossing can clear a closing barrier.
     const barrier = x < 210 && this.gate > 0.7 && Math.abs(z + 50) < 6 && Math.abs(this.z + 50) >= 6
     const train = x < 210 && Math.abs(z + 50) < 2.5 && Math.abs(x - this.train) < 27
     if (
+      g.patrol.occupied({ x, z, yaw: next?.yaw ?? this.yaw }, g.spec.length, g.spec.width) ||
       crossing ||
       impact ||
       Math.hypot(x - 100, z) < 3.2 ||
