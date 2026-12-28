@@ -181,3 +181,7 @@ Island traffic follows left-hand circuits through the coast, hills and city. Dri
 ### Street life
 
 Look for trilingual food stalls and shops in Pettah and around the island. The southern island blocks have tiled homes, banana trees and painted garden walls. Explore the northern streets and the area west of Lotus Tower for a stupa, kovil, mosque and church. The locations are fictional. Market chopping and crow calls use locally generated effects. Conductor calls and station announcements use an installed English speech voice when available. The sound toggle also mutes these calls.
+
+### Local traffic
+
+Select the tuk-tuk and open Garage to choose a rear sticker. The choice is saved on this device. Red and private buses carry trilingual route boards. Watch for school vans, small goods carriers, heavy lorries, fish trucks along the coast and tractors in the hills. These are original stylized vehicles with fictional registrations. Bikes can filter between slow queues, and the first bus to reach the island school stop collects waiting passengers.

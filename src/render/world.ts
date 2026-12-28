@@ -1,3 +1,4 @@
+import { dressTraffic } from './local-vehicles'
 import { cart, house, shrine, placeLocal } from './local'
 import * as T from 'three/webgpu'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
@@ -303,6 +304,7 @@ export function island(env: T.Texture | null, templates: Record<Kind, T.Group>) 
       part(0x9e613b, 0, 1.62, 0, 0.32, 0.39, 0.34)
     }
     for (let i = 0; i < 12; i++) {
+      if (i < w.traffic.waiting) person(-109, 58 + i * 0.82, 0, white, i)
       if (w.school) person(-110 - (i % 2), 47 + ((i * 2 + w.time * 0.9) % 32), 0, white, w.time * 6 + i)
       if (w.festival)
         person(
@@ -336,6 +338,7 @@ export function island(env: T.Texture | null, templates: Record<Kind, T.Group>) 
             m.material = m.material.clone()
             m.material.color.setHex([red, 0x089981, white, gold, 0x324268][v.id % 5])
           }
+        dressTraffic(model, v.kind, v.id)
         for (const side of [-1, 1]) {
           const lamp = moving(gold, model, side * v.width * 0.8, 0.82, v.half + 0.09, 0.19, 0.13, 0.09)
           lamp.userData.side = side

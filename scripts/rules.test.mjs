@@ -1035,3 +1035,36 @@ test('rider dialogue follows the destination and responds to speed and replies',
   f.slowDown(g)
   assert.match(g.notice, /poddak slow/)
 })
+
+import { trafficKind } from '../src/game/road-fleet.ts'
+test('coastal fish trucks and hill tractors are selected by district', () => {
+  assert.equal(trafficKind('coast', 0.69), 'Fish')
+  assert.equal(trafficKind('tea', 0.69), 'Tractor')
+  assert.equal(trafficKind('port', 0.69), 'Lorry')
+})
+test('a bike filters between two slow queues and returns to its lane when clear', () => {
+  const g = road()
+  g.manual = true
+  g.elapsed = 40
+  const bike = g.spawn(0, 28, 'Bike')
+  const left = g.spawn(-1, 39, 'Car'),
+    right = g.spawn(0, 39, 'Car')
+  left.speed = right.speed = 1
+  left.cruise = right.cruise = 1
+  advanceRoad(g, 75)
+  assert.equal(bike.track, -0.5)
+  left.live = right.live = false
+  advanceRoad(g, 80)
+  assert.equal(bike.track, 0)
+})
+test('only the first island bus takes the waiting queue', () => {
+  const g = road(),
+    w = (g.world = new World())
+  g.free = true
+  advanceRoad(g, 1200)
+  assert.equal(
+    w.traffic.cars.reduce((total, v) => total + v.boarded, 0),
+    6,
+  )
+  assert.equal(w.traffic.waiting, 0)
+})

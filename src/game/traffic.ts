@@ -1,6 +1,6 @@
 import type { Drive, Vehicle } from './drive'
 import { lineAt, nextLight, phaseAt } from './lights.ts'
-const radius = { Car: 2, Bus: 3.8, Bike: 1 }
+import { half as radius, width, laneWidth } from './road-fleet.ts'
 
 // Reserve both lanes during a merge. Front and rear checks include a
 // closing-speed margin and leave the player time to react to the indicator.
@@ -15,14 +15,57 @@ function openLane(g: Drive, v: Vehicle, lane: number, yielding: boolean) {
     (o) =>
       o !== v &&
       o.live &&
-      (o.lane === lane || o.target === lane) &&
+      (o.lane === lane || o.target === lane || (o.filterSide && o.lane + o.filterSide === lane)) &&
       Math.abs(o.ahead - v.ahead) <
         radius[o.kind] + radius[v.kind] + 6 + Math.abs(o.speed - v.speed) * 1.4,
   )
 }
 
+// A bike may share the space between two queues, but must wait until its
+// original lane is clear before returning. Red lights still apply below.
+function filterBike(g: Drive, v: Vehicle, dt: number) {
+  if (v.kind !== 'Bike' || v.lane !== v.target) return
+  const neighbours = g.fleet.filter((o) => o !== v && o.live && Math.abs(o.ahead - v.ahead) < 18)
+  const blocked = neighbours.some((o) => o.lane === v.lane && o.ahead > v.ahead && o.speed < 4)
+  if (
+    !v.filterSide &&
+    blocked &&
+    g.congested &&
+    !g.crossing &&
+    v.ahead > Math.max(20, g.speed * 2) &&
+    v.yieldUntil <= g.elapsed
+  ) {
+    for (const side of [-1, 1]) {
+      const other = v.lane + side
+      if (Math.abs(other) > 1 || !neighbours.some((o) => o.lane === other && o.speed < 4)) continue
+      const line = v.lane + 0.5 * side
+      if (
+        neighbours.every(
+          (o) =>
+            !o.filterSide &&
+            o.lane === o.target &&
+            Math.abs(o.track - line) * laneWidth > width[o.kind] + width.Bike + 0.1,
+        )
+      ) {
+        v.filterSide = side
+        break
+      }
+    }
+  }
+  if (!v.filterSide) return
+  const canReturn =
+    !blocked &&
+    neighbours.every(
+      (o) => Math.abs(o.track - v.lane) > 0.6 || Math.abs(o.ahead - v.ahead) > radius[o.kind] + 4,
+    )
+  const aim = v.lane + (canReturn ? 0 : v.filterSide * 0.5)
+  v.track += Math.sign(aim - v.track) * Math.min(dt * 0.85, Math.abs(aim - v.track))
+  if (v.track === v.lane) v.filterSide = 0
+}
+
 export function traffic(g: Drive, v: Vehicle, dt: number, travel: number) {
   if (v.parked) return
+  filterBike(g, v, dt)
   v.cooldown = Math.max(0, v.cooldown - dt)
   // The player moved this step but the other vehicles still have their previous offsets.
   const world = g.distance - travel + v.ahead
@@ -48,7 +91,9 @@ export function traffic(g: Drive, v: Vehicle, dt: number, travel: number) {
   }
   for (const o of g.fleet) {
     if (o === v || !o.live || o.ahead <= v.ahead) continue
-    if (o.lane !== v.lane && o.lane !== v.target && o.target !== v.lane && o.target !== v.target)
+    if (v.filterSide || o.filterSide) {
+      if (Math.abs(v.track - o.track) * laneWidth > width[o.kind] + width[v.kind] + 0.1) continue
+    } else if (o.lane !== v.lane && o.lane !== v.target && o.target !== v.lane && o.target !== v.target)
       continue
     const space = o.ahead - v.ahead - radius[o.kind] - radius[v.kind]
     desired = Math.min(desired, Math.max(0, (space - 2) * 0.75 + o.speed * 0.75))
@@ -67,9 +112,14 @@ export function traffic(g: Drive, v: Vehicle, dt: number, travel: number) {
   const yielding = v.yieldUntil > g.elapsed && v.lane === g.lane
   const atStop = v.kind === 'Bus' && v.lane === -1 && gapToStop < 11
   const atCrossing = g.crossing > 0 && Math.abs(world - g.crossAt) < 14
-  const overtaking = v.kind !== 'Bus' && !v.cooldown && (blocked || world > 115)
+  const overtaking =
+    !v.cooldown &&
+    (v.kind === 'Bus'
+      ? v.lane !== -1 && blocked && world > 115
+      : v.kind !== 'Tractor' && (blocked || world > 115))
   if (
     v.lane === v.target &&
+    !v.filterSide &&
     !atStop &&
     !atCrossing &&
     !(stopping && gap < 15) &&

@@ -1,3 +1,4 @@
+import { half, width } from './road-fleet.ts'
 import type { World } from './world'
 import type { Drive, Kind } from './drive'
 import { pass as hill, distance, type Point } from './island-routes.ts'
@@ -117,9 +118,18 @@ function loop(points: Corner[]) {
 }
 const routes = circuits.map(loop)
 function make(id: number) {
-  const route = routes[id % routes.length]
-  const s = route.length * ((id * 0.381966 + 0.14) % 1)
-  const kind: Kind = id % 5 === 1 ? 'Bus' : id % 4 === 2 ? 'Bike' : 'Car'
+  const route = routes[id === 11 ? 1 : id % routes.length]
+  const s = id === 1 ? 10 : id === 11 ? route.length - 32 : route.length * ((id * 0.381966 + 0.14) % 1)
+  const local: Partial<Record<number, Kind>> = {
+    3: 'Batta',
+    4: 'Fish',
+    7: 'Van',
+    8: 'Tractor',
+    12: 'Lorry',
+    15: 'Fish',
+    19: 'Van',
+  }
+  const kind: Kind = local[id] ?? (id % 5 === 1 ? 'Bus' : id % 4 === 2 ? 'Bike' : 'Car')
   return {
     id,
     kind,
@@ -128,9 +138,20 @@ function make(id: number) {
     ...route.at(s),
     yaw: 0,
     speed: 0,
-    cruise: kind === 'Bus' ? 16 : kind === 'Bike' ? 13 : 9 + (id % 4),
-    half: kind === 'Bus' ? 3.8 : kind === 'Bike' ? 1 : 2,
-    width: kind === 'Bus' ? 1.2 : kind === 'Bike' ? 0.4 : 0.92,
+    cruise:
+      kind === 'Tractor'
+        ? 5
+        : kind === 'Bus'
+          ? id === 1
+            ? 11
+            : 16
+          : kind === 'Bike'
+            ? 13
+            : 9 + (id % 4),
+    half: half[kind],
+    width: width[kind],
+    boarded: 0,
+    dwellUntil: 0,
     offset: 0,
     passUntil: 0,
     yieldUntil: 0,
@@ -141,8 +162,14 @@ function make(id: number) {
 type Motor = ReturnType<typeof make>
 export class IslandTraffic {
   cars = Array.from({ length: 24 }, (_, id) => make(id))
+  waiting = 6
+  private nextQueue = 0
   private horn = false
   tick(w: World, g: Drive, dt: number) {
+    if (w.time >= this.nextQueue) {
+      this.waiting = Math.min(6, this.waiting + 1)
+      this.nextQueue = w.time + 7
+    }
     const horn = g.horn > 0 && !this.horn
     this.horn = g.horn > 0
     if (horn) {
@@ -180,6 +207,25 @@ export class IslandTraffic {
     let goal = p.x > 210 ? Math.min(10, v.cruise) : junction ? 8 : v.cruise
     if (w.school && Math.abs(p.x + 100) < 8 && p.z > 15 && p.z < 90) goal = Math.min(goal, 5)
     if (w.festival && Math.abs(p.z + 100) < 8 && Math.abs(p.x) < 60) goal = Math.min(goal, 6)
+    // The first bus to reach the school stop picks up the queue. The second can continue.
+    if (
+      v.kind === 'Bus' &&
+      Math.abs(p.x + 105) < 1 &&
+      dz < -0.9 &&
+      this.waiting &&
+      v.offset < 1 &&
+      p.z >= 59 &&
+      p.z < 86
+    ) {
+      goal = Math.min(goal, Math.max(0, (p.z - 60) * 1.5))
+      if (p.z < 60.5 && v.speed < 1) {
+        v.boarded += this.waiting
+        this.waiting = 0
+        v.dwellUntil = w.time + 3
+        this.nextQueue = w.time + 14
+      }
+    }
+    if (v.dwellUntil > w.time) goal = 0
     const line = (-50 - p.z) * dz
     if (rail && w.gate && line > 6 + v.half)
       goal = Math.min(goal, Math.sqrt(14 * Math.max(0, line - 7 - v.half)))
@@ -220,7 +266,8 @@ export class IslandTraffic {
         pass = true
       if (room < 18) goal = Math.min(goal, Math.max(0, (room - 1.6) * 1.3))
     }
-    if (p.x < 210 && pass && inner && !junction && !rail) v.passUntil = w.time + 2.3
+    if (v.dwellUntil <= w.time && p.x < 210 && pass && inner && !junction && !rail)
+      v.passUntil = w.time + 2.3
     const target =
       (v.passUntil > w.time && inner && !junction && !rail) || (!outer && v.offset > 1) ? 3.3 : 0
     v.signal = Math.abs(target - v.offset) > 0.15 ? Math.sign(target - v.offset) : 0

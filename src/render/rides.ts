@@ -64,7 +64,11 @@ export function playerModel(root: T.Group, kind: Alternative, template: T.Group,
     else body.add(mesh)
   }
   const [y, z, w, h] = layout.plate
-  const plate = label(kind === 'Bike' ? 'BZ 4021' : kind === 'Van' ? 'WP PK 8720' : 'WP CK 6015', w, h)
+  const plate = label(
+    kind === 'Bike' ? 'WP BZ 4021' : kind === 'Van' ? 'WP PK 8720' : 'WP CK 6015',
+    w,
+    h,
+  )
   plate.position.set(0, y, z)
   body.add(plate)
   if (kind === 'Bike') body.add(pillion)

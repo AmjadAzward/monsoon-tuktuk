@@ -84,6 +84,7 @@ export function garage(tuk: T.Group, game: Drive) {
     show(tab, selected)
   }
   el('garage').onclick = () => {
+    el('tuk-trim').style.display = game.vehicle === 'Tuk-tuk' ? 'flex' : 'none'
     document.body.classList.add('tuning')
     show('Paint', driver.equipped.Paint)
     dialog.showModal()

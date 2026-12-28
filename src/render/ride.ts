@@ -1,3 +1,4 @@
+import { workVehicles, tuckTrim, dressTraffic } from './local-vehicles'
 import { roadView } from './path'
 import { patrol } from './police'
 import { playerModel } from './rides'
@@ -7,6 +8,7 @@ import { laneWidth, half, type Drive, type Kind, type Vehicle } from '../game/dr
 import { glow } from './art'
 export function rigVehicles(scene: T.Scene, tuk: T.Group, game: Drive) {
   const templates = {
+    ...workVehicles(),
     Van: new T.Group(),
     Pillion: new T.Group(),
     Car: new T.Group(),
@@ -39,6 +41,7 @@ export function rigVehicles(scene: T.Scene, tuk: T.Group, game: Drive) {
       pivots.get(id)!.attach(part)
     } else chassis.add(part)
   }
+  tuckTrim(chassis)
   tuk.add(original)
   const options = (['Car', 'Bike', 'Van'] as const).map((kind) =>
     playerModel(tuk, kind, templates[kind], templates.Pillion),
@@ -71,6 +74,7 @@ export function rigVehicles(scene: T.Scene, tuk: T.Group, game: Drive) {
     if (available) return available
     const index = list.length
     const model = templates[kind].clone()
+    model.userData.kind = kind
     for (const part of model.children) {
       if (!(part instanceof T.Mesh)) continue
       if (part.material.name === 'Lacquer' || part.material.name === 'Cobalt') {
@@ -79,10 +83,11 @@ export function rigVehicles(scene: T.Scene, tuk: T.Group, game: Drive) {
       }
       part.userData.fine = ['Polished nickel', 'Indicators', 'Running lamp'].includes(part.material.name)
     }
+    dressTraffic(model, kind, index)
     for (const side of [-1, 1])
       glow(
         model,
-        side * (kind === 'Car' ? 0.66 : kind === 'Bus' ? 0.99 : 0.09),
+        side * (kind === 'Bike' ? 0.09 : kind === 'Bus' ? 0.99 : 0.7),
         kind === 'Car' ? 0.7 : 0.85,
         half[kind] + 0.07,
         0xff2505,
@@ -93,7 +98,7 @@ export function rigVehicles(scene: T.Scene, tuk: T.Group, game: Drive) {
     for (const s of [-1, 1]) {
       glow(
         model,
-        s * (kind === 'Bus' ? 1 : kind === 'Car' ? 0.75 : 0.22),
+        s * (kind === 'Bus' ? 1 : kind === 'Bike' ? 0.22 : 0.75),
         kind === 'Bus' ? 1.17 : 0.77,
         half[kind] + 0.1,
         0xff8506,
@@ -118,7 +123,14 @@ export function rigVehicles(scene: T.Scene, tuk: T.Group, game: Drive) {
     const x = home ? 0 : game.x
     // Keep paint and accessories stable when a closer vehicle is overtaken.
     for (const [v, m] of assigned)
-      if (home || v.blockade || !v.live || v.ahead > 76) {
+      if (
+        home ||
+        m.userData.kind !== v.kind ||
+        !game.fleet.includes(v) ||
+        v.blockade ||
+        !v.live ||
+        v.ahead > 76
+      ) {
         m.visible = false
         assigned.delete(v)
       }

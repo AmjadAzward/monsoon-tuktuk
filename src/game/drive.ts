@@ -1,18 +1,16 @@
+import { laneWidth, half, width, trafficKind, type Kind } from './road-fleet.ts'
 import type { World } from './world.ts'
 import { Route, districtLength, junction, type Turn } from './route.ts'
 import { vehicles, type Ride } from './vehicles.ts'
 import { traffic } from './traffic.ts'
 import { firstCrossing, chaseSeconds, lineAt, nextLight, phaseAt } from './lights.ts'
 import { Fares } from './fares.ts'
-export const laneWidth = 3.44
+export { laneWidth } from './road-fleet.ts'
 export const crossingSpacing = districtLength
 export const walkingSeconds = 5.5
 export const escapeSpeed = 10 // metres per second
 export const captureSeconds = 3
-export const types = ['Car', 'Bus', 'Bike'] as const
-export type Kind = (typeof types)[number]
-export const half = { Car: 2, Bus: 3.8, Bike: 1 }
-export const width = { Car: 0.91, Bus: 1.2, Bike: 0.39 }
+export { half, width, types, type Kind } from './road-fleet.ts'
 export type Vehicle = {
   target: number
   track: number
@@ -31,6 +29,7 @@ export type Vehicle = {
   blockade: boolean
   parked: boolean
   live: boolean
+  filterSide?: number
   pair?: { cleared: number }
   closest: number
   passed: boolean
@@ -446,8 +445,18 @@ export class Drive {
         braking: false,
         stop: Math.ceil((this.distance + ahead - 74) / 148.8) * 148.8 + 74,
         speed: parked ? 0 : 4.5 + lane * 0.6,
-        cruise: kind === 'Bike' ? 7.35 : kind === 'Bus' ? 3.9 : 4.5 + lane * 0.6,
+        cruise:
+          kind === 'Bike'
+            ? 7.35
+            : kind === 'Bus'
+              ? lane === -1
+                ? 3.9
+                : 6.6
+              : kind === 'Tractor'
+                ? 2.8
+                : 4.5 + lane * 0.6,
         live: true,
+        filterSide: 0,
         pair: undefined,
         closest: 99,
         passed: false,
@@ -634,7 +643,7 @@ export class Drive {
       const open = (side: number) =>
         !this.fleet.some((v) => v.live && (v.lane === side || v.target === side) && v.ahead > 79)
       if (open(lane)) {
-        this.spawn(lane, 94, types[Math.floor(Math.random() * 3)])
+        this.spawn(lane, 94, trafficKind(this.route.district(this.distance + 94).scene, Math.random()))
         // A second queue leaves a lane for overtaking during the commute.
         const other = lane === 1 ? 0 : 1
         if (crowded && open(other) && Math.random() < 0.6) this.spawn(other, 91, 'Car')
