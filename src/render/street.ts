@@ -1,3 +1,4 @@
+import { cart, house, shrine, placeLocal, shopBoard } from './local'
 import { roadView } from './path'
 import { districts, blockLength, contour, type Route } from '../game/route'
 import { horizon } from './horizon'
@@ -250,6 +251,13 @@ function buildBlock(scene: T.Group, art: Art, id: number, assets: T.Mesh[]) {
   }
 
   if (!shopsVisible && !bridge) landmarks(district, section, { scene, put, place, lightbox, shop, rng })
+  if (shopsVisible || district.scene === 'rail') {
+    placeLocal(scene, cart(section + (shopsVisible ? 0 : 3)), -6.9, -11.8, 0.63, 0.87)
+    placeLocal(scene, cart((section + 5) % 8), 6.9, -19.2, -0.68, 0.88)
+  }
+  if (district.scene === 'lake' && section !== 1) placeLocal(scene, house(section), 13, -10, -pi / 2)
+  if (district.scene === 'tea' && section === 0) placeLocal(scene, shrine(1), 13, -18, -pi / 2)
+  if (district.scene === 'coast' && section === 0) placeLocal(scene, cart(1), -7.96, -18, 0.75)
   const curbLight = enamel(0x696457),
     curbDark = enamel(0x191b1e)
   const curb = new RoundedBoxGeometry(0.34, 0.21, 0.947, 1, 0.024)
@@ -342,7 +350,13 @@ function buildBlock(scene: T.Group, art: Art, id: number, assets: T.Mesh[]) {
         x = s * (vert ? 6.54 : 6.84)
       rail(iron, s * 7.3, y + h * 0.37, z, 2.44, 0.074, 0.087)
       rail(iron, x, y, z, w + 0.08, h + 0.08, 0.23, 0.035)
-      put(new T.PlaneGeometry(w, h), lightbox(title, color, vert), x, y, z + 0.12)
+      put(
+        new T.PlaneGeometry(w, h),
+        vert ? lightbox(title, color, true) : shopBoard((section * 2 + (s === 1 ? 4 : 5)) % 8),
+        x,
+        y,
+        z + 0.12,
+      )
       glow(scene, x, y, z + 0.19, Number('0x' + color.slice(1)), vert ? 3.6 : 5, vert ? 5.3 : 2, 0.36)
     }
   // Low shopfront clutter, pavement railings and utility markings.

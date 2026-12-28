@@ -30,7 +30,8 @@ export class IslandJobs {
     f.party = 1 + Math.floor(Math.random() * g.spec.seats)
     f.name = this.drop.name
     f.category = 'Island ride'
-    f.message = 'Meet me at ' + this.pickup.name + '.'
+    f.message =
+      (f.rider === 'Meera' ? 'Vanakkam! ' : 'Ayubowan! ') + 'Meet me at ' + this.pickup.name + '.'
     f.surge = 1 + (g.rushHour ? 0.25 : 0) + (g.wet >= 0.75 ? 0.25 : 0)
     f.price = Math.round(
       (100 + directions(this.drop)(this.pickup).meters * 0.65 + 15 * f.party) * f.surge,
@@ -58,13 +59,13 @@ export class IslandJobs {
         f.roughness += dt * 0.05
         if (!this.prompted) {
           this.prompted = true
-          f.react(g, 'Please slow down!')
+          f.slowDown(g)
         }
       }
       if (g.crashes > this.hits) {
         this.hits = g.crashes
         f.roughness += 0.7
-        f.react(g, 'Careful!')
+        f.react(g, 'Aiyo! Careful!')
       }
     }
     if (g.speed > 0.55 || w.range(this.target) > 8 || g.chase) return
@@ -73,9 +74,9 @@ export class IslandJobs {
       f.roughness = 0
       this.hits = g.crashes
       this.prompted = false
-      f.message = 'Thanks! Take me to ' + this.drop.name
+      const greeting = f.boarding()
       this.setTarget(this.drop, w, g)
-      g.announce('On board · ' + this.drop.name, 2)
+      g.announce(greeting + ' · ' + this.drop.name, 2)
       return
     }
     f.lastStars = Math.max(1, 5 - Math.round(f.roughness * 4))

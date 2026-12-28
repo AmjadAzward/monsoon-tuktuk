@@ -596,7 +596,7 @@ export class Drive {
           }
           this.grace = 2
           this.announce('Crash!')
-          this.fares.react(this, 'Are you okay? Watch the road!')
+          this.fares.react(this, 'Aiyo! Watch the road!')
           if (!this.free && this.crashes >= 3) {
             this.mode = 'over'
             this.speed = 0

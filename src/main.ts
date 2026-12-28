@@ -60,6 +60,10 @@ async function init() {
   rigTuk(art.tuk)
   scene.add(art.tuk)
   await document.fonts.load('800 36px "Barlow Condensed"')
+  await Promise.all([
+    document.fonts.load('700 40px IslandSinhala', 'කඩය'),
+    document.fonts.load('700 40px IslandTamil', 'தேநீர்'),
+  ]).catch(() => {})
   const route = street(scene, art)
   const asphalt = wetRoad(art.road, quality === 'low')
   scene.add(asphalt.road)

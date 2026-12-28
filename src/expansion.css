@@ -79,3 +79,13 @@
 #explore {
   width: 100%;
 }
+@font-face {
+  font-family: IslandSinhala;
+  font-weight: 700;
+  src: url('/fonts/sinhala.woff2') format('woff2');
+}
+@font-face {
+  font-family: IslandTamil;
+  font-weight: 700;
+  src: url('/fonts/tamil.woff2') format('woff2');
+}

@@ -177,3 +177,7 @@ Open the location picker and select Island taxi to earn career fares on the free
 For a self-guided drive, pick a Free drive GPS destination before launching Explore island. The ten stops include Mirissa, Negombo, Jaffna, Dambulla, Arugam Bay and Nuwara Eliya. The eastern hill road connects two junctions via three hairpins and a 42 m summit. Locations are fictionalized and compressed.
 
 Island traffic follows left-hand circuits through the coast, hills and city. Drivers slow for school traffic, the festival and rail gates. More impatient buses can signal, overtake and merge when there is space. Honk to ask the closest driver ahead to move over. Keep left around the planted roundabout. Radar checks also cover east–west routes and the pass.
+
+### Street life
+
+Look for trilingual food stalls and shops in Pettah and around the island. The southern island blocks have tiled homes, banana trees and painted garden walls. Explore the northern streets and the area west of Lotus Tower for a stupa, kovil, mosque and church. The locations are fictional. Market chopping and crow calls use locally generated effects. Conductor calls and station announcements use an installed English speech voice when available. The sound toggle also mutes these calls.

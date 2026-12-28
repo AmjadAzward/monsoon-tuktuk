@@ -47,6 +47,76 @@ export function soundscape() {
     v.gain.exponentialRampToValueAtTime(0.0001, now + length)
     v.source.stop(now + length + 0.01)
   }
+  let chop = 0,
+    caw = 0,
+    call = 0,
+    wasStation = false,
+    ownSpeech = false
+  const speech = window.speechSynthesis
+  function announce(text: string) {
+    if (!speech || speech.speaking || speech.pending) return
+    const voices = speech.getVoices().filter((v) => v.localService && v.lang.startsWith('en'))
+    const voice = voices.find((v) => /^en[-_](LK|IN)/i.test(v.lang)) ?? voices[0]
+    if (!voice) return
+    const line = new SpeechSynthesisUtterance(text)
+    line.voice = voice
+    line.volume = 0.34
+    line.rate = 1.08
+    ownSpeech = true
+    line.onend = line.onerror = () => {
+      ownSpeech = false
+    }
+    speech.speak(line)
+  }
+  function streetLife(g: Drive, enabled: boolean) {
+    if (!enabled) {
+      if (ownSpeech) {
+        speech?.cancel()
+        ownSpeech = false
+      }
+      if (g.mode === 'home') chop = caw = call = 0
+      return
+    }
+    const w = g.world,
+      t = g.elapsed
+    const area = g.route.district(g.distance).scene
+    const market = w
+      ? Math.min(w.range({ x: 12, z: 125 }), w.range({ x: 188, z: 75 })) < 28
+      : area === 'market' && g.distance % 148.8 < 33
+    const station = w ? w.range({ x: -166, z: -56 }) < 48 && w.gate > 0 : area === 'rail'
+    const bus = w
+      ? w.traffic.cars.some((v) => v.kind === 'Bus' && w.range(v) < 20)
+      : g.fleet.some((v) => v.live && v.kind === 'Bus' && Math.abs(v.ahead) < 22)
+    if (t < lastRideTime) {
+      chop = 0
+      caw = 0
+      call = 0
+      wasStation = false
+    }
+    lastRideTime = t
+    if (market && t >= chop) {
+      // Uneven impacts of the two blades on the hotplate.
+      burst('highpass', 3700, 1100, 0.16, 0.08, true)
+      burst('triangle', 780 + Math.random() * 280, 350, 0.065, 0.09)
+      chop = t + (Math.random() < 0.16 ? 0.53 : 0.095 + Math.random() * 0.14)
+    }
+    if (t >= caw && !station && !market) {
+      burst('bandpass', 1250, 580, 0.13, 0.38, true)
+      burst('sawtooth', 538, 334, 0.027, 0.31)
+      caw = t + 7 + Math.random() * 10
+    }
+    if (station && !wasStation) {
+      announce('Attention please. The train to Kandy is arriving at platform two.')
+      call = t + 11
+    } else if (bus && !station && t > call) {
+      announce(
+        w ? 'Galle! Galle! Last seats!' : area === 'lake' ? 'Kandy! Kandy!' : 'Colombo Fort! Fort!',
+      )
+      call = t + 16
+    }
+    wasStation = station
+  }
+  let lastRideTime = 0
   const rain = voice('bandpass', 3300, 0.07, true)
   const hiss = voice('lowpass', 880, 0.11, true)
   const spray = voice('bandpass', 1550, 0, true)
@@ -71,6 +141,7 @@ export function soundscape() {
     update(g: Drive, muted: boolean, amount: number, dt: number) {
       const now = ctx.currentTime
       const live = g.mode === 'driving'
+      streetLife(g, live && !muted && !document.hidden)
       const rpm = live ? g.speed / g.topSpeed : 0
       const set = (param: AudioParam, value: number) => param.setTargetAtTime(value, now, 0.055)
       set(master.gain, muted || document.hidden ? 0 : g.mode === 'paused' ? 0.16 : 0.58)

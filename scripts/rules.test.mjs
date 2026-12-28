@@ -1018,3 +1018,20 @@ test('gap guidance uses moving body edges and distinguishes a car from a van', (
   right.track = 1
   assert.match(g.gapHint, /Clearance/)
 })
+
+test('rider dialogue follows the destination and responds to speed and replies', () => {
+  const g = road()
+  const f = g.fares
+  f.onboard = true
+  f.rider = 'Meera'
+  f.name = 'Negombo'
+  assert.equal(f.boarding(), 'Vanakkam!')
+  assert.match(f.message, /Negombo/)
+  f.slowDown(g)
+  assert.match(g.notice, /methuva/)
+  f.reply(g)
+  assert.match(f.message, /Nandri/)
+  f.rider = 'Nila'
+  f.slowDown(g)
+  assert.match(g.notice, /poddak slow/)
+})

@@ -40,20 +40,30 @@ export class Fares {
     this.rider = ['Nila', 'Dilan', 'Zara', 'Amal', 'Meera'][this.serial % 5]
     this.message =
       this.category === 'Airport transfer'
-        ? 'I have a flight to catch.'
+        ? 'Aiya, ikmanata yamu! I have a flight to catch.'
         : this.category === 'Tourist'
-          ? 'Can we take the scenic route?'
+          ? 'Ayubowan! Can we take the scenic route?'
           : this.party > 1
-            ? 'We’re waiting together.'
-            : 'Can you pick me up here?'
+            ? 'Vanakkam! We’re waiting together.'
+            : 'Ayubowan! Can you pick me up here?'
     this.accepted = this.responded = this.talked = false
     this.fastTime = 0
   }
   reply(game: Drive) {
     if (!this.onboard) return
     this.responded = true
-    this.message = 'Thanks, I appreciate that!'
+    this.message =
+      this.rider === 'Meera' ? 'Nandri! Thanks for taking care.' : 'Istuti! Thanks for taking care.'
     game.announce(this.rider + ' · ' + this.message, 2)
+  }
+  boarding() {
+    const greeting =
+      this.rider === 'Meera' ? 'Vanakkam!' : this.rider === 'Dilan' ? 'Machan, yamu!' : 'Hari, yamu!'
+    this.message = greeting + ' ' + this.name + ', please.'
+    return greeting
+  }
+  slowDown(game: Drive) {
+    this.react(game, this.rider === 'Meera' ? 'Anna, methuva ponga!' : 'Aiya, poddak slow yanna!')
   }
   react(game: Drive, text: string) {
     if (!this.onboard) return
@@ -139,7 +149,7 @@ export class Fares {
         this.roughness += dt * 0.045
         if (this.fastTime > 1 && !this.talked) {
           this.talked = true
-          this.react(game, 'Please slow down!')
+          this.slowDown(game)
         }
       }
     }
@@ -165,12 +175,12 @@ export class Fares {
       this.rival = 0
       this.onboard = true
       this.accepted = true
-      this.message = 'Thanks! Take us to ' + this.name + '.'
+      const greeting = this.boarding()
       this.roughness = 0
       this.side = -this.side
       this.remaining = this.dropAt - game.distance
       this.budget = this.seconds = Math.ceil(this.remaining / game.cruise + 12 - game.difficulty * 5)
-      game.announce(this.party + ' on board · Release brake', 1.9)
+      game.announce(greeting + ' · Release brake', 1.9)
     } else if (inZone && this.onboard) {
       this.completed++
       this.passengers += this.party

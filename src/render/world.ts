@@ -1,3 +1,4 @@
+import { cart, house, shrine, placeLocal } from './local'
 import * as T from 'three/webgpu'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { roads, shops, places, type World } from '../game/world'
@@ -70,6 +71,15 @@ export function island(env: T.Texture | null, templates: Record<Kind, T.Group>) 
         const a = x + (k % 2 ? 24 : -24),
           b = z + (k < 2 ? 24 : -24),
           h = 6 + (Math.abs(a * 7 + b) % 15)
+        if (k === 0 && z === 150) {
+          placeLocal(scene, house(Math.abs(x) % 3), a, b - 9, Math.PI)
+          placeLocal(scene, house(1), a + 13, b - 9, Math.PI)
+          continue
+        }
+        if (k === 1 && z === -150) {
+          placeLocal(scene, shrine((x + 150) / 100), a, b + 10, Math.PI / 2)
+          continue
+        }
         // Leave room for the stalls and courtyards along these blocks.
         if (
           stops.some((p) => Math.abs(p.x - a) < 37 && Math.abs(p.z - b) < 24) ||
@@ -81,6 +91,7 @@ export function island(env: T.Texture | null, templates: Record<Kind, T.Group>) 
         shape(white, a, h, b, 33, 0.6, 33)
       }
     }
+  placeLocal(scene, shrine(3), -42, -38, -0.16)
   // Tower petals, rock terraces, viaduct and coastal ramparts.
   shape(0x47a591, 38, 36, 42, 2, 72, 2)
   shape(0xe93488, 38, 74, 42, 10, 8, 10, round)
@@ -119,7 +130,7 @@ export function island(env: T.Texture | null, templates: Record<Kind, T.Group>) 
     c.fillStyle = '#09323b'
     c.fillRect(0, 0, 512, 96)
     c.fillStyle = '#fff1b7'
-    c.font = 'bold 52px sans-serif'
+    c.font = '700 52px IslandSinhala,IslandTamil,sans-serif'
     c.textAlign = 'center'
     c.fillText(name, 256, 66, 490)
     const map = new T.CanvasTexture(canvas)
@@ -222,12 +233,13 @@ export function island(env: T.Texture | null, templates: Record<Kind, T.Group>) 
     if (i === 9) continue
     const dx = p.x === 200 ? -12 : 12
     label(p.name, p.x + dx, 5, p.z)
-    stall(p.x + dx, p.z, i % 2 ? red : 0x007681)
+    placeLocal(scene, cart(i), p.x + dx, p.z, dx > 0 ? -0.95 : 0.95, 1.28)
   }
   label('තේ කඩය · தேநீர்', 12, 5, 137)
-  stall(12, 137, red)
+  placeLocal(scene, cart(2), 12, 137, -0.95, 1.2)
   for (let i = 0; i < 5; i++) {
-    stall(-113, 15 + i * 5, i % 2 ? red : gold)
+    if (i % 2 === 0) stall(-113, 15 + i * 5, red)
+    else placeLocal(scene, cart(i + 3), -112, 15 + i * 5, 1.14, 1.3)
     shape(0xb74832, -218 - i * 6, 0, 20 + i * 7, 2.8, 1, 6, round)
     shape(white, -218 - i * 6, 3, 20 + i * 7, 0.12, 7, 0.12)
     shape(i % 2 ? gold : red, 215 + i * 3, 0, 65 + i * 6, 0.7, 0.4, 3.6, round)
