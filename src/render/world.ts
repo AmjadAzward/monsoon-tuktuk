@@ -145,6 +145,19 @@ export function island(env: T.Texture | null) {
     parent.add(m)
     return m
   }
+  const marker = new T.Group()
+  const ring = new T.Mesh(
+    new T.RingGeometry(5.6, 6, 48),
+    new T.MeshBasicMaterial({ color: gold, side: T.DoubleSide }),
+  )
+  ring.rotation.x = -Math.PI / 2
+  marker.add(ring)
+  scene.add(marker)
+  const rider = new T.Group()
+  marker.add(rider)
+  moving(0x165194, rider, 0, 0.48, 0, 0.38, 0.96, 0.32)
+  moving(gold, rider, 0, 1.18, 0, 0.55, 0.68, 0.36)
+  moving(0xad6537, rider, 0, 1.72, 0, 0.36, 0.38, 0.36)
   const train = new T.Group()
   scene.add(train)
   for (let i = -2; i <= 2; i++) {
@@ -175,6 +188,14 @@ export function island(env: T.Texture | null) {
     scene.add(new T.Mesh(mergeGeometries(parts), new T.MeshStandardMaterial({ color })))
   batch.clear()
   return (w: World, player: T.Object3D, aspect: number, high: boolean, renderer: T.WebGPURenderer) => {
+    marker.visible = !!w.jobs
+    if (w.jobs) {
+      const p = w.jobs.target
+      marker.position.set(p.x, 0.08, p.z)
+      rider.visible = p === w.jobs.pickup
+      rider.position.set(p.x % 100 === 0 ? -6 : 0, 0, p.x % 100 === 0 ? 0 : -6)
+      ring.material.color.setHex(rider.visible ? gold : 0x15ff88)
+    }
     gates.forEach((a) => (a.rotation.z = (1 - w.gate) * 1.56))
     train.position.set(w.train, 0, -50)
     hazards.forEach((h, i) => {

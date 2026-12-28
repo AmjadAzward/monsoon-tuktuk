@@ -1,5 +1,7 @@
 import type { Drive } from './drive'
-export const roads = [-200, -100, 0, 100, 200]
+import { roads } from './island-routes.ts'
+export { roads }
+import type { IslandJobs } from './island-jobs.ts'
 export const places = [
   { x: 38, z: 42, name: 'Lotus Tower' },
   { x: -145, z: -50, name: 'Nine Arch Bridge' },
@@ -19,6 +21,7 @@ const sites = [
   [155, 100],
 ]
 export class World {
+  jobs: IslandJobs | null = null
   x = 0
   z = 174
   yaw = 0

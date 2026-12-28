@@ -24,6 +24,38 @@ export function islandHUD(g: Drive, set: (id: string, s: string) => void) {
   for (const p of places) c.fillText('★', p.x, p.z + 14)
   c.fillStyle = '#ff6231'
   c.fillRect(w.site[0] - 12, w.site[1] - 12, 24, 24)
+  const jobs = w.jobs,
+    f = g.fares
+  if (jobs) {
+    const color = f.onboard ? '#41ffad' : '#ffd148'
+    c.strokeStyle = color
+    c.lineWidth = 9
+    c.beginPath()
+    c.moveTo(w.x, w.z)
+    for (const p of jobs.path) c.lineTo(p.x, p.z)
+    c.stroke()
+    c.fillStyle = color
+    c.beginPath()
+    c.arc(jobs.target.x, jobs.target.z, 17, 0, Math.PI * 2)
+    c.fill()
+    const p = jobs.path.find((p) => w.range(p) > 10) ?? jobs.target
+    const angle = Math.atan2(p.x - w.x, w.z - p.z) + w.yaw
+    set(
+      'guide',
+      w.range(jobs.target) <= 8
+        ? '●'
+        : ['↑', '↗', '→', '↘', '↓', '↙', '←', '↖'][((Math.round((angle * 4) / Math.PI) % 8) + 8) % 8],
+    )
+    set('direction', (f.onboard ? 'Drop off' : 'Pickup') + ' · ' + Math.round(f.remaining) + ' m')
+    set('destination', jobs.target.name)
+    set('booking', f.onboard ? f.rider + ' · Chat' : f.accepted ? 'Accepted' : 'Review ride')
+    set('time', '×' + f.party)
+    set('money', 'Rs ' + f.money)
+    set('fare', 'Rs ' + f.price)
+    const card = document.getElementById('job')!
+    card.classList.toggle('aboard', f.onboard)
+    card.classList.remove('urgent')
+  }
   c.translate(w.x, w.z)
   c.rotate(-w.yaw)
   c.fillStyle = 'white'
@@ -69,11 +101,20 @@ export function islandHUD(g: Drive, set: (id: string, s: string) => void) {
     'advice',
     g.chase
       ? 'Keep moving · Brake to surrender'
-      : g.elapsed < 4
-        ? '★ Landmarks · P Fuel · G Garage · F Food'
-        : w.alley
-          ? 'Shortcut'
-          : w.landmark.name + ' · ' + Math.round(w.range(w.landmark)) + ' m',
+      : jobs
+        ? w.range(jobs.target) <= 8
+          ? 'Stop here · Release both pedals'
+          : (f.onboard ? 'Drop off at ' : 'Pick up at ') + jobs.target.name
+        : g.elapsed < 4
+          ? '★ Landmarks · P Fuel · G Garage · F Food'
+          : w.alley
+            ? 'Shortcut'
+            : w.landmark.name + ' · ' + Math.round(w.range(w.landmark)) + ' m',
   )
-  set('result', Math.floor(g.distance) + ' m · ' + g.crashes + ' impacts')
+  set(
+    'result',
+    jobs
+      ? f.completed + ' trips · Rs ' + f.money
+      : Math.floor(g.distance) + ' m · ' + g.crashes + ' impacts',
+  )
 }

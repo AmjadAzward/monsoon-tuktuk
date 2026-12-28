@@ -1,5 +1,6 @@
 import { steering } from './steering'
 import { company } from './company'
+import { IslandJobs } from '../game/island-jobs'
 import { World } from '../game/world'
 import { dispatch } from './dispatch'
 import { locations } from './locations'
@@ -63,6 +64,10 @@ export function menus(game: Drive, sky: CanvasImageSource, apply: () => void) {
     game.start(free, prefs.throttle === 'default' ? free : prefs.throttle === 'manual', prefs.response)
     if (explore) {
       game.world = new World()
+      if (!free) {
+        game.world.jobs = new IslandJobs()
+        game.world.jobs.offer(game, game.world)
+      }
       game.manual = true
       game.speed = 0
       game.announce('Hold to steer · Brake to reverse', 4)
@@ -83,6 +88,10 @@ export function menus(game: Drive, sky: CanvasImageSource, apply: () => void) {
   }
   controls(game, start, pause)
   el('again').onclick = () => start(game.free, !!game.world)
+  el('island-shift').onclick = () => {
+    ;(el('places') as HTMLDialogElement).close()
+    start(false, true)
+  }
   el('explore').onclick = () => {
     ;(el('places') as HTMLDialogElement).close()
     start(true, true)
@@ -161,8 +170,8 @@ export function menus(game: Drive, sky: CanvasImageSource, apply: () => void) {
     if (game.mode === 'over' && !over) {
       if (game.policeResult) el('finish').querySelector('h2')!.textContent = game.policeResult
       el('rewards').textContent = bank(game)
-      el('post').hidden = game.free || game.distance < 1
-      if (!game.free) prefs.best = Math.max(prefs.best, game.score)
+      el('post').hidden = game.free || !!game.world || game.distance < 1
+      if (!game.free && !game.world) prefs.best = Math.max(prefs.best, game.score)
       save('best', prefs.best)
       refresh()
       shareCard(card(game, sky))

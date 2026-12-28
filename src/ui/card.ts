@@ -20,7 +20,7 @@ export function card(game: Drive, sky: CanvasImageSource) {
   text('MONSOON', 60, 87, 53, 'white', true)
   text('TUK-TUK', 54, 146, 69, gold, true)
   text(
-    game.route.district(game.distance).name.toUpperCase() +
+    (game.world ? 'Island' : game.route.district(game.distance).name).toUpperCase() +
       (game.free ? '   /   FREE RIDE' : '   /   SHIFT'),
     668,
     80,
@@ -40,7 +40,12 @@ export function card(game: Drive, sky: CanvasImageSource) {
   )
   text(game.policeResult?.toUpperCase() ?? 'FINAL SCORE', 60, 243, 34, gold)
   text(game.score.toLocaleString('en-US'), 48, 397, 163, 'white', true)
-  text(game.free ? 'UNRANKED' : 'PERSONAL BEST   ' + prefs.best.toLocaleString('en-US'), 60, 467, 37)
+  text(
+    game.free || game.world ? 'UNRANKED' : 'PERSONAL BEST   ' + prefs.best.toLocaleString('en-US'),
+    60,
+    467,
+    37,
+  )
   const lines = [
     ['DISTANCE', Math.floor(game.distance) + ' m'],
     ['RIDES', String(game.fares.completed)],

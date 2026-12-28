@@ -425,6 +425,7 @@ export class Drive {
       if ((z - 100) * (w.z - 100) <= 0 && z !== 100 && this.speed * 3.6 > 60) this.violation('Radar')
       if (w.alley && this.chase) this.chase = Math.max(0.001, this.chase - 3 * dt)
       this.pursue(dt)
+      if (!this.policeResult) w.jobs?.tick(w, this, dt)
       return
     }
     const previousSpeed = this.speed

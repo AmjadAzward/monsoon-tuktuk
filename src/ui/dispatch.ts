@@ -14,6 +14,16 @@ export function dispatch(g: Drive) {
       ' · ' +
       Math.round(f.destinationAt - g.distance) +
       ' m to destination'
+    const jobs = g.world?.jobs
+    if (jobs)
+      el('trip-route').textContent =
+        jobs.pickup.name +
+        ' → ' +
+        jobs.drop.name +
+        ' · ' +
+        Math.round(f.remaining) +
+        ' m to ' +
+        (f.onboard ? 'drop-off' : 'pickup')
     if (f.rival) el('trip-route').textContent += ' · Beat the rival taxi in ' + Math.ceil(f.rival) + 's'
     el('trip-cost').textContent = 'Rs ' + f.price + (f.surge > 1 ? ' · ' + f.surge + '× demand' : '')
     el('trip-message').textContent = f.rider + ' · “' + f.message + '”'
@@ -38,7 +48,8 @@ export function dispatch(g: Drive) {
     panel.close()
   }
   el('skip').onclick = () => {
-    g.fares.next(g)
+    if (g.world?.jobs) g.world.jobs.offer(g, g.world)
+    else g.fares.next(g)
     panel.close()
   }
   el('dispatch-close').onclick = () => panel.close()

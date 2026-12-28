@@ -833,3 +833,38 @@ test('fleet purchases, paid hire, paused shifts, capped idle income and one-time
     Object.assign(driver, saved)
   }
 })
+
+import { IslandJobs } from '../src/game/island-jobs.ts'
+import { directions, stops } from '../src/game/island-routes.ts'
+test('island passengers require stopped arrivals and pay only once', () => {
+  const g = road(),
+    w = (g.world = new World()),
+    j = (w.jobs = new IslandJobs())
+  j.offer(g, w)
+  w.z = 125
+  w.velocity = 4
+  g.tick(0.01)
+  assert.equal(g.fares.onboard, false)
+  w.velocity = 0
+  g.tick(0.01)
+  assert.ok(g.fares.onboard)
+  assert.equal(j.target.name, 'Lotus Tower')
+  w.z = 25
+  g.tick(0.01)
+  g.tick(0.01)
+  assert.equal(g.fares.completed, 1)
+  assert.ok(g.fares.money > 0)
+})
+test('island routes connect all stops and never cut diagonally through a city block', () => {
+  for (const stop of stops) {
+    const route = directions(stop)
+    for (const start of stops) {
+      const { path, meters } = route(start)
+      assert.ok(Number.isFinite(meters))
+      assert.equal(path.at(-1).x, stop.x)
+      assert.equal(path.at(-1).z, stop.z)
+      for (let i = 1; i < path.length; i++)
+        assert.ok(path[i].x === path[i - 1].x || path[i].z === path[i - 1].z)
+    }
+  }
+})

@@ -167,3 +167,7 @@ Open Settings for wheel steering, tilt or vibration. Re-centre the wheel or phon
 Career → Dealership & fleet lets you buy one business vehicle per type, hire a driver, pause shifts and collect income. The four personal driving choices stay available. Each driver accumulates up to eight hours of earnings. The wallet, fleet and cabin trim are saved in this browser.
 
 Run `npm run build`, then `npm run preview` and `npm run check:offline` to test an offline restart.
+
+### Island taxi
+
+Open the location picker and select Island taxi to earn career fares on the free-steering map. Follow the GPS line and stop inside the yellow pickup and green destination rings. Release the pedals or hold the emergency brake to stay still. Tap the booking for the full route, fare and passenger dialogue. End the shift from Pause to bank earnings. Island shifts are excluded from the lane leaderboard.
