@@ -1371,3 +1371,52 @@ test('the split preserves the approach tangent and vehicles already on the strai
     assert.ok(Math.abs(remaining - g.fares.remaining - (g.distance - distance)) < 0.01)
   }
 })
+
+test('Classic pays once after three deliveries and a replay resets the shift', () => {
+  const g = road()
+  g.manual = true
+  g.elapsed = 30
+  for (let i = 1; i <= 3; i++) {
+    const f = g.fares
+    f.onboard = true
+    f.remaining = 0
+    g.lane = f.side
+    g.x = f.side * 3.44
+    const money = f.money,
+      price = f.price,
+      points = g.points
+    g.tick(0.01)
+    assert.equal(f.completed, i)
+    assert.equal(g.mode, i === 3 ? 'over' : 'driving')
+    assert.equal(f.money - money, price + f.lastTip + (i === 3 ? 300 : 0))
+    assert.equal(g.points - points, price + f.lastTip + (i === 3 ? 1490 : 0))
+  }
+  const total = g.fares.money
+  g.tick(0.1)
+  assert.equal(g.fares.money, total)
+  g.start()
+  assert.equal(g.shiftRemaining, 180)
+  assert.equal(g.fares.completed, 0)
+  assert.equal(g.classicWin, false)
+  assert.equal(g.score, 0)
+})
+test('Classic freezes on pause and expires without a bonus, other modes have no shift deadline', () => {
+  const g = road()
+  g.elapsed = 179.99
+  g.pause()
+  g.tick(0.02)
+  assert.equal(g.elapsed, 179.99)
+  g.pause()
+  g.tick(0.02)
+  assert.equal(g.mode, 'over')
+  assert.equal(g.shiftRemaining, 0)
+  assert.equal(g.fares.money, 0)
+  for (const free of [true, false]) {
+    g.start(free, true, 1, 'Car', !free)
+    g.elapsed = 181
+    g.fares.completed = 3
+    g.tick(0.01)
+    assert.equal(g.mode, 'driving')
+    assert.equal(g.fares.money, 0)
+  }
+})

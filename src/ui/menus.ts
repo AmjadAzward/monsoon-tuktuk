@@ -48,6 +48,7 @@ export function menus(game: Drive, sky: CanvasImageSource, apply: () => void) {
   const guide = el('island-guide') as HTMLSelectElement
   stops.forEach((p, i) => guide.add(new Option(p.name, String(i))))
   type Mode = 'city' | 'classic' | 'free' | 'island' | 'explore'
+  let over = false
   let current: Mode = 'city'
   function start(mode: Mode) {
     const free = mode === 'free' || mode === 'explore'
@@ -69,6 +70,7 @@ export function menus(game: Drive, sky: CanvasImageSource, apply: () => void) {
     }
     activate()
     document.body.classList.remove('clean')
+    over = false
     current = mode
     game.start(
       free,
@@ -97,7 +99,7 @@ export function menus(game: Drive, sky: CanvasImageSource, apply: () => void) {
         ? 'Stop in yellow for pickup and in green for drop-off. No fare countdown. End the shift whenever you like.'
         : free
           ? 'Explore without deadlines or a crash limit. End the ride whenever you like.'
-          : 'Stop in yellow to pick up a passenger. Drive through green to collect the fare.'
+          : 'Complete 3 fares in 3 minutes for Rs 300 plus 10 points per second left. Stop in yellow, drive through green. Three crashes end the shift.'
     if (!explore)
       el('paused').querySelector('p')!.textContent +=
         ' Steer left or right at a fork, or stay in the centre for straight ahead.'
@@ -189,10 +191,17 @@ export function menus(game: Drive, sky: CanvasImageSource, apply: () => void) {
       el('mute').click()
   })
   refresh()
-  let over = false
   return (dt: number, weather: number) => {
     if (game.mode === 'over' && !over) {
       if (game.policeResult) el('finish').querySelector('h2')!.textContent = game.policeResult
+      else if (game.ranked)
+        el('finish').querySelector('h2')!.textContent = game.classicWin
+          ? 'Shift complete'
+          : !game.shiftRemaining
+            ? 'Time’s up'
+            : game.crashes >= 3
+              ? 'Out of hearts'
+              : 'Shift ended'
       el('rewards').textContent = bank(game)
       el('post').hidden = !game.ranked || game.distance < 1
       if (game.ranked) prefs.best = Math.max(prefs.best, game.score)

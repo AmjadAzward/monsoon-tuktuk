@@ -23,6 +23,15 @@ try {
   await snap('picked')
   await page.keyboard.up('ArrowDown')
   await page.keyboard.down('d')
+  // Fort is straight ahead. Enter the drop-off lane only after the fork.
+  await page.waitForFunction(() => drive.x > -0.5)
+  await page.keyboard.up('d')
+  await page.waitForFunction(() => drive.junctionAhead < 45)
+  assert.equal(await page.textContent('#guide'), '↑')
+  await page.keyboard.press('Space')
+  await page.waitForFunction(() => drive.junctionAhead < 0)
+  assert.equal(await page.evaluate(() => drive.route.turn(0)), 0)
+  await page.keyboard.down('d')
   await page.waitForFunction(() => drive.x > 3.2)
   await page.keyboard.up('d')
   // Ask slower traffic to move out of the drop-off lane.

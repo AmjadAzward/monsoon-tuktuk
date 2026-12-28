@@ -1,4 +1,4 @@
-import type { Drive } from '../game/drive'
+import { classicBonus, type Drive } from '../game/drive'
 import { prefs } from './settings'
 export function card(game: Drive, sky: CanvasImageSource) {
   const canvas = document.getElementById('card') as HTMLCanvasElement
@@ -38,7 +38,14 @@ export function card(game: Drive, sky: CanvasImageSource) {
     28,
     gold,
   )
-  text(game.policeResult?.toUpperCase() ?? 'FINAL SCORE', 60, 243, 34, gold)
+  text(
+    game.policeResult?.toUpperCase() ??
+      (game.classicWin ? `CLASSIC BONUS   +Rs ${classicBonus}   +${game.timeBonus} PTS` : 'FINAL SCORE'),
+    60,
+    243,
+    34,
+    gold,
+  )
   text(game.score.toLocaleString('en-US'), 48, 397, 163, 'white', true)
   text(!game.ranked ? 'UNRANKED' : 'PERSONAL BEST   ' + prefs.best.toLocaleString('en-US'), 60, 467, 37)
   const lines = [

@@ -206,7 +206,7 @@ export class Fares {
       this.tips += tip
       game.points += (this.price + tip) * game.multiplier
       game.announce(this.lastStars + ' ★ · Rs ' + this.price + (tip ? ' + ' + tip + ' tip' : ''), 2.8)
-      this.next(game)
+      if (!game.classicWin) this.next(game)
     } else if (!waiting && this.onboard && game.brake && game.speed > 8) this.roughness += dt * 0.23
   }
 }

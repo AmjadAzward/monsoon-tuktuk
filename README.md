@@ -22,7 +22,7 @@ The GPS shows the road ahead, nearby police and the passenger pickup (gold) or d
 
 ## First ride
 
-Select a vehicle on the title screen, then choose **City taxi** for untimed street fares or **Classic** for timed rides. Your browser remembers your choice. All four vehicles are available immediately for passenger trips and Free Ride. Garage upgrades apply across the fleet.
+Select a vehicle on the title screen, then choose **City taxi** for untimed street fares or **Classic** for a three-minute challenge. Your browser remembers your choice. All four vehicles are available immediately for passenger trips and Free Ride. Garage upgrades apply across the fleet.
 
 | Vehicle | Passenger seats | Top speed | Handling |
 | --- | ---: | ---: | --- |
@@ -158,7 +158,9 @@ Tap the trip card to review, accept or skip a booking. A pickup also accepts the
 
 ### City taxi
 
-City taxi starts in the district shown on the home screen. Hold Gas or W to accelerate. Stop in the yellow pickup zone and the green drop-off zone. These paid shifts have no countdown or crash limit and are unranked. Classic keeps timed fares and leaderboard scores.
+City taxi starts in the district shown on the home screen. Hold Gas or W to accelerate. Stop in the yellow pickup zone and the green drop-off zone. These paid shifts have no countdown or crash limit and are unranked.
+
+**Classic** is a ranked sprint. Complete three fares in three minutes before losing all three hearts. The top-left counter tracks completed fares and time left in the shift. Each booking has its own shorter deadline. Stop in yellow with the brake held, follow the turn hint near forks and drive through green to deliver. Missed bookings cost time but you can try another. Pausing freezes the shift clock. Finish early to earn Rs 300 and 10 points for each full second left.
 
 ### Island taxi
 

@@ -8,6 +8,9 @@ import { Patrol } from './patrol.ts'
 import { Fares } from './fares.ts'
 export { laneWidth } from './road-fleet.ts'
 export const crossingSpacing = districtLength
+export const classicGoal = 3
+export const classicSeconds = 180
+export const classicBonus = 300
 export const walkingSeconds = 5.5
 export const escapeSpeed = 10 // metres per second
 export const captureSeconds = 3
@@ -181,6 +184,15 @@ export class Drive {
   city = false
   get ranked() {
     return !this.city && !this.free && !this.world
+  }
+  get classicWin() {
+    return this.ranked && this.fares.completed >= classicGoal
+  }
+  get shiftRemaining() {
+    return Math.max(0, classicSeconds - this.elapsed)
+  }
+  get timeBonus() {
+    return this.classicWin ? Math.floor(this.shiftRemaining) * 10 : 0
   }
   free = false
   manual = false
@@ -499,8 +511,19 @@ export class Drive {
   }
   tick(dt: number) {
     if (this.mode !== 'driving') return
+    // Only driving time counts. Resolve the deadline before accepting another drop-off.
+    if (this.ranked && dt >= this.shiftRemaining) {
+      this.elapsed = classicSeconds
+      this.endShift()
+      return
+    }
     this.simulate(dt)
     this.patrol.tick(this, dt)
+  }
+  private endShift() {
+    this.mode = 'over'
+    this.speed = 0
+    this.gas = this.brake = this.emergency = false
   }
   private simulate(dt: number) {
     this.elapsed += dt
@@ -676,6 +699,12 @@ export class Drive {
       if (fuel > 0 && !this.fuel) this.announce('Reserve · Finish a fare to refuel', 2.5)
       this.fares.tick(this, dt, travel)
       if (this.fares.completed > previous) this.fuel = Math.min(1200, this.fuel + 400)
+      if (this.classicWin) {
+        this.fares.money += classicBonus
+        this.points += this.timeBonus
+        this.endShift()
+        return
+      }
     }
     this.roadside()
     const crowded = this.congested

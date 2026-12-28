@@ -1,6 +1,7 @@
 import { islandHUD } from './island'
 import { gps } from './gps'
-import { Drive, laneWidth, escapeSpeed, captureSeconds } from '../game/drive'
+import { districts, districtLength } from '../game/route'
+import { Drive, classicGoal, classicBonus, laneWidth, escapeSpeed, captureSeconds } from '../game/drive'
 export function instruments(game: Drive) {
   const get = (id: string) => document.getElementById(id)!
   const set = (id: string, value: string) => {
@@ -12,6 +13,16 @@ export function instruments(game: Drive) {
   const job = get('job')
   return () => {
     if (game.mode === 'home') return
+    const clock = Math.ceil(game.shiftRemaining)
+    const progress = game.fares.completed + '/' + classicGoal
+    set(
+      'score-label',
+      game.ranked
+        ? progress + ' · ' + Math.floor(clock / 60) + ':' + String(clock % 60).padStart(2, '0')
+        : 'Score',
+    )
+    get('score-label').classList.toggle('shift', game.ranked)
+    get('score-label').classList.toggle('last-seconds', game.ranked && clock <= 30)
     if (game.world) return islandHUD(game, set)
     map()
     const service = get('service') as HTMLButtonElement
@@ -106,6 +117,21 @@ export function instruments(game: Drive) {
     )
     if (game.city && f.onboard)
       set('advice', inLane ? 'Brake in the green zone' : side + ' lane · Stop in green')
+    // Give the turn instruction before the drop-off lane hint to avoid accidental detours.
+    if (
+      game.ranked &&
+      f.onboard &&
+      game.junctionAhead > 0 &&
+      game.junctionAhead <= 50 &&
+      f.destinationAt >= (game.section + 1) * districtLength
+    ) {
+      const exits = game.route.exits(game.section)
+      const branch = exits.findIndex((id) => districts[id].stops.some((stop) => stop === f.name))
+      const next = branch < 0 ? 1 : branch
+      const instruction = ['Turn left', 'Stay centre', 'Turn right'][next]
+      set('guide', ['↰', '↑', '↱'][next])
+      set('advice', instruction + ' · ' + districts[exits[next]].name)
+    }
     const idle = game.manual && game.speed < 0.3 && !game.gas
     if (game.free || idle)
       set(
@@ -172,6 +198,12 @@ export function instruments(game: Drive) {
     if (Math.abs(game.drift) > 0.35) set('advice', 'Drifting · Release to grip')
     get('gas').hidden = !game.manual
     get('advice').classList.toggle('brake', !game.free && !idle && brake && !f.onboard && inLane)
-    if (game.mode === 'over') set('result', game.score + ' points · Rs ' + f.money)
+    if (game.mode === 'over') {
+      const totals = game.score + ' points · Rs ' + f.money
+      const bonus = game.classicWin
+        ? ' (includes Rs ' + classicBonus + ' bonus and ' + game.timeBonus + ' time points)'
+        : ''
+      set('result', (game.ranked ? progress + ' fares · ' : '') + totals + bonus)
+    }
   }
 }
