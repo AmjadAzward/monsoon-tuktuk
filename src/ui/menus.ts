@@ -1,6 +1,7 @@
 import { steering } from './steering'
 import { company } from './company'
 import { IslandJobs } from '../game/island-jobs'
+import { stops } from '../game/island-routes'
 import { World } from '../game/world'
 import { dispatch } from './dispatch'
 import { locations } from './locations'
@@ -44,6 +45,8 @@ export function menus(game: Drive, sky: CanvasImageSource, apply: () => void) {
     },
     true,
   )
+  const guide = el('island-guide') as HTMLSelectElement
+  stops.forEach((p, i) => guide.add(new Option(p.name, String(i))))
   function start(free = false, explore = false) {
     if (settings.open) return
     if (!free && suspension()) {
@@ -64,6 +67,7 @@ export function menus(game: Drive, sky: CanvasImageSource, apply: () => void) {
     game.start(free, prefs.throttle === 'default' ? free : prefs.throttle === 'manual', prefs.response)
     if (explore) {
       game.world = new World()
+      if (free) game.world.navigate(guide.selectedIndex - 1)
       if (!free) {
         game.world.jobs = new IslandJobs()
         game.world.jobs.offer(game, game.world)

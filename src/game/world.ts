@@ -1,5 +1,5 @@
 import type { Drive } from './drive'
-import { roads } from './island-routes.ts'
+import { directions, roads, stops, surface } from './island-routes.ts'
 export { roads }
 import type { IslandJobs } from './island-jobs.ts'
 export const places = [
@@ -22,6 +22,13 @@ const sites = [
 ]
 export class World {
   jobs: IslandJobs | null = null
+  guide: { target: (typeof stops)[number]; route: ReturnType<typeof directions> } | null = null
+  navigate(index: number) {
+    const target = stops[index]
+    this.guide = target ? { target, route: directions(target) } : null
+  }
+  height = 0
+  pitch = 0
   x = 0
   z = 174
   yaw = 0
@@ -38,7 +45,7 @@ export class World {
     return shops.find((s) => Math.hypot(this.x - s.x, this.z - s.z) < 16)
   }
   get landmark() {
-    return places.reduce((a, b) => (this.range(a) < this.range(b) ? a : b))
+    return [...places, ...stops].reduce((a, b) => (this.range(a) < this.range(b) ? a : b))
   }
   range(p: { x: number; z: number }) {
     return Math.hypot(this.x - p.x, this.z - p.z)
@@ -59,7 +66,7 @@ export class World {
     return (this.cycle - 16) * 50
   }
   get bell() {
-    return this.gate > 0 && Math.abs(this.z + 50) < 75
+    return this.x < 210 && this.gate > 0 && Math.abs(this.z + 50) < 75
   }
   interact(g: Drive) {
     const shop = this.shop
@@ -98,12 +105,14 @@ export class World {
     const [hx, hz] = this.site
     const hazard = Math.hypot(hx - x, hz - z) < 4
     const alley = g.spec.width < 0.8 && z >= 100 && z <= 200 && Math.abs(Math.abs(x) - 50) < 2
+    const height = surface(x, z)
     const blocked =
-      Math.max(Math.abs(x), Math.abs(z)) > 207 ||
-      (!alley && !roads.some((r) => Math.min(Math.abs(x - r), Math.abs(z - r)) < 7))
+      height === null &&
+      (Math.max(Math.abs(x), Math.abs(z)) > 207 ||
+        (!alley && !roads.some((r) => Math.min(Math.abs(x - r), Math.abs(z - r)) < 7)))
     // Drivers already inside the crossing can clear a closing barrier.
-    const barrier = this.gate > 0.7 && Math.abs(z + 50) < 6 && Math.abs(this.z + 50) >= 6
-    const train = Math.abs(z + 50) < 2.5 && Math.abs(x - this.train) < 27
+    const barrier = x < 210 && this.gate > 0.7 && Math.abs(z + 50) < 6 && Math.abs(this.z + 50) >= 6
+    const train = x < 210 && Math.abs(z + 50) < 2.5 && Math.abs(x - this.train) < 27
     if (
       blocked ||
       barrier ||
@@ -117,6 +126,12 @@ export class World {
       }
       this.velocity = 0
     } else {
+      const rise = (height ?? 0) - this.height
+      this.height = height ?? 0
+      if (Math.abs(step) > 0.001) {
+        this.pitch += (Math.atan(rise / step) - this.pitch) * Math.min(1, dt * 10)
+        this.velocity -= 9.81 * Math.sin(this.pitch) * dt
+      }
       this.x = x
       this.z = z
       if (hazard) this.velocity *= Math.exp(-dt * 3)

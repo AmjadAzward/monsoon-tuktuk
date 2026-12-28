@@ -10,6 +10,7 @@ export const stops = [
   { x: 0, z: -125, name: 'Dambulla' },
   { x: 100, z: -150, name: 'Sigiriya' },
   { x: 200, z: 75, name: 'Arugam Bay' },
+  { x: 300, z: 0, name: 'Nuwara Eliya' },
 ]
 export const distance = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.z - b.z)
 const grid = new Map<string, Point>()
@@ -32,6 +33,50 @@ for (const n of roads)
     connect(node(n, m), node(n, m + 25))
     connect(node(m, n), node(m + 25, n))
   }
+// Sample the same switchbacks for navigation, road surface and vehicle height.
+export const pass: { x: number; z: number; y: number }[] = []
+function sample(x: number, z: number) {
+  const prev = pass.at(-1)
+  const point = { x, z, y: 0 }
+  if (prev) connect(node(prev.x, prev.z), node(x, z))
+  pass.push(point)
+}
+function bend(x: number, z: number, r: number, side: number) {
+  for (let i = 1; i <= 24; i++) {
+    const t = (i * Math.PI) / 24
+    sample(x + side * r * Math.sin(t), z + r * Math.cos(t))
+  }
+}
+for (let x = 200; x <= 340; x += 5) sample(x, 100)
+bend(340, 75, 25, 1)
+for (let x = 335; x >= 255; x -= 5) sample(x, 50)
+bend(255, 25, 25, -1)
+for (let x = 260; x <= 340; x += 5) sample(x, 0)
+bend(340, -50, 50, 1)
+for (let x = 335; x >= 200; x -= 5) sample(x, -100)
+const summit = pass.findIndex((p) => p.x === 300 && p.z === 0)
+pass.forEach(
+  (p, i) => (p.y = 42 * Math.min(i / summit, (pass.length - 1 - i) / (pass.length - 1 - summit))),
+)
+export function surface(x: number, z: number) {
+  if (x < 200) return null
+  let best = 49,
+    height = 0
+  for (let i = 1; i < pass.length; i++) {
+    const a = pass[i - 1],
+      b = pass[i]
+    const dx = b.x - a.x,
+      dz = b.z - a.z
+    const t = Math.min(1, Math.max(0, ((x - a.x) * dx + (z - a.z) * dz) / (dx * dx + dz * dz)))
+    const d = (x - a.x - t * dx) ** 2 + (z - a.z - t * dz) ** 2
+    if (d < best) {
+      best = d
+      height = a.y + t * (b.y - a.y)
+    }
+  }
+  return best === 49 ? null : height
+}
+
 // Compute once per stop. Rejoin the shortest path from either end of the current street.
 export function directions(target: Point) {
   const end = node(target.x, target.z)

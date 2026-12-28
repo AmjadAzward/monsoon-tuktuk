@@ -1,4 +1,5 @@
 import { roads, places, shops, events } from '../game/world'
+import { pass } from '../game/island-routes'
 import type { Drive } from '../game/drive'
 export function islandHUD(g: Drive, set: (id: string, s: string) => void) {
   const w = g.world!
@@ -6,8 +7,13 @@ export function islandHUD(g: Drive, set: (id: string, s: string) => void) {
   c.save()
   c.fillStyle = '#072837'
   c.fillRect(0, 0, 140, 114)
-  c.translate(70, 57)
-  c.scale(0.24, 0.24)
+  c.translate(50, 57)
+  c.scale(0.215, 0.215)
+  c.beginPath()
+  for (const p of pass) c.lineTo(p.x, p.z)
+  c.lineWidth = 16
+  c.strokeStyle = '#96ac70'
+  c.stroke()
   c.fillStyle = '#58858d'
   for (const r of roads) {
     c.fillRect(r - 8, -208, 16, 416)
@@ -22,10 +28,22 @@ export function islandHUD(g: Drive, set: (id: string, s: string) => void) {
   c.font = 'bold 40px sans-serif'
   for (const p of shops) c.fillText(p.name[0], p.x, p.z + 14)
   for (const p of places) c.fillText('★', p.x, p.z + 14)
+  c.fillText('▲', 300, 14)
   c.fillStyle = '#ff6231'
   c.fillRect(w.site[0] - 12, w.site[1] - 12, 24, 24)
   const jobs = w.jobs,
     f = g.fares
+  const guide = w.guide?.route(w)
+  if (guide && w.guide) {
+    c.strokeStyle = '#60eaff'
+    c.lineWidth = 9
+    c.beginPath()
+    c.moveTo(w.x, w.z)
+    for (const p of guide.path) c.lineTo(p.x, p.z)
+    c.stroke()
+    c.fillStyle = '#60eaff'
+    c.fillRect(w.guide.target.x - 13, w.guide.target.z - 13, 26, 26)
+  }
   if (jobs) {
     const color = f.onboard ? '#41ffad' : '#ffd148'
     c.strokeStyle = color
@@ -80,11 +98,11 @@ export function islandHUD(g: Drive, set: (id: string, s: string) => void) {
   set('camera-info', '')
   set('score', String(g.crashes))
   set('combo', 'hits')
-  set('lives', 'Explore')
+  set('lives', jobs ? 'Island taxi' : 'Explore')
   set('speed', (w.velocity < 0 ? 'R ' : '') + Math.round(g.speed * 3.6))
   set('area', w.landmark.name)
   set('tank', 'Fuel ' + Math.ceil(g.fuel / 12) + '%')
-  set('meters', Math.floor(g.distance) + ' m')
+  set('meters', w.height > 1 ? Math.round(w.height) + ' m high' : Math.floor(g.distance) + ' m')
   set(
     'notice',
     g.noticeTime
@@ -101,15 +119,18 @@ export function islandHUD(g: Drive, set: (id: string, s: string) => void) {
     'advice',
     g.chase
       ? 'Keep moving · Brake to surrender'
-      : jobs
-        ? w.range(jobs.target) <= 8
-          ? 'Stop here · Release both pedals'
-          : (f.onboard ? 'Drop off at ' : 'Pick up at ') + jobs.target.name
-        : g.elapsed < 4
-          ? '★ Landmarks · P Fuel · G Garage · F Food'
-          : w.alley
-            ? 'Shortcut'
-            : w.landmark.name + ' · ' + Math.round(w.range(w.landmark)) + ' m',
+      : guide && w.guide
+        ? w.guide.target.name +
+          (guide.meters < 8 ? ' · Arrived' : ' · ' + Math.round(guide.meters) + ' m')
+        : jobs
+          ? w.range(jobs.target) <= 8
+            ? 'Stop here · Release both pedals'
+            : (f.onboard ? 'Drop off at ' : 'Pick up at ') + jobs.target.name
+          : g.elapsed < 4
+            ? '★ Landmarks · P Fuel · G Garage · F Food'
+            : w.alley
+              ? 'Shortcut'
+              : w.landmark.name + ' · ' + Math.round(w.range(w.landmark)) + ' m',
   )
   set(
     'result',

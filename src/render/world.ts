@@ -1,6 +1,7 @@
 import * as T from 'three/webgpu'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { roads, shops, places, type World } from '../game/world'
+import { pass, stops, surface } from '../game/island-routes'
 export function island(env: T.Texture | null) {
   const scene = new T.Scene(),
     cam = new T.PerspectiveCamera(60, 1, 0.1, 650)
@@ -68,6 +69,12 @@ export function island(env: T.Texture | null) {
         const a = x + (k % 2 ? 24 : -24),
           b = z + (k < 2 ? 24 : -24),
           h = 6 + (Math.abs(a * 7 + b) % 15)
+        // Leave room for the stalls and courtyards along these blocks.
+        if (
+          stops.some((p) => Math.abs(p.x - a) < 37 && Math.abs(p.z - b) < 24) ||
+          (Math.abs(a + 113) < 16 && Math.abs(b - 25) < 26)
+        )
+          continue
         shape([0xe59758, 0x519788, 0xefca94, 0xc56750][k], a, h / 2, b, 31, h, 31)
         for (let y = 3; y < h; y += 4) shape(dark, a, y, b, 31.1, 1.4, 31.1)
         shape(white, a, h, b, 33, 0.6, 33)
@@ -158,6 +165,89 @@ export function island(env: T.Texture | null) {
   moving(0x165194, rider, 0, 0.48, 0, 0.38, 0.96, 0.32)
   moving(gold, rider, 0, 1.18, 0, 0.55, 0.68, 0.36)
   moving(0xad6537, rider, 0, 1.72, 0, 0.36, 0.38, 0.36)
+  // The two verges share the same cross sections as the cliff and asphalt.
+  function ribbon(from: number, to: number, y1: number, y2: number, color: number) {
+    const coords: number[] = [],
+      indices: number[] = []
+    pass.forEach((p, i) => {
+      const a = pass[Math.max(0, i - 1)],
+        b = pass[Math.min(pass.length - 1, i + 1)]
+      const n = Math.hypot(b.x - a.x, b.z - a.z),
+        nx = (b.z - a.z) / n,
+        nz = (a.x - b.x) / n
+      coords.push(p.x + from * nx, p.y + y1, p.z + from * nz, p.x + to * nx, p.y + y2, p.z + to * nz)
+      const j = 2 * i
+      if (i) indices.push(j - 2, j - 1, j, j, j - 1, j + 1)
+      if (from === -7 && i % 3 === 1)
+        for (const side of [-1, 1]) {
+          shape(white, p.x + nx * 7 * side, p.y + 0.5, p.z + nz * 7 * side, 0.32, 1, 0.32)
+          shape(gold, p.x + nx * 7 * side, p.y + 1, p.z + nz * 7 * side, 0.35, 0.24, 0.35)
+        }
+    })
+    const geo = new T.BufferGeometry()
+    geo.setAttribute('position', new T.Float32BufferAttribute(coords, 3))
+    geo.setIndex(indices)
+    geo.computeVertexNormals()
+    scene.add(new T.Mesh(geo, new T.MeshStandardMaterial({ color, side: T.DoubleSide })))
+  }
+  ribbon(-7, 7, 0.03, 0.03, dark)
+  ribbon(-0.09, 0.09, 0.065, 0.065, white)
+  for (const side of [-1, 1]) {
+    ribbon(side * 7, side * 10, 0, -0.3, 0x558547)
+    ribbon(side * 10, side * 17, -0.3, -49, 0x795647)
+  }
+  shape(0x62834b, 305, 19, -13, 25, 21, 8, round)
+  label('Nuwara Eliya', 300, 49, 0)
+  label('Hill road →', 212, 6, 100)
+  shape(0x658942, 302, 19, -42, 28, 21, 30, round)
+  shape(0x718c45, 267, 13, 75, 37, 14, 14, round)
+  const falls = new T.Group()
+  scene.add(falls)
+  for (let i = 0; i < 9; i++) {
+    shape(i % 2 ? 0x5acada : 0xbcefff, 280 + i, 18, -13, 1.1, 37, 2)
+    moving(white, falls, 280 + i, 10, -11.9, 0.65, 3, 0.3)
+  }
+  // Roadside markets, fishing boats, hill cottages and a temple courtyard.
+  function stall(x: number, z: number, color: number) {
+    shape(0x864728, x, 0.55, z, 3, 1.1, 2)
+    for (const dx of [-1.4, 1.4]) shape(dark, x + dx, 1.6, z, 0.12, 3, 0.12)
+    for (let i = 0; i < 8; i++) shape(i % 2 ? white : color, x - 1.75 + 0.5 * i, 3, z, 0.5, 0.32, 3)
+    for (let i = 0; i < 6; i++)
+      shape(i % 2 ? gold : 0x85ba43, x - 1.25 + i * 0.5, 1.25, z, 0.26, 0.25, 0.31, round)
+    shape(0x258280, x, 1, z + 1.4, 0.48, 1.6, 0.45)
+    shape(0x975532, x, 2, z + 1.4, 0.24, 0.29, 0.24, round)
+  }
+  for (const [i, p] of stops.entries()) {
+    if (i === 9) continue
+    const dx = p.x === 200 ? -12 : 12
+    label(p.name, p.x + dx, 5, p.z)
+    stall(p.x + dx, p.z, i % 2 ? red : 0x007681)
+  }
+  label('තේ කඩය · தேநீர்', 12, 5, 137)
+  stall(12, 137, red)
+  for (let i = 0; i < 5; i++) {
+    stall(-113, 15 + i * 5, i % 2 ? red : gold)
+    shape(0xb74832, -218 - i * 6, 0, 20 + i * 7, 2.8, 1, 6, round)
+    shape(white, -218 - i * 6, 3, 20 + i * 7, 0.12, 7, 0.12)
+    shape(i % 2 ? gold : red, 215 + i * 3, 0, 65 + i * 6, 0.7, 0.4, 3.6, round)
+  }
+  label('மீன் சந்தை', -113, 6, 25)
+  shape(white, 20, 3, -128, 10, 8, 10, round)
+  shape(gold, 20, 13, -128, 2, 11, 2, new T.ConeGeometry(1, 1, 12))
+  for (let i = 0; i < 6; i++)
+    shape(i % 2 ? gold : 0xc26d31, -118, 2 + 2 * i, -175, 16 - i * 2, 2, 11 - i)
+  for (let i = 0; i < 3; i++) {
+    shape(white, 285 + i * 14, 42, -10, 8, 5, 5)
+    shape(red, 285 + i * 14, 46, -10, 7, 4, 5, new T.ConeGeometry(1, 1, 4))
+  }
+  for (let i = 0; i < 5; i++) {
+    const x = 14 + i * 5
+    shape(0x735239, x, 3, 158, 0.36, 6, 0.36)
+    for (const sign of [-1, 1]) shape(0x187652, x + sign * 1.4, 6, 158, 2, 0.5, 1.4, round, sign * 0.31)
+  }
+  shape(0xdeb772, 26, 0.12, 150, 32, 0.38, 28)
+  shape(0xdeb772, 190, 0.12, 49, 15, 0.38, 54)
+
   const train = new T.Group()
   scene.add(train)
   for (let i = -2; i <= 2; i++) {
@@ -188,12 +278,17 @@ export function island(env: T.Texture | null) {
     scene.add(new T.Mesh(mergeGeometries(parts), new T.MeshStandardMaterial({ color })))
   batch.clear()
   return (w: World, player: T.Object3D, aspect: number, high: boolean, renderer: T.WebGPURenderer) => {
-    marker.visible = !!w.jobs
-    if (w.jobs) {
-      const p = w.jobs.target
-      marker.position.set(p.x, 0.08, p.z)
-      rider.visible = p === w.jobs.pickup
-      rider.position.set(p.x % 100 === 0 ? -6 : 0, 0, p.x % 100 === 0 ? 0 : -6)
+    falls.children.forEach((m, i) => (m.position.y = 36 - ((i * 13 + w.time * 18) % 35)))
+    marker.visible = !!w.jobs || !!w.guide
+    if (marker.visible) {
+      const p = w.jobs?.target ?? w.guide!.target
+      marker.position.set(p.x, 0.12 + (surface(p.x, p.z) ?? 0), p.z)
+      rider.visible = p === w.jobs?.pickup
+      rider.position.set(
+        p.x % 100 === 0 && p.x <= 200 ? -6 : 0,
+        0,
+        p.x % 100 === 0 && p.x <= 200 ? 0 : -6,
+      )
       ring.material.color.setHex(rider.visible ? gold : 0x15ff88)
     }
     gates.forEach((a) => (a.rotation.z = (1 - w.gate) * 1.56))
@@ -210,15 +305,15 @@ export function island(env: T.Texture | null) {
     if (bike?.visible) player.add(bike)
     scene.add(player)
     player.visible = true
-    player.position.set(w.x, 0, w.z)
-    player.rotation.y = w.yaw
+    player.position.set(w.x, w.height, w.z)
+    player.rotation.set(w.pitch, w.yaw, 0, 'YXZ')
     const dx = Math.sin(w.yaw),
       dz = Math.cos(w.yaw)
     cam.fov = 60 + Math.max(0, 1 - aspect) * 23
     cam.aspect = aspect
     cam.updateProjectionMatrix()
-    cam.position.set(w.x + dx * 7, high ? 26 : 4.5, w.z + dz * 7)
-    cam.lookAt(w.x - dx * 4, 0.75, w.z - dz * 4)
+    cam.position.set(w.x + dx * 7, w.height + (high ? 26 : 4.5 - 7 * Math.sin(w.pitch)), w.z + dz * 7)
+    cam.lookAt(w.x - dx * 4, w.height + 0.75 + 4 * Math.sin(w.pitch), w.z - dz * 4)
     renderer.render(scene, cam)
     if (bike?.visible) parent.add(bike)
     parent.add(player)

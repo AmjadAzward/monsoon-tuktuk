@@ -864,7 +864,15 @@ test('island routes connect all stops and never cut diagonally through a city bl
       assert.equal(path.at(-1).x, stop.x)
       assert.equal(path.at(-1).z, stop.z)
       for (let i = 1; i < path.length; i++)
-        assert.ok(path[i].x === path[i - 1].x || path[i].z === path[i - 1].z)
+        assert.ok(path[i].x > 200 || path[i].x === path[i - 1].x || path[i].z === path[i - 1].z)
     }
   }
+})
+import { pass, surface } from '../src/game/island-routes.ts'
+test('hill road joins two city streets, climbs and stays continuous through every bend', () => {
+  assert.equal(surface(200, 100), 0)
+  assert.equal(surface(200, -100), 0)
+  assert.equal(surface(300, 0), 42)
+  assert.equal(surface(300, 25), null)
+  for (const p of pass) assert.ok(Math.abs(surface(p.x, p.z) - p.y) < 1e-6)
 })
