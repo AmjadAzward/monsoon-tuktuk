@@ -1,4 +1,4 @@
-import type { Drive } from './drive'
+import { laneWidth, type Drive } from './drive'
 export function controls(game: Drive, start: () => void, pause: () => void) {
   const canvas = document.querySelector('canvas')!
   const down = new Set<string>()
@@ -36,11 +36,12 @@ export function controls(game: Drive, start: () => void, pause: () => void) {
           if (down.delete(key)) sync(e.type === 'pointerup')
         }
     button.onclick = (e) => {
-      if (e.detail === 0) game.change(side)
+      if (e.detail === 0) game.nudge(side)
     }
   }
   let finger = -1,
     origin = 0,
+    startX = 0,
     swiped = false,
     holding = false
   let hold = 0
@@ -106,6 +107,7 @@ export function controls(game: Drive, start: () => void, pause: () => void) {
     canvas.setPointerCapture(e.pointerId)
     finger = e.pointerId
     origin = e.clientX
+    startX = game.intendedX
     swiped = false
     hold = window.setTimeout(() => {
       holding = true
@@ -113,13 +115,18 @@ export function controls(game: Drive, start: () => void, pause: () => void) {
     }, 125)
   }
   canvas.onpointermove = (e) => {
-    if (game.mode !== 'driving' || finger !== e.pointerId || swiped || Math.abs(origin - e.clientX) < 26)
-      return
-    swiped = true
-    clearTimeout(hold)
-    holding = false
-    sync()
-    game.change(Math.sign(e.clientX - origin))
+    if (game.mode !== 'driving' || finger !== e.pointerId) return
+    const dx = e.clientX - origin
+    if (!swiped && Math.abs(dx) < (game.world ? 26 : 5)) return
+    if (!swiped) {
+      swiped = true
+      clearTimeout(hold)
+      holding = false
+      sync()
+      if (game.world) game.nudge(Math.sign(dx))
+    }
+    // Map each drag to its starting position, including reversals within the gesture.
+    if (!game.world) game.aimAt(startX + (dx * laneWidth) / Math.min(220, canvas.clientWidth * 0.3))
   }
   canvas.onlostpointercapture =
     canvas.onpointerup =

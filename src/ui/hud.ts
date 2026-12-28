@@ -85,7 +85,7 @@ export function instruments(game: Drive) {
     set(
       'advice',
       !inLane
-        ? (touch ? 'Swipe ' + side : side + ' lane') +
+        ? (touch ? 'Drag ' + side : side + ' lane') +
             (f.onboard
               ? ' · Cross the zone'
               : f.party > 1

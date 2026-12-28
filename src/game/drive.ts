@@ -77,12 +77,26 @@ export class Drive {
   emergency = false
   wet = 0
   lateral = 0
-  // The traffic lane is a reference for AI and signals only during manual steering.
-  private manualLine = false
+  // A lane index describes our position for traffic AI. It never steers the vehicle.
+  private aim: number | null = null
   private digital = 0
   private analog = 0
   private pressTime = 0
-  private tapLane: number | null = null
+  private pressOrigin = 0
+  get intendedX() {
+    return this.aim ?? this.x
+  }
+  get roadEdge() {
+    return 1.5 * laneWidth - this.spec.width
+  }
+  aimAt(x: number) {
+    if (this.mode !== 'driving' || this.world) return
+    this.aim = Math.max(-this.roadEdge, Math.min(this.roadEdge, x))
+  }
+  nudge(side: number) {
+    if (this.world) this.world.pulse = side * 0.22
+    else this.aimAt(this.intendedX + side * 0.43)
+  }
   // Measure the opening between the current body edges, including partial merges.
   get gapHint() {
     let nearest = Infinity,
@@ -111,7 +125,7 @@ export class Drive {
     return hint
   }
   get steeringAngle() {
-    return this.manualLine ? -this.lateral * 0.32 : this.x - this.lane * laneWidth
+    return -this.lateral * 0.32
   }
   steer(value: number, allowTap = true) {
     if (this.mode !== 'driving' || this.world || value === this.digital) return
@@ -119,14 +133,11 @@ export class Drive {
     this.digital = value
     if (value) {
       this.pressTime = this.elapsed
-      this.tapLane =
-        !old && (!this.manualLine || Math.abs(this.x - this.lane * laneWidth) < 0.08) ? this.lane : null
-    } else if (allowTap && this.tapLane !== null && this.elapsed - this.pressTime < 0.14) {
-      this.lane = this.tapLane
-      this.manualLine = false
-      this.change(old)
+      this.pressOrigin = this.intendedX
+    } else if (allowTap && this.elapsed - this.pressTime < 0.12) {
+      // A tap can start and finish between frames. Accumulate successive taps.
+      this.aimAt(this.pressOrigin + old * 0.43)
     }
-    if (!value) this.tapLane = null
   }
   steerAnalog(value: number) {
     this.analog = this.mode === 'driving' ? Math.max(-1, Math.min(1, value)) : 0
@@ -143,25 +154,24 @@ export class Drive {
     const steering = this.response * this.spec.steering
     const grip = 1 - this.wet * Math.min(0.36, speed / 85)
     const input = this.digital || this.analog
-    if (input) this.manualLine = true
-    const delta = this.manualLine ? input : this.lane * laneWidth - this.x
-    const desired = (this.manualLine ? delta * 3.6 : Math.max(-10, Math.min(10, 11 * delta))) * steering
+    if (input) this.aim = null
+    const delta = this.aim === null ? input : this.aim - this.x
+    const desired =
+      (this.aim === null ? input * 3.6 : Math.max(-10, Math.min(10, 11 * delta))) * steering
     // The rear tyres regain grip progressively after a handbrake turn.
     const sliding = this.emergency && speed > 10 && Math.abs(delta) > 0.15
     this.drift +=
       ((sliding ? Math.sign(delta) : 0) - this.drift) * (1 - Math.exp(-dt * (sliding ? 14 : 4)))
-    const response = ((this.manualLine && !input ? 90 : 30) * grip) / (1 + Math.abs(this.drift) * 3)
+    const response = ((this.aim === null && !input ? 90 : 30) * grip) / (1 + Math.abs(this.drift) * 3)
     this.lateral += (desired - this.lateral) * (1 - Math.exp(-dt * response))
-    const edge = 1.5 * laneWidth - this.spec.width
+    const edge = this.roadEdge
     this.x = Math.max(-edge, Math.min(edge, this.x + this.lateral * dt))
     if (Math.abs(this.x) === edge) this.lateral = 0
-    if (this.manualLine) {
-      const lane = Math.round(this.x / laneWidth) || 0
-      if (lane !== this.lane) {
-        this.signalStart = this.elapsed
-        this.signalSide = Math.sign(lane - this.lane)
-        this.lane = lane
-      }
+    const lane = Math.round(this.x / laneWidth) || 0
+    if (lane !== this.lane) {
+      this.signalStart = this.elapsed
+      this.signalSide = Math.sign(lane - this.lane)
+      this.lane = lane
     }
     // Damped suspension absorbs road seams and the weight shift under braking.
     const surface = Math.sin(this.distance * 1.5) * 0.013 * Math.min(1, speed / 12)
@@ -444,27 +454,9 @@ export class Drive {
       })
     return free
   }
-  change(direction: number) {
-    if (this.world) {
-      this.world.pulse = direction * 0.22
-      return
-    }
-    if (this.mode !== 'driving') return
-    const origin = this.manualLine ? this.x / laneWidth : this.lane
-    const next = Math.max(
-      -1,
-      Math.min(1, direction > 0 ? Math.floor(origin + 0.03) + 1 : Math.ceil(origin - 0.03) - 1),
-    )
-    if ((next - origin) * direction <= 0) return
-    this.manualLine = false
-    this.signalStart = this.elapsed
-    this.signalSide = Math.sign(next - origin)
-    if (this.fares.onboard && Math.abs(this.x - this.lane * laneWidth) > 1) this.fares.roughness += 0.08
-    this.lane = next
-  }
   pause() {
     this.digital = this.analog = 0
-    this.tapLane = null
+    this.aim = null
     this.emergency = this.brake = this.gas = false
     if (this.mode === 'paused') this.mode = 'driving'
     else if (this.mode === 'driving') this.mode = 'paused'

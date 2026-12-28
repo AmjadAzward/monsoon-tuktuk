@@ -34,7 +34,7 @@ try {
     assert.ok(x > 0.8 && x < 2.6, 'expected a position between lanes, got ' + x)
     await p.waitForTimeout(250)
     assert.ok(Math.abs((await p.evaluate(() => drive.x)) - x) < 0.01)
-    await p.evaluate(() => drive.change(-1))
+    await p.evaluate(() => drive.aimAt(0))
     await p.waitForFunction(() => Math.abs(drive.x) < 0.01)
   }
   async function settings(mode) {

@@ -14,7 +14,7 @@ The route connects Pettah, Fort, Galle Face, Colombo Port, Kandy, Nuwara Eliya, 
 
 ## Playing on a phone or tablet
 
-Use either orientation. Hold a steering arrow for precise positioning and release to hold your line. Tap from a lane centre or swipe on the road to change lanes. Hold **Brake** for a normal stop or hold the road. In manual mode hold **Gas** while you steer with your other thumb. For a slide, hold **E-Brake** and steer at speed. Tap a destination by the GPS to choose your exit. If you change orientation, lift and press the pedals again.
+Use either orientation. Hold a steering arrow for precise positioning and release to hold your line. Tap to nudge sideways or drag on the road to choose a precise position. The yellow bar along the bottom of the GPS shows your width and position relative to the lane markings. Hold **Brake** for a normal stop or hold the road. In manual mode hold **Gas** while you steer with your other thumb. For a slide, hold **E-Brake** and steer at speed. Tap a destination by the GPS to choose your exit. If you change orientation, lift and press the pedals again.
 
 ## Navigation
 
@@ -31,14 +31,14 @@ Select a vehicle on the title screen, then choose **Start ride**. Your browser r
 | Bike | 1 | 165 km/h | Quick steering and a narrow profile |
 | Van | 6 | 115 km/h | Slower acceleration and extra room for groups |
 
-Crossing a lane marking while steering or tapping to change lanes automatically flashes the matching rear indicator and cockpit arrow twice. The pickup prompt shows the group size. Each extra passenger adds Rs 15 to the base fare, up to Rs 330 before premiums, demand and tips. Group bookings count as one trip, and the career log counts everyone you deliver.
+Crossing a lane marking automatically flashes the matching rear indicator and cockpit arrow twice. The pickup prompt shows the group size. Each extra passenger adds Rs 15 to the base fare, up to Rs 330 before premiums, demand and tips. Group bookings count as one trip, and the career log counts everyone you deliver.
 
 In career mode the vehicle accelerates automatically. Move left for the first passenger and brake when the yellow prompt appears. Keep holding until the pickup changes to a green destination. Release the brake, avoid traffic and drive through the marked green lane before time runs out.
 
 | Action | Keyboard | Touch |
 | --- | --- | --- |
 | Steer continuously | Hold Left / Right or A / D | Hold a steering arrow, drag the wheel or tilt |
-| Change one lane | Tap from a lane centre | Tap from a lane centre or swipe horizontally |
+| Fine adjustment | Tap Left / Right or A / D | Tap an arrow or drag on the road |
 | Accelerate | Hold W or Up | Hold Gas in manual mode |
 | Chase or cockpit view | C | Camera button |
 | Brake | Hold Down or S | Hold Brake or hold the road |

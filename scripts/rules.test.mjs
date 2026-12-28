@@ -197,17 +197,17 @@ test('reserve caps speed and a completed delivery refills the tank', () => {
   assert.ok(g.speed > 9)
 })
 
-test('lane changes signal immediately, blink twice, reverse and cancel automatically', () => {
+test('crossing a marking signals twice and reversing across it updates the signal', () => {
   const g = road()
-  g.change(-1)
+  g.aimAt(-2)
+  advanceRoad(g, 35)
   assert.equal(g.indicator, -1)
-  g.tick(0.39)
+  advanceRoad(g, 35)
   assert.equal(g.indicator, 0)
-  g.change(-1)
-  assert.equal(g.indicator, 0)
-  g.tick(0.2)
+  advanceRoad(g, 20)
   assert.equal(g.indicator, -1)
-  g.change(1)
+  g.aimAt(0)
+  advanceRoad(g, 10)
   assert.equal(g.indicator, 1)
   g.pause()
   g.tick(2)
@@ -215,7 +215,7 @@ test('lane changes signal immediately, blink twice, reverse and cancel automatic
   g.pause()
   g.tick(1.3)
   assert.equal(g.indicator, 0)
-  g.change(1)
+  g.aimAt(2)
   g.start()
   assert.equal(g.indicator, 0)
 })
@@ -317,6 +317,7 @@ test('a boxed-in driver waits for a gap, and stops take priority over a horn', (
   g.spawn(-1, 24, 'Car')
   g.spawn(0, 24, 'Car')
   g.lane = -1
+  g.x = -3.44
   g.honk()
   g.tick(0.01)
   assert.equal(g.fleet[0].target, -1)
@@ -325,6 +326,7 @@ test('a boxed-in driver waits for a gap, and stops take priority over a horn', (
   assert.equal(g.fleet[0].target, 0)
   const stop = road()
   stop.lane = -1
+  stop.x = -3.44
   stop.spawn(-1, 73.9, 'Bus')
   stop.honk()
   stop.tick(0.01)
@@ -708,7 +710,7 @@ test('a handbrake slide settles back into the selected lane', () => {
   const g = road()
   g.speed = 24
   g.wet = 1
-  g.change(1)
+  g.aimAt(3.44)
   g.emergency = true
   for (let i = 0; i < 20; i++) g.tick(0.01)
   assert.ok(g.drift > 0.5 && g.pitch < 0)
@@ -932,7 +934,7 @@ test('held steering crosses a stripe, signals, then holds the line without snapp
   g.pause()
   advanceRoad(g, 30)
   assert.ok(g.x > 1.2 && g.x < 1.5)
-  g.change(-1)
+  g.aimAt(0)
   advanceRoad(g, 70)
   assert.ok(Math.abs(g.x) < 0.01)
 })
@@ -950,18 +952,20 @@ test('partial analog steering is proportional and vehicle edges stay inside the 
     assert.ok(Math.abs(g.x + 1.5 * 3.44 - g.spec.width) < 0.001)
   }
 })
-test('tap changes lanes, cancelled hold does not complete the lane change', () => {
+test('short presses accumulate from any position and cancellation adds no nudge', () => {
   const g = road()
-  g.steer(1)
-  advanceRoad(g, 5)
-  g.steer(0)
+  for (let i = 1; i <= 6; i++) {
+    g.steer(1)
+    advanceRoad(g, 4)
+    g.steer(0)
+    assert.ok(Math.abs(g.intendedX - i * 0.43) < 0.001)
+  }
   advanceRoad(g, 90)
-  assert.ok(Math.abs(g.x - 3.44) < 0.01)
+  assert.ok(Math.abs(g.x - 2.58) < 0.01)
   g.steer(-1)
-  advanceRoad(g, 8)
   g.steer(0, false)
-  advanceRoad(g, 50)
-  assert.ok(g.x > 3 && g.x < 3.4)
+  advanceRoad(g, 30)
+  assert.ok(Math.abs(g.x - 2.58) < 0.01)
 })
 test('two adjacent cars admit a bike and tuk-tuk, and block wider vehicles', () => {
   for (const vehicle of rides) {

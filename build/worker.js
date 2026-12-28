@@ -2,7 +2,8 @@ self.addEventListener('install', (event) =>
   event.waitUntil(
     caches
       .open(version)
-      .then((cache) => cache.addAll(files.map((file) => new Request(file, { cache: 'reload' })))),
+      .then((cache) => cache.addAll(files.map((file) => new Request(file, { cache: 'reload' }))))
+      .then(() => self.skipWaiting()),
   ),
 )
 self.addEventListener('activate', (event) =>

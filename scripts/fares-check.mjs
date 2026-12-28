@@ -12,7 +12,9 @@ try {
   await page.goto('http://localhost:5173/')
   await page.waitForSelector('body.ready')
   await page.click('#start')
-  await page.keyboard.press('ArrowLeft')
+  await page.keyboard.down('ArrowLeft')
+  await page.waitForFunction(() => drive.x < -3.2)
+  await page.keyboard.up('ArrowLeft')
   await page.waitForFunction(() => drive.fares.remaining < 12)
   await snap('stop')
   await page.waitForFunction(() => drive.fares.remaining < 7)
@@ -20,8 +22,9 @@ try {
   await page.waitForFunction(() => drive.fares.onboard, null, { timeout: 4000 })
   await snap('picked')
   await page.keyboard.up('ArrowDown')
-  await page.keyboard.press('d')
-  await page.keyboard.press('d')
+  await page.keyboard.down('d')
+  await page.waitForFunction(() => drive.x > 3.2)
+  await page.keyboard.up('d')
   // Ask slower traffic to move out of the drop-off lane.
   const approach = async (remaining, timeout) => {
     const until = Date.now() + timeout

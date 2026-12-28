@@ -10,6 +10,7 @@ export function steering(g: Drive) {
   feedback.onchange = () => save('haptics', Number(feedback.checked))
   let neutral: number | undefined,
     wheelDown = 0,
+    wheelStart = 0,
     analog = 0,
     tilt = false
   function move(value: number) {
@@ -70,6 +71,7 @@ export function steering(g: Drive) {
   }
   wheel.onpointerdown = (e) => {
     wheelDown = g.elapsed
+    wheelStart = g.intendedX
     wheel.setPointerCapture(e.pointerId)
     drag(e)
   }
@@ -77,7 +79,7 @@ export function steering(g: Drive) {
     if (wheel.hasPointerCapture(e.pointerId)) drag(e)
   }
   wheel.onpointerup = () => {
-    if (!g.world && g.elapsed - wheelDown < 0.14 && Math.abs(analog) > 0.45) g.change(Math.sign(analog))
+    if (!g.world && g.elapsed - wheelDown < 0.12) g.aimAt(wheelStart + analog * 0.43)
     reset()
   }
   wheel.onpointercancel = wheel.onlostpointercapture = reset

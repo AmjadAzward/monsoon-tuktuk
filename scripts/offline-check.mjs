@@ -29,8 +29,13 @@ try {
   await page.tap('#start')
   await page.waitForSelector('#wheel')
   const box = await page.locator('#wheel').boundingBox()
-  await page.touchscreen.tap(box.x + box.width * 0.15, box.y + box.height * 0.5)
+  const cdp = await page.context().newCDPSession(page)
+  await cdp.send('Input.dispatchTouchEvent', {
+    type: 'touchStart',
+    touchPoints: [{ x: box.x + box.width * 0.08, y: box.y + box.height * 0.5 }],
+  })
   await page.waitForFunction(() => document.getElementById('guide').textContent === '↑')
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] })
   assert.deepEqual(errors, [])
   console.log('Offline restart, dealership, driver hire, trim and wheel passed')
 } finally {

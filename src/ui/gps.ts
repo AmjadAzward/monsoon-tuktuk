@@ -92,6 +92,13 @@ export function gps(game: Drive) {
     }
     if (game.chase)
       dot(70, 109 - game.capture * 6, 4.5, Math.floor(game.elapsed * 3) % 2 ? '#ff544b' : '#517bff')
+    // Cross-section of the road with lane stripes and the actual vehicle footprint.
+    c.fillStyle = '#132637'
+    c.fillRect(12, 103, 116, 10)
+    c.fillStyle = '#a4bacc'
+    for (const offset of [-1.72, 1.72]) c.fillRect(69 + offset * 11, 103, 2, 10)
+    c.fillStyle = '#ffd148'
+    c.fillRect(70 + (game.x - game.spec.width) * 11, 105, game.spec.width * 22, 6)
     const xx = 70 + game.x * 1.18
     c.beginPath()
     c.moveTo(xx, 83)

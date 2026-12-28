@@ -28,13 +28,15 @@ try {
     await p.click(selector)
     assert.equal(await p.getAttribute(selector, 'aria-pressed'), 'true')
     await p.click('#start')
-    await p.keyboard.press('a')
+    await p.keyboard.down('a')
     await p.waitForSelector('#direction:visible')
     await p.waitForFunction(
       (n) => document.getElementById('direction').textContent.startsWith('Pick up ×' + n + ' · 39 m'),
       count,
       { timeout: 4000 },
     )
+    await p.waitForFunction(() => document.getElementById('guide').textContent === '↑')
+    await p.keyboard.up('a')
     await snap(kind + '-turn')
     await p.keyboard.press('c')
     await p.waitForTimeout(380)
@@ -47,8 +49,9 @@ try {
     await p.keyboard.up('s')
     if (local) {
       // Keep this trip independent of random traffic after a real keyboard pickup.
-      await p.keyboard.press('d')
-      await p.keyboard.press('d')
+      await p.keyboard.down('d')
+      await p.waitForFunction(() => drive.x > 3.2)
+      await p.keyboard.up('d')
       await p.evaluate(() => {
         for (let frame = 0; frame < 2700 && drive.fares.onboard; frame++) {
           drive.fleet.forEach((v) => (v.live = false))
