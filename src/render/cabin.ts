@@ -217,7 +217,7 @@ export function cabin(
     cam.rotation.set(
       -0.077 + game.pitch * 0.44,
       -game.drift * 0.12,
-      T.MathUtils.clamp((game.x - game.lane * 3.44) * 0.017, -0.045, 0.045) + jolt * 0.1,
+      T.MathUtils.clamp(game.steeringAngle * 0.017, -0.045, 0.045) + jolt * 0.1,
     )
     cam.updateProjectionMatrix()
     const height = Math.tan((cam.fov * Math.PI) / 360)
@@ -226,7 +226,7 @@ export function cabin(
     enclosed.visible = !bike
     handlebars.visible = bike || game.vehicle === 'Tuk-tuk'
     wheel.visible = !handlebars.visible
-    wheel.rotation.z = T.MathUtils.clamp((game.x - game.lane * 3.44) * 0.24, -0.56, 0.56)
+    wheel.rotation.z = T.MathUtils.clamp(game.steeringAngle * 0.24, -0.56, 0.56)
     wheel.scale.set(Math.min(1.45, 1 / aspect), 1, 1)
     dash.position.set(0, wheel.visible ? -0.61 : -0.55, -0.765)
     dash.scale.set(Math.min(1.22, 1 / aspect), Math.min(1, aspect * 1.2), 1)

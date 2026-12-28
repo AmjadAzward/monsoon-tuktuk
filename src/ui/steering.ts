@@ -9,7 +9,7 @@ export function steering(g: Drive) {
   feedback.checked = !feedback.disabled && read('haptics') !== '0'
   feedback.onchange = () => save('haptics', Number(feedback.checked))
   let neutral: number | undefined,
-    last = 0,
+    wheelDown = 0,
     analog = 0,
     tilt = false
   function move(value: number) {
@@ -17,15 +17,11 @@ export function steering(g: Drive) {
     wheel.firstElementChild!.setAttribute('style', 'transform:rotate(' + analog * 80 + 'deg)')
     if (g.mode !== 'driving') return
     if (g.world) g.world.analog = analog
-    else if (Math.abs(analog) > 0.45 && Math.sign(analog) !== last) {
-      last = Math.sign(analog)
-      g.change(last)
-    }
-    if (Math.abs(analog) < 0.22) last = 0
+    else g.steerAnalog(analog)
   }
   function reset() {
     neutral = undefined
-    last = 0
+    g.steerAnalog(0)
     move(0)
     if (g.world) g.world.analog = 0
   }
@@ -37,7 +33,7 @@ export function steering(g: Drive) {
     info.textContent = tilt
       ? 'Hold level to centre. Buttons remain available.'
       : mode.value === 'wheel'
-        ? 'Drag sideways. Centre between lane changes.'
+        ? 'Drag gently to steer. Release to hold your line.'
         : ''
     save('steering', mode.value)
   }
@@ -73,13 +69,18 @@ export function steering(g: Drive) {
     move((2 * (e.clientX - box.left)) / box.width - 1)
   }
   wheel.onpointerdown = (e) => {
+    wheelDown = g.elapsed
     wheel.setPointerCapture(e.pointerId)
     drag(e)
   }
   wheel.onpointermove = (e) => {
     if (wheel.hasPointerCapture(e.pointerId)) drag(e)
   }
-  wheel.onpointerup = wheel.onpointercancel = wheel.onlostpointercapture = reset
+  wheel.onpointerup = () => {
+    if (!g.world && g.elapsed - wheelDown < 0.14 && Math.abs(analog) > 0.45) g.change(Math.sign(analog))
+    reset()
+  }
+  wheel.onpointercancel = wheel.onlostpointercapture = reset
   let crashes = 0,
     gas = false,
     notice = 0,

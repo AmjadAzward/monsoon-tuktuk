@@ -14,7 +14,7 @@ The route connects Pettah, Fort, Galle Face, Colombo Port, Kandy, Nuwara Eliya, 
 
 ## Playing on a phone or tablet
 
-Use either orientation. Tap the left or right arrow to change one lane, or swipe on the road. Hold **Brake** for a normal stop or hold the road. In manual mode hold **Gas** while you steer with your other thumb. For a slide, hold **E-Brake** and steer at speed. Tap a destination by the GPS to choose your exit. If you change orientation, lift and press the pedals again.
+Use either orientation. Hold a steering arrow for precise positioning and release to hold your line. Tap from a lane centre or swipe on the road to change lanes. Hold **Brake** for a normal stop or hold the road. In manual mode hold **Gas** while you steer with your other thumb. For a slide, hold **E-Brake** and steer at speed. Tap a destination by the GPS to choose your exit. If you change orientation, lift and press the pedals again.
 
 ## Navigation
 
@@ -31,13 +31,14 @@ Select a vehicle on the title screen, then choose **Start ride**. Your browser r
 | Bike | 1 | 165 km/h | Quick steering and a narrow profile |
 | Van | 6 | 115 km/h | Slower acceleration and extra room for groups |
 
-Each accepted lane change automatically flashes the matching rear indicator and cockpit arrow twice. The pickup prompt shows the group size. Each extra passenger adds Rs 15 to the base fare, up to Rs 330 before premiums, demand and tips. Group bookings count as one trip, and the career log counts everyone you deliver.
+Crossing a lane marking while steering or tapping to change lanes automatically flashes the matching rear indicator and cockpit arrow twice. The pickup prompt shows the group size. Each extra passenger adds Rs 15 to the base fare, up to Rs 330 before premiums, demand and tips. Group bookings count as one trip, and the career log counts everyone you deliver.
 
 In career mode the vehicle accelerates automatically. Move left for the first passenger and brake when the yellow prompt appears. Keep holding until the pickup changes to a green destination. Release the brake, avoid traffic and drive through the marked green lane before time runs out.
 
 | Action | Keyboard | Touch |
 | --- | --- | --- |
-| Steer one lane | Left / Right or A / D | Tap a lane arrow or swipe horizontally |
+| Steer continuously | Hold Left / Right or A / D | Hold a steering arrow, drag the wheel or tilt |
+| Change one lane | Tap from a lane centre | Tap from a lane centre or swipe horizontally |
 | Accelerate | Hold W or Up | Hold Gas in manual mode |
 | Chase or cockpit view | C | Camera button |
 | Brake | Hold Down or S | Hold Brake or hold the road |
@@ -105,6 +106,7 @@ npm run check:touch
 Keep the development server at `http://localhost:5173/` for the browser checks. The scene and mobile checks also accept a `URL` environment variable, including a trailing slash. The ride checks use development-only simulation access for deterministic collisions. The rules tests run without a server.
 
 - The scene check saves screenshots to the system temporary directory or `SHOTS`. It exercises camera controls, fullscreen, WebGPU where available and forced WebGL 2.
+- Run `node scripts/filtering.mjs` against the development server to check precise steering with a keyboard, touch arrows, wheel and simulated tilt.
 - The ride checks cover steering, braking, fares, timers, collisions, pause, stored preferences, replay and PNG export.
 - The feature checks cover the garage, cockpit, changing weather, free rides, local career progress and score sharing between two browser contexts.
 - The vehicle check tests each selection, cockpit, pickup, replay and the saved selection. Locally it advances the simulation through each drop-off with traffic cleared.
@@ -148,7 +150,7 @@ Each crash dents the vehicle and reduces top speed by 14% up to 28%. Two hits kn
 
 ### Grip and braking
 
-Rain reduces steering grip and increases braking distance. Hills affect acceleration, and the suspension reacts to bumps, braking and impacts. Hold **Shift** or **E-Brake** for emergency braking. Change lanes under emergency braking above 36 km/h to initiate a drift, then release to recover grip. The ride remains lane-based.
+Rain reduces steering grip and increases braking distance. Hills affect acceleration, and the suspension reacts to bumps, braking and impacts. Hold **Shift** or **E-Brake** for emergency braking. Change lanes under emergency braking above 36 km/h to initiate a drift, then release to recover grip. You can hold a position between lanes. The clearance hint measures the tighter side of a gap in centimetres. Two adjacent cars leave 1.62 m for a 0.78 m bike or a 1.31 m tuk-tuk. The 1.82 m car and 1.90 m van need more room. Clear both vehicles in a tight gap to earn two near misses and an extra multiplier step, capped at ×8.
 
 ### Passenger requests
 
@@ -162,7 +164,7 @@ Rival taxis compete for later pickups worth Rs 260 or more. Watch their pink GPS
 
 ### Mobile and business
 
-Open Settings for wheel steering, tilt or vibration. Re-centre the wheel or phone between lane changes. Tilt calibrates when driving begins and may require permission each session. Devices without sensor access retain touch controls. To install, use the browser’s install or Add to Home Screen command. Load the production build online and wait for “Offline play ready” in Settings. Leaderboards still require a connection.
+Open Settings for wheel steering, tilt or vibration. Re-centre the wheel or phone to stop moving sideways. Tilt calibrates when driving begins and may require permission each session. Devices without sensor access retain touch controls. To install, use the browser’s install or Add to Home Screen command. Load the production build online and wait for “Offline play ready” in Settings. Leaderboards still require a connection.
 
 Career → Dealership & fleet lets you buy one business vehicle per type, hire a driver, pause shifts and collect income. The four personal driving choices stay available. Each driver accumulates up to eight hours of earnings. The wallet, fleet and cabin trim are saved in this browser.
 

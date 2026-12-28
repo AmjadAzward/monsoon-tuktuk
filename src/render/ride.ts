@@ -146,7 +146,7 @@ export function rigVehicles(scene: T.Scene, tuk: T.Group, game: Drive) {
       for (const part of model.children) if (part.userData.fine) part.visible = v.ahead < 34
     }
 
-    const turn = home ? 0 : T.MathUtils.clamp((x - game.lane * laneWidth) * 0.65, -1, 1)
+    const turn = home ? 0 : T.MathUtils.clamp(game.steeringAngle * 0.65, -1, 1)
     const bump = home ? 0 : game.suspension
     const shake = home ? 0 : Math.max(0, game.grace - 1.54) * 0.42
     original.visible = game.vehicle === 'Tuk-tuk'

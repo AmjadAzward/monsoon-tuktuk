@@ -31,6 +31,7 @@ export type Vehicle = {
   blockade: boolean
   parked: boolean
   live: boolean
+  pair?: { cleared: number }
   closest: number
   passed: boolean
 }
@@ -76,6 +77,60 @@ export class Drive {
   emergency = false
   wet = 0
   lateral = 0
+  // The traffic lane is a reference for AI and signals only during manual steering.
+  private manualLine = false
+  private digital = 0
+  private analog = 0
+  private pressTime = 0
+  private tapLane: number | null = null
+  // Measure the opening between the current body edges, including partial merges.
+  get gapHint() {
+    let nearest = Infinity,
+      hint = ''
+    for (const a of this.fleet) {
+      if (!a.live || a.passed || a.ahead > 32 || a.track * laneWidth >= this.x) continue
+      for (const b of this.fleet) {
+        if (!b.live || b.passed || b.track * laneWidth <= this.x) continue
+        const ahead = Math.max(a.ahead, b.ahead)
+        if (ahead >= nearest || ahead > 32 || Math.abs(a.ahead - b.ahead) > half[a.kind] + half[b.kind])
+          continue
+        const left = a.track * laneWidth + width[a.kind],
+          right = b.track * laneWidth - width[b.kind]
+        const offset = (left + right) / 2 - this.x
+        if (Math.abs(offset) > 1.25 || right - left > 3.2) continue
+        nearest = ahead
+        const spare = right - left - 2 * this.spec.width
+        hint =
+          spare <= 0
+            ? 'Gap too narrow'
+            : Math.abs(offset) > spare / 2
+              ? 'Centre gap ' + (offset > 0 ? '→' : '←')
+              : 'Clearance · ' + Math.floor((spare / 2 - Math.abs(offset)) * 100) + ' cm'
+      }
+    }
+    return hint
+  }
+  get steeringAngle() {
+    return this.manualLine ? -this.lateral * 0.32 : this.x - this.lane * laneWidth
+  }
+  steer(value: number, allowTap = true) {
+    if (this.mode !== 'driving' || this.world || value === this.digital) return
+    const old = this.digital
+    this.digital = value
+    if (value) {
+      this.pressTime = this.elapsed
+      this.tapLane =
+        !old && (!this.manualLine || Math.abs(this.x - this.lane * laneWidth) < 0.08) ? this.lane : null
+    } else if (allowTap && this.tapLane !== null && this.elapsed - this.pressTime < 0.14) {
+      this.lane = this.tapLane
+      this.manualLine = false
+      this.change(old)
+    }
+    if (!value) this.tapLane = null
+  }
+  steerAnalog(value: number) {
+    this.analog = this.mode === 'driving' ? Math.max(-1, Math.min(1, value)) : 0
+  }
   drift = 0
   suspension = 0
   private springVelocity = 0
@@ -87,15 +142,27 @@ export class Drive {
     const speed = this.speed
     const steering = this.response * this.spec.steering
     const grip = 1 - this.wet * Math.min(0.36, speed / 85)
-    const delta = this.lane * laneWidth - this.x
-    const desired = Math.max(-10, Math.min(10, 11 * delta)) * steering
+    const input = this.digital || this.analog
+    if (input) this.manualLine = true
+    const delta = this.manualLine ? input : this.lane * laneWidth - this.x
+    const desired = (this.manualLine ? delta * 3.6 : Math.max(-10, Math.min(10, 11 * delta))) * steering
     // The rear tyres regain grip progressively after a handbrake turn.
     const sliding = this.emergency && speed > 10 && Math.abs(delta) > 0.15
     this.drift +=
       ((sliding ? Math.sign(delta) : 0) - this.drift) * (1 - Math.exp(-dt * (sliding ? 14 : 4)))
-    const response = (30 * grip) / (1 + Math.abs(this.drift) * 3)
+    const response = ((this.manualLine && !input ? 90 : 30) * grip) / (1 + Math.abs(this.drift) * 3)
     this.lateral += (desired - this.lateral) * (1 - Math.exp(-dt * response))
-    this.x = Math.max(-4, Math.min(4, this.x + this.lateral * dt))
+    const edge = 1.5 * laneWidth - this.spec.width
+    this.x = Math.max(-edge, Math.min(edge, this.x + this.lateral * dt))
+    if (Math.abs(this.x) === edge) this.lateral = 0
+    if (this.manualLine) {
+      const lane = Math.round(this.x / laneWidth) || 0
+      if (lane !== this.lane) {
+        this.signalStart = this.elapsed
+        this.signalSide = Math.sign(lane - this.lane)
+        this.lane = lane
+      }
+    }
     // Damped suspension absorbs road seams and the weight shift under braking.
     const surface = Math.sin(this.distance * 1.5) * 0.013 * Math.min(1, speed / 12)
     this.springVelocity += ((surface - this.suspension) * 610 - 22 * this.springVelocity) * dt
@@ -371,6 +438,7 @@ export class Drive {
         speed: parked ? 0 : 4.5 + lane * 0.6,
         cruise: kind === 'Bike' ? 7.35 : kind === 'Bus' ? 3.9 : 4.5 + lane * 0.6,
         live: true,
+        pair: undefined,
         closest: 99,
         passed: false,
       })
@@ -381,14 +449,22 @@ export class Drive {
       this.world.pulse = direction * 0.22
       return
     }
-    const next = Math.max(-1, Math.min(1, this.lane + direction))
-    if (next === this.lane || this.mode !== 'driving') return
+    if (this.mode !== 'driving') return
+    const origin = this.manualLine ? this.x / laneWidth : this.lane
+    const next = Math.max(
+      -1,
+      Math.min(1, direction > 0 ? Math.floor(origin + 0.03) + 1 : Math.ceil(origin - 0.03) - 1),
+    )
+    if ((next - origin) * direction <= 0) return
+    this.manualLine = false
     this.signalStart = this.elapsed
-    this.signalSide = Math.sign(next - this.lane)
+    this.signalSide = Math.sign(next - origin)
     if (this.fares.onboard && Math.abs(this.x - this.lane * laneWidth) > 1) this.fares.roughness += 0.08
     this.lane = next
   }
   pause() {
+    this.digital = this.analog = 0
+    this.tapLane = null
     this.emergency = this.brake = this.gas = false
     if (this.mode === 'paused') this.mode = 'driving'
     else if (this.mode === 'driving') this.mode = 'paused'
@@ -492,6 +568,7 @@ export class Drive {
 
     this.handle(dt, previousSpeed)
     let farthest = 0
+    let alongside: Vehicle | undefined
     for (const v of this.fleet) {
       if (!v.live) continue
       traffic(this, v, dt, travel)
@@ -506,6 +583,13 @@ export class Drive {
       const gap = Math.abs(this.x - v.track * laneWidth) - width[v.kind] - this.spec.width
       if (Math.abs(v.ahead) < end) {
         v.closest = Math.min(v.closest, gap)
+        // Link both sides only while simultaneously inside a tight, clear gap.
+        if (!this.grace && !v.passed && !v.pair && v.closest >= 0 && gap < 0.87) {
+          if (alongside && (this.x - v.track * laneWidth) * (this.x - alongside.track * laneWidth) < 0) {
+            alongside.pair = v.pair = { cleared: 0 }
+            alongside = undefined
+          } else alongside = v
+        }
         if (gap < 0 && !this.grace) {
           v.live = false
           this.crashes++
@@ -535,9 +619,10 @@ export class Drive {
         this.passes++
         if (!this.grace && v.closest >= 0 && v.closest < 0.87) {
           this.near++
-          this.multiplier = Math.min(8, this.multiplier + 1)
+          const filtered = v.pair && ++v.pair.cleared === 2
+          this.multiplier = Math.min(8, this.multiplier + (filtered ? 2 : 1))
           this.points += 40 * this.multiplier
-          this.announce('Near miss · ×' + this.multiplier)
+          this.announce((filtered ? 'Clean gap · ×' : 'Near miss · ×') + this.multiplier)
         }
       }
     }

@@ -74,7 +74,13 @@ export function instruments(game: Drive) {
     get('tank').classList.toggle('low', game.fuel < 240)
     set(
       'notice',
-      game.mode === 'paused' ? 'Paused' : game.noticeTime ? game.notice : game.horn ? 'Beep!' : '',
+      game.mode === 'paused'
+        ? 'Paused'
+        : game.noticeTime
+          ? game.notice
+          : game.horn
+            ? 'Beep!'
+            : game.gapHint,
     )
     set(
       'advice',

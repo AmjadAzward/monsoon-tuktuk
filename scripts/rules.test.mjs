@@ -908,3 +908,109 @@ test('island GPS keeps the roundabout centre clear', () => {
   assert.ok(path.every((p) => Math.hypot(p.x - 100, p.z) > 5))
   assert.ok(meters > 250)
 })
+
+function advanceRoad(g, steps) {
+  for (let i = 0; i < steps; i++) g.tick(0.01)
+}
+test('held steering crosses a stripe, signals, then holds the line without snapping', () => {
+  const g = road()
+  g.steer(1)
+  advanceRoad(g, 40)
+  assert.equal(g.indicator, 0)
+  advanceRoad(g, 14)
+  assert.equal(g.indicator, 1)
+  g.steer(0)
+  advanceRoad(g, 15)
+  const position = g.x
+  assert.ok(position > 1.72 && position < 2)
+  advanceRoad(g, 60)
+  assert.ok(Math.abs(g.x - position) < 0.001 && Math.abs(g.steeringAngle) < 0.001)
+  g.steer(-1)
+  advanceRoad(g, 17)
+  assert.equal(g.indicator, -1)
+  g.pause()
+  g.pause()
+  advanceRoad(g, 30)
+  assert.ok(g.x > 1.2 && g.x < 1.5)
+  g.change(-1)
+  advanceRoad(g, 70)
+  assert.ok(Math.abs(g.x) < 0.01)
+})
+test('partial analog steering is proportional and vehicle edges stay inside the road', () => {
+  for (const vehicle of rides) {
+    const g = road()
+    g.vehicle = vehicle
+    g.steerAnalog(0.25)
+    advanceRoad(g, 50)
+    g.steerAnalog(0)
+    advanceRoad(g, 30)
+    assert.ok(g.x > 0.3 && g.x < 0.6)
+    g.steerAnalog(-1)
+    advanceRoad(g, 200)
+    assert.ok(Math.abs(g.x + 1.5 * 3.44 - g.spec.width) < 0.001)
+  }
+})
+test('tap changes lanes, cancelled hold does not complete the lane change', () => {
+  const g = road()
+  g.steer(1)
+  advanceRoad(g, 5)
+  g.steer(0)
+  advanceRoad(g, 90)
+  assert.ok(Math.abs(g.x - 3.44) < 0.01)
+  g.steer(-1)
+  advanceRoad(g, 8)
+  g.steer(0, false)
+  advanceRoad(g, 50)
+  assert.ok(g.x > 3 && g.x < 3.4)
+})
+test('two adjacent cars admit a bike and tuk-tuk, and block wider vehicles', () => {
+  for (const vehicle of rides) {
+    const g = road()
+    g.vehicle = vehicle
+    g.manual = true
+    g.steer(1)
+    advanceRoad(g, Math.round(1.72 / (0.036 * g.spec.steering)) + 2)
+    g.steer(0)
+    advanceRoad(g, 20)
+    assert.ok(Math.abs(g.x - 1.72) < 0.04)
+    for (const lane of [0, 1]) {
+      const v = g.spawn(lane, 6, 'Car')
+      v.speed = v.cruise = 4
+    }
+    const fits = vehicle === 'Bike' || vehicle === 'Tuk-tuk'
+    assert.match(g.gapHint, fits ? /Clearance/ : /too narrow/)
+    g.speed = 17
+    advanceRoad(g, 100)
+    if (fits) {
+      assert.equal(g.crashes, 0)
+      assert.equal(g.near, 2)
+      assert.equal(g.multiplier, 4)
+      assert.match(g.notice, /Clean gap/)
+      advanceRoad(g, 10)
+      assert.equal(g.near, 2)
+    } else {
+      assert.equal(g.crashes, 1)
+      assert.equal(g.near, 0)
+      assert.equal(g.multiplier, 1)
+    }
+  }
+})
+
+test('gap guidance uses moving body edges and distinguishes a car from a van', () => {
+  const g = road()
+  g.spawn(0, 15, 'Car')
+  const right = g.spawn(1, 15, 'Bike')
+  right.track = 3.16 / 3.44
+  g.x = (0.91 + 3.16 - 0.39) / 2
+  g.vehicle = 'Car'
+  assert.match(g.gapHint, /Clearance/)
+  g.vehicle = 'Van'
+  assert.equal(g.gapHint, 'Gap too narrow')
+  right.track = 2.5 / 3.44
+  g.vehicle = 'Tuk-tuk'
+  assert.equal(g.gapHint, 'Gap too narrow')
+  g.vehicle = 'Bike'
+  assert.match(g.gapHint, /Centre gap/)
+  right.track = 1
+  assert.match(g.gapHint, /Clearance/)
+})
