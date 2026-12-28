@@ -107,6 +107,19 @@ export function rigVehicles(scene: T.Scene, tuk: T.Group, game: Drive) {
         3,
       )
       model.children.at(-1)!.userData.blink = s
+      if (kind !== 'Bike' || s === 1) {
+        glow(
+          model,
+          kind === 'Bike' ? 0 : s * 0.65,
+          kind === 'Bike' ? 0.98 : 0.69,
+          -half[kind] - 0.06,
+          0xfff3cf,
+          2.8,
+          1.45,
+          2.2,
+        )
+        model.children.at(-1)!.userData.headlight = true
+      }
     }
     list.push(model)
     scene.add(model)
@@ -139,16 +152,19 @@ export function rigVehicles(scene: T.Scene, tuk: T.Group, game: Drive) {
       const model = assigned.get(v) ?? acquire(v.kind)
       model.visible = true
       assigned.set(v, model)
+      const reverse = game.incoming(v)
       roadView.place(
         model,
         v.ahead,
         v.track * laneWidth,
         0,
-        v.signal > 0 ? 0 : (v.track - v.target) * 0.19,
+        reverse ? Math.PI : v.signal > 0 ? 0 : (v.track - v.target) * 0.19,
         game.departing.includes(v) ? game.departureSection : undefined,
       )
       for (const part of model.children)
         if (part instanceof T.Sprite) {
+          part.visible = part.userData.headlight ? reverse : !reverse
+          if (!part.visible || part.userData.headlight) continue
           const blink = part.userData.blink
           if (blink)
             part.visible =

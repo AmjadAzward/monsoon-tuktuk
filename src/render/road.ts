@@ -26,6 +26,7 @@ export function wetRoad(map: T.Texture, low: boolean) {
   const mat = new T.MeshBasicNodeMaterial()
   const p = vec2(uv().x.mul(32).sub(16), float(20).sub(uv().y.mul(160)))
   const daylight = uniform(0)
+  const twoWay = uniform(0)
   const visibleAhead = uniform(150)
   const footprint = uniform(new T.Vector2(1, 1))
   const crossingAhead = uniform(0)
@@ -51,9 +52,12 @@ export function wetRoad(map: T.Texture, low: boolean) {
     .sub(smoothstep(0.045, 0.06, abs(x.sub(5.05))))
     .mul(approach.oneMinus())
   const light = sin(track.y.mul(0.53)).mul(0.35).add(0.62)
+  const divider = smoothstep(0.055, 0.085, abs(p.x.sub(1.72)))
+    .oneMinus()
+    .mul(twoWay)
   const lines = vec3(0.31, 0.345, 0.365)
     .mul(lane)
-    .add(vec3(0.98, 0.49, 0.04).mul(border))
+    .add(vec3(0.98, 0.56, 0.06).mul(border.add(divider)))
     .mul(wear)
     .mul(light)
   const asphalt = vec3(0.028, 0.048, 0.071).mul(detail.b).mul(light)
@@ -140,6 +144,7 @@ export function wetRoad(map: T.Texture, low: boolean) {
   road.add(mirror.target)
   return {
     road,
+    twoWay,
     shape,
     travel,
     crossingAhead,

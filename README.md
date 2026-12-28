@@ -48,7 +48,7 @@ In career mode the vehicle accelerates automatically. Move left for the first pa
 
 A missed pickup or expired fare costs the fare. Close passes increase the score multiplier up to 8×. Collisions reset it and take one heart. Three collisions without repair end the run. Faster trips with fewer impacts, hard braking and sudden changes of direction earn larger tips.
 
-**Free ride** starts with manual throttle. Hold Gas, W or Up to move and release to coast. Explore without deadlines, fuel use or a crash limit. Pause and choose **End ride** to finish. Change the throttle mode and steering response in Settings.
+**Free ride** starts with manual throttle. Keep left of the gold divider. The right lane carries oncoming traffic, marked red on GPS. Check for a gap before turning right or entering the service bay. Hold Gas, W or Up to move and release to coast. Explore without deadlines, fuel use or a crash limit. Pause and choose **End ride** to finish. Change the throttle mode and steering response in Settings.
 
 Press Space or tap Horn to ask the nearest driver ahead to signal and move aside. If both lanes are blocked, the driver watches for a gap for 2.5 seconds. Vehicles wait at occupied crossings and buses finish their stops before merging. Buses stop on the left. Pedestrians wait on the curb when you approach at speed or police are chasing you. If you slow down to let someone cross, the passenger clock freezes while they walk. You control the brakes throughout the ride, including just after pickup. Career runs start with 1,200 m of fuel. Each delivery restores up to 400 m. An empty tank limits speed to about 32 km/h until the next delivery.
 

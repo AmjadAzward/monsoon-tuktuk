@@ -1,11 +1,11 @@
 import type { Drive, Vehicle } from './drive'
-import { lineAt, nextLight, phaseAt } from './lights.ts'
+import { lineAt, nextLight, phaseAt, signalSpacing, firstLine } from './lights.ts'
 import { half as radius, width, laneWidth } from './road-fleet.ts'
 
 // Reserve both lanes during a merge. Front and rear checks include a
 // closing-speed margin and leave the player time to react to the indicator.
 function openLane(g: Drive, v: Vehicle, lane: number, yielding: boolean) {
-  if (Math.abs(lane) > 1) return false
+  if (Math.abs(lane) > 1 || (g.twoWay && lane === 1)) return false
   // A driver moving out of our lane may respond at closer range than one cutting in.
   if (yielding) {
     if (v.ahead <= radius[v.kind] + g.spec.length || lane === g.lane) return false
@@ -37,7 +37,12 @@ function filterBike(g: Drive, v: Vehicle, dt: number) {
   ) {
     for (const side of [-1, 1]) {
       const other = v.lane + side
-      if (Math.abs(other) > 1 || !neighbours.some((o) => o.lane === other && o.speed < 4)) continue
+      if (
+        (g.twoWay && other === 1) ||
+        Math.abs(other) > 1 ||
+        !neighbours.some((o) => o.lane === other && o.speed < 4)
+      )
+        continue
       const line = v.lane + 0.5 * side
       if (
         neighbours.every(
@@ -63,8 +68,32 @@ function filterBike(g: Drive, v: Vehicle, dt: number) {
   if (v.track === v.lane) v.filterSide = 0
 }
 
+// Reverse traffic uses signed speed so collisions, passing and the camera
+// all use the same longitudinal coordinates as the forward fleet.
+function approach(g: Drive, v: Vehicle, dt: number, travel: number) {
+  const nose = g.distance - travel + v.ahead - radius[v.kind]
+  const index = Math.floor((nose - firstLine) / signalSpacing)
+  let clear = Infinity
+  if (index >= 0 && phaseAt(index, g.elapsed) !== 'green') clear = nose - lineAt(index)
+  if (g.crossing && nose > g.crossAt) clear = Math.min(clear, nose - g.crossAt - 2)
+  for (const o of g.fleet) {
+    if (!o.live || o.lane !== 1 || o.ahead >= v.ahead) continue
+    clear = Math.min(clear, v.ahead - o.ahead - radius[v.kind] - radius[o.kind] - 2)
+  }
+  // Leave room for a stopped player at the repair bay.
+  if (v.ahead > 0 && g.x > laneWidth - width[v.kind] - g.spec.width - 0.25)
+    clear = Math.min(clear, v.ahead - radius[v.kind] - g.spec.length - 1)
+  const target = Math.min(10, Math.sqrt(9 * Math.max(0, clear - 0.4)))
+  v.braking = -v.speed > target
+  v.speed = -Math.min(
+    Math.max(0, clear - 0.2) / Math.max(dt, 0.0001),
+    Math.max(0, -v.speed + Math.max(-5 * dt, Math.min(2.8 * dt, target + v.speed))),
+  )
+}
+
 export function traffic(g: Drive, v: Vehicle, dt: number, travel: number) {
   if (v.parked) return
+  if (g.incoming(v)) return approach(g, v, dt, travel)
   filterBike(g, v, dt)
   v.cooldown = Math.max(0, v.cooldown - dt)
   // The player moved this step but the other vehicles still have their previous offsets.
@@ -89,6 +118,8 @@ export function traffic(g: Drive, v: Vehicle, dt: number, travel: number) {
       }
     }
   }
+  let slowerAhead = false
+  let clearance = Infinity
   for (const o of g.fleet) {
     if (o === v || !o.live || o.ahead <= v.ahead) continue
     if (v.filterSide || o.filterSide) {
@@ -96,6 +127,8 @@ export function traffic(g: Drive, v: Vehicle, dt: number, travel: number) {
     } else if (o.lane !== v.lane && o.lane !== v.target && o.target !== v.lane && o.target !== v.target)
       continue
     const space = o.ahead - v.ahead - radius[o.kind] - radius[v.kind]
+    clearance = Math.min(clearance, space)
+    if (space < 18 && o.speed + 1 < v.cruise) slowerAhead = true
     desired = Math.min(desired, Math.max(0, (space - 2) * 0.75 + o.speed * 0.75))
     if (space < 1.5) desired = 0
   }
@@ -108,15 +141,15 @@ export function traffic(g: Drive, v: Vehicle, dt: number, travel: number) {
   // Clear amber only when there isn't room to brake before the line.
   const stopping = light === 'red' || (light === 'amber' && gap >= v.speed ** 2 / 10)
   if (stopping) desired = Math.min(desired, Math.sqrt(7 * Math.max(0, gap - 0.8)))
-  const blocked = desired < v.cruise - 1
   const yielding = v.yieldUntil > g.elapsed && v.lane === g.lane
   const atStop = v.kind === 'Bus' && v.lane === -1 && gapToStop < 11
   const atCrossing = g.crossing > 0 && Math.abs(world - g.crossAt) < 14
   const overtaking =
     !v.cooldown &&
-    (v.kind === 'Bus'
-      ? v.lane !== -1 && blocked && world > 115
-      : v.kind !== 'Tractor' && (blocked || world > 115))
+    slowerAhead &&
+    !stopping &&
+    v.kind !== 'Tractor' &&
+    (v.kind !== 'Bus' || (v.lane !== -1 && world > 115))
   if (
     v.lane === v.target &&
     !v.filterSide &&
@@ -150,5 +183,7 @@ export function traffic(g: Drive, v: Vehicle, dt: number, travel: number) {
   }
   v.braking = desired < v.speed - 0.3 || v.speed < 0.3
   v.speed += Math.max(-dt * 5, Math.min(dt * 2.8, desired - v.speed))
+  // Hard clearance cap protects stationary queues during sudden braking.
+  if (dt > 0) v.speed = Math.min(v.speed, Math.max(0, clearance - 0.5) / dt)
   if (stopping && dt > 0) v.speed = Math.min(v.speed, Math.max(0, gap - 0.2) / dt)
 }

@@ -74,7 +74,7 @@ export function gps(game: Drive) {
           x(v.ahead) + v.track * 5,
           y(v.ahead),
           v.parked ? 3 : 2,
-          v.parked ? '#ff9d37' : v.braking ? '#ff6767' : '#d4ebf1',
+          game.incoming(v) ? '#ff7068' : v.parked ? '#ff9d37' : v.braking ? '#ff6767' : '#d4ebf1',
         )
       }
     if (game.serviceAhead < span) {

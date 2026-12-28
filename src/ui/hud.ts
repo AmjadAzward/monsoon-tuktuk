@@ -139,6 +139,7 @@ export function instruments(game: Drive) {
             ? 'Free ride · ' + game.passes + ' passed'
             : '',
       )
+    if (game.twoWay && game.x > 1.72 && !game.canService) set('advice', 'Oncoming lane · Keep left')
     const signal = get('light')
     signal.hidden = !game.lightVisible
     if (game.lightVisible) {

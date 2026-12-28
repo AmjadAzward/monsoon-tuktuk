@@ -138,6 +138,7 @@ async function init() {
       return
     }
     roadView.update(game.route, game.distance)
+    asphalt.twoWay.value = game.twoWay ? 1 : 0
     asphalt.shape()
     route(game.route, game.distance, (prefs.cockpit || !!game.chase) && game.mode !== 'home', daylight)
     asphalt.daylight.value = daylight

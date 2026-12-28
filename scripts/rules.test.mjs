@@ -1442,3 +1442,41 @@ test('City and Classic guide the fare through a fork independently of steering',
     assert.equal(g.fareExit, undefined)
   }
 })
+
+test('Free ride keeps oncoming traffic separate and makes room at service stops', () => {
+  const g = new Drive()
+  g.start(true)
+  const bike = g.fleet[0]
+  assert.ok(g.incoming(bike))
+  g.tick(0.01)
+  assert.ok(bike.ahead < 43)
+  g.x = 3.44
+  g.lane = 1
+  g.honk()
+  assert.equal(bike.yieldUntil, 0)
+  for (let i = 0; i < 620; i++) g.tick(0.01)
+  assert.equal(g.crashes, 0)
+  assert.ok(bike.ahead > 2 && bike.ahead < 6)
+  g.x = g.lane = 0
+  for (let i = 0; i < 180; i++) g.tick(0.01)
+  assert.ok(bike.ahead < 0)
+  g.start()
+  assert.equal(g.twoWay, false)
+  assert.ok(g.fleet[0].speed > 0)
+})
+
+test('drivers hold a clear lane and never pass into oncoming traffic', () => {
+  const g = road()
+  g.twoWay = true
+  g.free = true
+  g.manual = true
+  g.distance = 165
+  const car = g.spawn(0, 44, 'Car')
+  car.cooldown = 0
+  g.tick(0.01)
+  assert.equal(car.target, 0)
+  g.spawn(0, 55, 'Car', true)
+  g.tick(0.01)
+  assert.equal(car.target, -1)
+  assert.ok(car.signal > 0)
+})

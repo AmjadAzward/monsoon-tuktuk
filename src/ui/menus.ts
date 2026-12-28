@@ -79,7 +79,9 @@ export function menus(game: Drive, sky: CanvasImageSource, apply: () => void) {
       prefs.response,
       game.vehicle,
       city,
+      free && !explore,
     )
+    if (game.twoWay) game.announce('Keep left · Oncoming traffic on right', 4)
     if (explore) {
       game.world = new World()
       game.world.x = -3
@@ -99,7 +101,7 @@ export function menus(game: Drive, sky: CanvasImageSource, apply: () => void) {
       : city
         ? 'Stop in yellow for pickup and in green for drop-off. No fare countdown. End the shift whenever you like.'
         : free
-          ? 'Explore without deadlines or a crash limit. End the ride whenever you like.'
+          ? 'Keep left. Traffic in the right lane approaches you. End the ride whenever you like.'
           : 'Complete 3 fares in 3 minutes for Rs 300 plus 10 points per second left. Stop in yellow, drive through green. Three crashes end the shift.'
     if (!explore)
       el('paused').querySelector('p')!.textContent +=

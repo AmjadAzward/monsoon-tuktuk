@@ -211,6 +211,10 @@ export class Drive {
   get timeBonus() {
     return this.classicWin ? Math.floor(this.shiftRemaining) * 10 : 0
   }
+  twoWay = false
+  incoming(v: Vehicle) {
+    return this.twoWay && v.lane === 1 && !v.blockade && !v.parked
+  }
   free = false
   manual = false
   gas = false
@@ -279,7 +283,7 @@ export class Drive {
     if (this.world || this.wanted < 3 || this.blockade) return
     // Block one lane with advance warning and leave two escape routes.
     const ahead = Math.max(65, this.speed * 2)
-    const lane = [0, -1, 1].find(
+    const lane = (this.twoWay ? [0, -1] : [0, -1, 1]).find(
       (side) =>
         !this.fleet.some((v) => v.live && v.lane === side && Math.abs(v.ahead - ahead) < 10) &&
         (this.free || side !== this.fares.side),
@@ -415,7 +419,7 @@ export class Drive {
     const ahead = index * districtLength + 36 - this.distance
     if (ahead > 82 || this.parkedSection === index) return
     this.parkedSection = index
-    const side = index % 2 ? 1 : -1
+    const side = !this.twoWay && index % 2 ? 1 : -1
     if (
       !this.free &&
       (Math.abs(this.fares.remaining - ahead) < 15 ||
@@ -447,7 +451,14 @@ export class Drive {
     this.notice = text
     this.noticeTime = duration
   }
-  start(free = false, manual = free, response = 1, vehicle: Ride = this.vehicle, city = false) {
+  start(
+    free = false,
+    manual = free,
+    response = 1,
+    vehicle: Ride = this.vehicle,
+    city = false,
+    twoWay = free,
+  ) {
     const start = this.route.start
     Object.assign(this, new Drive(), { wet: this.wet })
     if (start) this.route = new Route(start)
@@ -455,10 +466,11 @@ export class Drive {
     this.city = city
     this.fares.first(vehicle, this)
     this.free = free
+    this.twoWay = twoWay && free
     this.manual = manual
     this.response = response
     this.mode = 'driving'
-    this.spawn(1, 22, 'Bike')
+    this.spawn(1, this.twoWay ? 43 : 22, 'Bike')
     this.spawn(0, 38, 'Car')
     this.spawn(-1, 63, 'Bus')
     this.spawn(1, 84, 'Car')
@@ -481,7 +493,7 @@ export class Drive {
         dwell: 0,
         braking: false,
         stop: Math.ceil((this.distance + ahead - 74) / 148.8) * 148.8 + 74,
-        speed: parked ? 0 : 4.5 + lane * 0.6,
+        speed: parked ? 0 : this.twoWay && lane === 1 ? -9 : 4.5 + lane * 0.6,
         cruise:
           kind === 'Bike'
             ? 7.35
@@ -516,6 +528,7 @@ export class Drive {
       if (
         !v.live ||
         v.parked ||
+        this.incoming(v) ||
         v.ahead <= 0 ||
         v.ahead > 76 ||
         v.passed ||
@@ -661,7 +674,7 @@ export class Drive {
         v.live = false
         continue
       }
-      farthest = Math.max(farthest, v.ahead)
+      if (!this.incoming(v)) farthest = Math.max(farthest, v.ahead)
       const end = half[v.kind] + this.spec.length
       const gap = Math.abs(this.x - v.track * laneWidth) - width[v.kind] - this.spec.width
       if (Math.abs(v.ahead) < end) {
@@ -697,7 +710,7 @@ export class Drive {
           }
         }
       }
-      if (!v.passed && v.ahead < -end) {
+      if (!this.incoming(v) && !v.passed && v.ahead < -end) {
         v.passed = true
         this.passes++
         if (!this.grace && v.closest >= 0 && v.closest < 0.87) {
@@ -726,14 +739,17 @@ export class Drive {
     this.roadside()
     const crowded = this.congested
     const spacing = crowded ? 12 : 27 - 12 * this.difficulty
+    if (this.twoWay && !this.fleet.some((v) => v.live && v.lane === 1 && v.ahead > 46)) {
+      this.spawn(1, 94, Math.random() < 0.5 ? 'Car' : 'Van')
+    }
     if (farthest < 94 - spacing) {
-      const lane = Math.floor(Math.random() * 3) - 1
+      const lane = Math.floor(Math.random() * (this.twoWay ? 2 : 3)) - 1
       const open = (side: number) =>
         !this.fleet.some((v) => v.live && (v.lane === side || v.target === side) && v.ahead > 79)
       if (open(lane)) {
         this.spawn(lane, 94, trafficKind(this.route.district(this.distance + 94).scene, Math.random()))
         // A second queue leaves a lane for overtaking during the commute.
-        const other = lane === 1 ? 0 : 1
+        const other = this.twoWay ? -1 - lane : lane === 1 ? 0 : 1
         if (crowded && open(other) && Math.random() < 0.6) this.spawn(other, 91, 'Car')
       }
     }
