@@ -20,13 +20,21 @@ export function steering(g: Drive) {
     if (g.world) g.world.analog = analog
     else g.steerAnalog(analog)
   }
+  let wheelPointer: number | undefined
   function reset() {
+    wheelPointer = undefined
     neutral = undefined
     g.steerAnalog(0)
     move(0)
     if (g.world) g.world.analog = 0
   }
-  mode.value = read('steering') === 'wheel' ? 'wheel' : 'buttons'
+  const sensor = window.DeviceOrientationEvent as typeof DeviceOrientationEvent & {
+    requestPermission?: () => Promise<string>
+  }
+  const saved = read('steering')
+  // Restoring a preference must never trigger a permission prompt on page load.
+  const restoreTilt = saved === 'tilt' && sensor
+  mode.value = restoreTilt ? 'tilt' : saved === 'wheel' ? 'wheel' : 'buttons'
   function apply() {
     reset()
     tilt = mode.value === 'tilt'
@@ -36,26 +44,31 @@ export function steering(g: Drive) {
       : mode.value === 'wheel'
         ? 'Drag gently to steer. Release to hold your line.'
         : ''
-    save('steering', mode.value)
   }
   apply()
-  mode.onchange = async () => {
+  if (saved === 'tilt' && !restoreTilt) info.textContent = 'Tilt unavailable. Use buttons or the wheel.'
+  let pending = Boolean(restoreTilt && sensor.requestPermission)
+  async function selectMode(restoring = false) {
+    pending = false
     if (mode.value === 'tilt') {
       try {
-        const sensor = window.DeviceOrientationEvent as typeof DeviceOrientationEvent & {
-          requestPermission?: () => Promise<string>
-        }
         if (!sensor || (sensor.requestPermission && (await sensor.requestPermission()) !== 'granted'))
           throw Error()
       } catch {
+        if (mode.value !== 'tilt') return
         mode.value = 'buttons'
+        save('steering', mode.value)
+        if (g.mode === 'driving') g.announce('Tilt unavailable · Use arrows', 3)
         apply()
         info.textContent = 'Tilt unavailable. Use buttons or the wheel.'
         return
       }
     }
+    if (restoring) return
     apply()
+    save('steering', mode.value)
   }
+  mode.onchange = () => selectMode()
   addEventListener('deviceorientation', (e) => {
     if (!tilt || g.mode !== 'driving' || e.gamma === null || e.beta === null) return
     const angle = ((screen.orientation?.angle ?? 0) * Math.PI) / 180
@@ -70,26 +83,31 @@ export function steering(g: Drive) {
     move((2 * (e.clientX - box.left)) / box.width - 1)
   }
   wheel.onpointerdown = (e) => {
+    if (g.mode !== 'driving' || wheelPointer !== undefined) return
+    wheelPointer = e.pointerId
     wheelDown = g.elapsed
     wheelStart = g.intendedX
     wheel.setPointerCapture(e.pointerId)
     drag(e)
   }
   wheel.onpointermove = (e) => {
-    if (wheel.hasPointerCapture(e.pointerId)) drag(e)
+    if (wheelPointer === e.pointerId && wheel.hasPointerCapture(e.pointerId)) drag(e)
   }
-  wheel.onpointerup = () => {
+  wheel.onpointerup = (e) => {
+    if (wheelPointer !== e.pointerId) return
     if (!g.world && g.elapsed - wheelDown < 0.12) g.aimAt(wheelStart + analog * 0.43)
     reset()
   }
-  wheel.onpointercancel = wheel.onlostpointercapture = reset
+  wheel.onpointercancel = wheel.onlostpointercapture = (e) => {
+    if (wheelPointer === e.pointerId) reset()
+  }
   let crashes = 0,
     gas = false,
     notice = 0,
     speed = 0
-  return () => {
+  function feedbackFrame() {
     if (g.mode !== 'driving') {
-      if (analog || neutral !== undefined) reset()
+      if (wheelPointer !== undefined || analog || neutral !== undefined) reset()
     } else if (feedback.checked) {
       const ms =
         g.crashes > crashes
@@ -105,5 +123,11 @@ export function steering(g: Drive) {
     gas = g.gas
     notice = g.noticeTime
     speed = g.speed
+  }
+  return {
+    feedback: feedbackFrame,
+    startSteering() {
+      if (pending) void selectMode(true)
+    },
   }
 }

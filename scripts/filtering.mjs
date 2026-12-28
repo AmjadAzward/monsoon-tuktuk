@@ -69,6 +69,31 @@ try {
   await p.waitForFunction(() => drive.x > 1.3)
   await tilt(0)
   await checkLine()
+  await p.reload()
+  await p.waitForSelector('body.ready')
+  assert.equal(await p.inputValue('#steering'), 'tilt')
+  await p.tap('#free')
+  await tilt(0)
+  await tilt(14)
+  assert.equal(await p.inputValue('#steering'), 'tilt')
+  await p.waitForFunction(() => drive.x > 0.6)
+  await tilt(0)
+  // A browser that requires explicit permission must wait for a user gesture.
+  await p.addInitScript(() => {
+    window.requests = 0
+    DeviceOrientationEvent.requestPermission = async () => {
+      window.requests++
+      return 'denied'
+    }
+  })
+  await p.reload()
+  await p.waitForSelector('body.ready')
+  assert.equal(await p.inputValue('#steering'), 'tilt')
+  assert.equal(await p.evaluate(() => window.requests), 0)
+  await p.tap('#free')
+  await p.waitForFunction(() => document.querySelector('#steering').value === 'buttons')
+  assert.equal(await p.evaluate(() => window.requests), 1)
+  assert.match(await p.textContent('#sensor-info'), /unavailable/)
   assert.deepEqual(errors, [])
   console.log(
     'Passenger ride holds intermediate positions with keyboard, touch, wheel and simulated tilt',

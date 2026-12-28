@@ -20,7 +20,7 @@ export function menus(game: Drive, sky: CanvasImageSource, apply: () => void) {
   dispatch(game)
   careerMenus(game)
   company()
-  const feedback = steering(game)
+  const { feedback, startSteering } = steering(game)
   picker(game)
   locations(game)
   const settings = el('settings') as HTMLDialogElement
@@ -72,6 +72,7 @@ export function menus(game: Drive, sky: CanvasImageSource, apply: () => void) {
     document.body.classList.remove('clean')
     over = false
     current = mode
+    startSteering()
     game.start(
       free,
       prefs.throttle === 'default' ? free || city : prefs.throttle === 'manual',

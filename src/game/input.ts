@@ -20,20 +20,21 @@ export function controls(game: Drive, start: () => void, pause: () => void) {
         }
     return { button, pointers }
   })
+  const arrows = [new Set<number>(), new Set<number>()]
   for (const side of [-1, 1]) {
     const button = document.getElementById(side < 0 ? 'lane-left' : 'lane-right')!
-    const key = side < 0 ? 'left' : 'right'
+    const pointers = arrows[side < 0 ? 0 : 1]
     button.onpointerdown = (e) => {
       if (game.mode !== 'driving') return
       button.setPointerCapture(e.pointerId)
-      down.add(key)
+      pointers.add(e.pointerId)
       sync()
     }
     button.onlostpointercapture =
       button.onpointercancel =
       button.onpointerup =
         (e) => {
-          if (down.delete(key)) sync(e.type === 'pointerup')
+          if (pointers.delete(e.pointerId)) sync(e.type === 'pointerup')
         }
     button.onclick = (e) => {
       if (e.detail === 0) game.nudge(side)
@@ -51,8 +52,8 @@ export function controls(game: Drive, start: () => void, pause: () => void) {
       return pointers.size > 0
     })
     const steer =
-      Number(down.has('right') || down.has('d') || down.has('arrowright')) -
-      Number(down.has('left') || down.has('a') || down.has('arrowleft'))
+      Number(arrows[1].size > 0 || down.has('d') || down.has('arrowright')) -
+      Number(arrows[0].size > 0 || down.has('a') || down.has('arrowleft'))
     if (game.world) {
       if (steer && steer !== game.world.steer) game.world.turnIntoStreet(steer)
       game.world.steer = steer
@@ -63,6 +64,7 @@ export function controls(game: Drive, start: () => void, pause: () => void) {
   }
   function reset() {
     down.clear()
+    arrows.forEach((pointers) => pointers.clear())
     game.steer(0, false)
     pedals.forEach((p) => p.pointers.clear())
     release()
