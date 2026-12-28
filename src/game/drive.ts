@@ -419,10 +419,19 @@ export class Drive {
     this.horn = Math.max(0, this.horn - dt)
     this.noticeTime = Math.max(0, this.noticeTime - dt)
     if (this.world) {
-      const w = this.world,
+      const x = this.world.x,
+        w = this.world,
         z = w.z
       w.tick(this, dt)
-      if ((z - 100) * (w.z - 100) <= 0 && z !== 100 && this.speed * 3.6 > 60) this.violation('Radar')
+      const crosses = (a: number, b: number, line: number) => (a - line) * (b - line) <= 0 && a !== line
+      if (
+        this.speed * 3.6 > 60 &&
+        ((w.x < 210 && (crosses(z, w.z, 100) || crosses(z, w.z, -125))) ||
+          crosses(x, w.x, -45) ||
+          crosses(x, w.x, 145) ||
+          crosses(x, w.x, 270))
+      )
+        this.violation('Radar')
       if (w.alley && this.chase) this.chase = Math.max(0.001, this.chase - 3 * dt)
       this.pursue(dt)
       if (!this.policeResult) w.jobs?.tick(w, this, dt)

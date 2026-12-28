@@ -1,3 +1,4 @@
+import { IslandTraffic } from './island-traffic.ts'
 import type { Drive } from './drive'
 import { directions, roads, stops, surface } from './island-routes.ts'
 export { roads }
@@ -26,6 +27,13 @@ export class World {
   navigate(index: number) {
     const target = stops[index]
     this.guide = target ? { target, route: directions(target) } : null
+  }
+  traffic = new IslandTraffic()
+  get school() {
+    return this.time % 90 < 32
+  }
+  get festival() {
+    return this.time % 90 >= 32 && this.time % 90 < 68
   }
   height = 0
   pitch = 0
@@ -80,6 +88,7 @@ export class World {
   }
   tick(g: Drive, dt: number) {
     this.time += dt
+    this.traffic.tick(this, g, dt)
     this.boost = Math.max(0, this.boost - dt)
     const v = this.velocity
     const accel =
@@ -106,6 +115,7 @@ export class World {
     const hazard = Math.hypot(hx - x, hz - z) < 4
     const alley = g.spec.width < 0.8 && z >= 100 && z <= 200 && Math.abs(Math.abs(x) - 50) < 2
     const height = surface(x, z)
+    const impact = !g.grace && this.traffic.collision(x, z, g)
     const blocked =
       height === null &&
       (Math.max(Math.abs(x), Math.abs(z)) > 207 ||
@@ -114,11 +124,14 @@ export class World {
     const barrier = x < 210 && this.gate > 0.7 && Math.abs(z + 50) < 6 && Math.abs(this.z + 50) >= 6
     const train = x < 210 && Math.abs(z + 50) < 2.5 && Math.abs(x - this.train) < 27
     if (
+      impact ||
+      Math.hypot(x - 100, z) < 3.2 ||
       blocked ||
       barrier ||
       train ||
       (hazard && this.event && Math.hypot(hx - this.x, hz - this.z) >= 4)
     ) {
+      if (impact && Math.abs(v) <= 3) g.grace = 1
       if (!g.grace && Math.abs(v) > 3) {
         g.crashes++
         g.grace = 1.5

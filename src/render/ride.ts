@@ -109,7 +109,7 @@ export function rigVehicles(scene: T.Scene, tuk: T.Group, game: Drive) {
   }
   let follow = 0
   const blade = new T.Vector3(0, -0.244, 0.97).normalize()
-  return (cam: T.PerspectiveCamera, dt: number) => {
+  const update = (cam: T.PerspectiveCamera, dt: number) => {
     const home = game.mode === 'home'
     const chase = pursue(dt)
     const block = game.blockade
@@ -185,4 +185,5 @@ export function rigVehicles(scene: T.Scene, tuk: T.Group, game: Drive) {
     cam.lookAt(follow * 0.88, 1.71, 0)
     cam.updateProjectionMatrix()
   }
+  return Object.assign(update, { templates })
 }

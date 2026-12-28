@@ -74,6 +74,12 @@ export function islandHUD(g: Drive, set: (id: string, s: string) => void) {
     card.classList.toggle('aboard', f.onboard)
     card.classList.remove('urgent')
   }
+  c.fillStyle = '#badaeb'
+  for (const v of w.traffic.cars) c.fillRect(v.x - 4, v.z - 4, 8, 8)
+  c.fillStyle = '#4ae2b1'
+  c.beginPath()
+  c.arc(100, 0, 10, 0, Math.PI * 2)
+  c.fill()
   c.translate(w.x, w.z)
   c.rotate(-w.yaw)
   c.fillStyle = 'white'
@@ -107,13 +113,19 @@ export function islandHUD(g: Drive, set: (id: string, s: string) => void) {
     'notice',
     g.noticeTime
       ? g.notice
-      : w.bell
-        ? 'Rail crossing · Wait'
-        : Math.hypot(w.x - w.site[0], w.z - w.site[1]) < 34
-          ? events[w.event]
-          : w.boost
-            ? 'Boost ' + Math.ceil(w.boost) + 's'
-            : '',
+      : Math.hypot(w.x - 100, w.z) < 30
+        ? 'Roundabout · Keep left'
+        : w.school && Math.hypot(w.x + 100, w.z - 65) < 32
+          ? 'School traffic · Slow down'
+          : w.festival && Math.hypot(w.x, w.z + 100) < 45
+            ? 'Festival procession'
+            : w.bell
+              ? 'Rail crossing · Wait'
+              : Math.hypot(w.x - w.site[0], w.z - w.site[1]) < 34
+                ? events[w.event]
+                : w.boost
+                  ? 'Boost ' + Math.ceil(w.boost) + 's'
+                  : '',
   )
   set(
     'advice',

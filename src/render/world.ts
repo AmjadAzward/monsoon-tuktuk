@@ -2,7 +2,8 @@ import * as T from 'three/webgpu'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { roads, shops, places, type World } from '../game/world'
 import { pass, stops, surface } from '../game/island-routes'
-export function island(env: T.Texture | null) {
+import type { Kind } from '../game/drive'
+export function island(env: T.Texture | null, templates: Record<Kind, T.Group>) {
   const scene = new T.Scene(),
     cam = new T.PerspectiveCamera(60, 1, 0.1, 650)
   scene.background = new T.Color(0xb9e7ff)
@@ -248,6 +249,98 @@ export function island(env: T.Texture | null) {
   shape(0xdeb772, 26, 0.12, 150, 32, 0.38, 28)
   shape(0xdeb772, 190, 0.12, 49, 15, 0.38, 54)
 
+  // Keep pedestrians on the pavement, with the station crowd tied to train arrivals.
+  shape(dark, 100, 0.02, 0, 11, 0.02, 11, new T.CylinderGeometry(1, 1, 1, 40))
+  shape(white, 100, 0.23, 0, 3, 0.46, 3, new T.CylinderGeometry(1, 1, 1, 32))
+  shape(0x489354, 100, 0.55, 0, 2.8, 0.6, 2.8, new T.CylinderGeometry(1, 1, 1, 32))
+  shape(0x6c5037, 100, 2, 0, 0.4, 4, 0.4)
+  shape(0x1c7651, 100, 4, 0, 2.6, 2, 2.6, round)
+  for (let i = 0; i < 16; i++) {
+    const t = (i * Math.PI) / 8
+    shape(gold, 100 + 4 * Math.cos(t), 0.07, 4 * Math.sin(t), 0.28, 0.05, 0.28)
+  }
+  label('School', -114, 6, 65)
+  shape(white, -119, 3, 62, 12, 6, 27)
+  shape(red, -119, 6, 62, 14, 1, 29)
+  for (let i = 0; i < 7; i++) shape(dark, -112.9, 3, 52 + i * 3, 0.1, 2, 2)
+  label('Station', -173, 6, -59)
+  shape(white, -166, 0.4, -56, 39, 0.8, 5)
+  shape(0x387784, -166, 4.5, -56, 39, 0.4, 5)
+  for (let i = 0; i < 5; i++) shape(dark, -184 + i * 9, 2, -58, 0.2, 4, 0.2)
+  for (let i = 0; i < 20; i++)
+    shape([red, gold, white][i % 3], -37 + i * 4, 5, -110, 0.75, 1.2, 0.75, round)
+  const people = new T.InstancedMesh(cube, new T.MeshStandardMaterial(), 42 * 4)
+  people.frustumCulled = false
+  scene.add(people)
+  const temp = new T.Object3D(),
+    tint = new T.Color()
+  function crowd(w: World) {
+    let count = 0
+    function person(x: number, z: number, y: number, color: number, phase: number) {
+      const stride = 0.16 * Math.sin(phase)
+      function part(c: number, a: number, b: number, d: number, sx: number, sy: number, sz: number) {
+        temp.position.set(x + a, y + b, z + d)
+        temp.scale.set(sx, sy, sz)
+        temp.updateMatrix()
+        people.setMatrixAt(count, temp.matrix)
+        people.setColorAt(count++, tint.setHex(c))
+      }
+      part(dark, -0.12, 0.36, stride, 0.17, 0.72, 0.19)
+      part(dark, 0.12, 0.36, -stride, 0.17, 0.72, 0.19)
+      part(color, 0, 1.06, 0, 0.54, 0.75, 0.38)
+      part(0x9e613b, 0, 1.62, 0, 0.32, 0.39, 0.34)
+    }
+    for (let i = 0; i < 12; i++) {
+      if (w.school) person(-110 - (i % 2), 47 + ((i * 2 + w.time * 0.9) % 32), 0, white, w.time * 6 + i)
+      if (w.festival)
+        person(
+          -38 + ((i * 5 + w.time * 1.7) % 75),
+          -110 - (i % 2),
+          0,
+          [gold, red, white][i % 3],
+          w.time * 7 + i,
+        )
+      if (w.gate || i < 3)
+        person(-182 + i * 2.8, -56 + Math.sin(w.time + i), 0.8, i % 2 ? gold : 0x4488b8, w.time * 3 + i)
+    }
+    people.count = count
+    people.instanceMatrix.needsUpdate = true
+    if (people.instanceColor) people.instanceColor.needsUpdate = true
+  }
+  const motors = new Map<number, T.Group>()
+  function traffic(w: World) {
+    for (const v of w.traffic.cars) {
+      let model = motors.get(v.id)
+      if (w.range(v) > 115) {
+        if (model) model.visible = false
+        continue
+      }
+      if (!model) {
+        model = templates[v.kind].clone()
+        motors.set(v.id, model)
+        scene.add(model)
+        for (const m of model.children)
+          if (m instanceof T.Mesh && m.material.name === 'Lacquer') {
+            m.material = m.material.clone()
+            m.material.color.setHex([red, 0x089981, white, gold, 0x324268][v.id % 5])
+          }
+        for (const side of [-1, 1]) {
+          const lamp = moving(gold, model, side * v.width * 0.8, 0.82, v.half + 0.09, 0.19, 0.13, 0.09)
+          lamp.userData.side = side
+          const brake = moving(red, model, side * v.width * 0.6, 0.68, v.half + 0.09, 0.24, 0.13, 0.09)
+          brake.userData.brake = true
+        }
+      }
+      model.visible = true
+      model.position.set(v.x, surface(v.x, v.z) ?? 0, v.z)
+      model.rotation.y = v.yaw
+      for (const m of model.children) {
+        if (m.userData.side) m.visible = m.userData.side === v.signal && w.time % 0.54 < 0.27
+        if (m.userData.brake) m.visible = v.braking
+      }
+    }
+  }
+
   const train = new T.Group()
   scene.add(train)
   for (let i = -2; i <= 2; i++) {
@@ -278,6 +371,8 @@ export function island(env: T.Texture | null) {
     scene.add(new T.Mesh(mergeGeometries(parts), new T.MeshStandardMaterial({ color })))
   batch.clear()
   return (w: World, player: T.Object3D, aspect: number, high: boolean, renderer: T.WebGPURenderer) => {
+    crowd(w)
+    traffic(w)
     falls.children.forEach((m, i) => (m.position.y = 36 - ((i * 13 + w.time * 18) % 35)))
     marker.visible = !!w.jobs || !!w.guide
     if (marker.visible) {
@@ -293,6 +388,7 @@ export function island(env: T.Texture | null) {
     }
     gates.forEach((a) => (a.rotation.z = (1 - w.gate) * 1.56))
     train.position.set(w.train, 0, -50)
+    train.visible = Math.abs(w.train) < 242
     hazards.forEach((h, i) => {
       h.visible = i === w.event
       h.position.set(w.site[0], 0, w.site[1])

@@ -864,7 +864,13 @@ test('island routes connect all stops and never cut diagonally through a city bl
       assert.equal(path.at(-1).x, stop.x)
       assert.equal(path.at(-1).z, stop.z)
       for (let i = 1; i < path.length; i++)
-        assert.ok(path[i].x > 200 || path[i].x === path[i - 1].x || path[i].z === path[i - 1].z)
+        assert.ok(
+          Math.hypot(path[i].x - 100, path[i].z) < 7 ||
+            Math.hypot(path[i - 1].x - 100, path[i - 1].z) < 7 ||
+            path[i].x > 200 ||
+            path[i].x === path[i - 1].x ||
+            path[i].z === path[i - 1].z,
+        )
     }
   }
 })
@@ -875,4 +881,30 @@ test('hill road joins two city streets, climbs and stays continuous through ever
   assert.equal(surface(300, 0), 42)
   assert.equal(surface(300, 25), null)
   for (const p of pass) assert.ok(Math.abs(surface(p.x, p.z) - p.y) < 1e-6)
+})
+
+test('island traffic passes, merges, uses the hill road and avoids the central island and closed tracks', () => {
+  const g = road(),
+    w = (g.world = new World())
+  g.free = true
+  let merged = false,
+    peak = false
+  const passing = new Set()
+  for (let i = 0; i < 1800; i++) {
+    g.tick(0.05)
+    for (const car of w.traffic.cars) {
+      if (car.offset > 2) passing.add(car.id)
+      if (passing.has(car.id) && car.offset < 0.1) merged = true
+      if (car.x > 310) peak = true
+      assert.ok(Math.hypot(car.x - 100, car.z) > 3)
+      if (w.gate === 1 && car.x < 210) assert.ok(Math.abs(car.z + 50) > 5)
+    }
+  }
+  assert.ok(merged && peak)
+  assert.ok(w.traffic.cars.some((v) => v.speed > 2))
+})
+test('island GPS keeps the roundabout centre clear', () => {
+  const { path, meters } = directions({ x: 100, z: -150 })({ x: 100, z: 100 })
+  assert.ok(path.every((p) => Math.hypot(p.x - 100, p.z) > 5))
+  assert.ok(meters > 250)
 })

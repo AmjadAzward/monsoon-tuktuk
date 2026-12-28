@@ -173,3 +173,5 @@ Run `npm run build`, then `npm run preview` and `npm run check:offline` to test 
 Open the location picker and select Island taxi to earn career fares on the free-steering map. Follow the GPS line and stop inside the yellow pickup and green destination rings. Release the pedals or hold the emergency brake to stay still. Tap the booking for the full route, fare and passenger dialogue. End the shift from Pause to bank earnings. Island shifts are excluded from the lane leaderboard.
 
 For a self-guided drive, pick a Free drive GPS destination before launching Explore island. The ten stops include Mirissa, Negombo, Jaffna, Dambulla, Arugam Bay and Nuwara Eliya. The eastern hill road connects two junctions via three hairpins and a 42 m summit. Locations are fictionalized and compressed.
+
+Island traffic follows left-hand circuits through the coast, hills and city. Drivers slow for school traffic, the festival and rail gates. More impatient buses can signal, overtake and merge when there is space. Honk to ask the closest driver ahead to move over. Keep left around the planted roundabout. Radar checks also cover east–west routes and the pass.

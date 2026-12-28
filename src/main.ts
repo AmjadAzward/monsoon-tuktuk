@@ -123,7 +123,7 @@ async function init() {
     }
     redraw = false
     if (game.world) {
-      explore ??= island(art.env)
+      explore ??= island(art.env, vehicles.templates)
       vehicles(cam, dt)
       fitLights()
       hud()

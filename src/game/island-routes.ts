@@ -118,6 +118,23 @@ export function directions(target: Point) {
       p = next.get(p)!
       path.push(p)
     }
-    return { path, meters: distance(from, path[0]) + costs.get(path[0])! }
+    // Replace the junction centre with a clockwise arc around the planted island.
+    const center = path.findIndex((p) => p.x === 100 && p.z === 0)
+    if (center >= 0) {
+      const entry = path[center - 1] ?? from,
+        exit = path[center + 1]
+      if (exit) {
+        const start = Math.atan2(entry.z, entry.x - 100),
+          end = Math.atan2(exit.z, exit.x - 100)
+        const arc = (end - start + Math.PI * 2) % (Math.PI * 2)
+        const steps = Math.max(1, Math.ceil(arc * 4))
+        const points = Array.from({ length: steps + 1 }, (_, i) => {
+          const t = start + (arc * i) / steps
+          return { x: 100 + 6 * Math.cos(t), z: 6 * Math.sin(t) }
+        })
+        path.splice(center, 1, ...points)
+      }
+    }
+    return { path, meters: path.reduce((n, p, i) => n + distance(i ? path[i - 1] : from, p), 0) }
   }
 }
