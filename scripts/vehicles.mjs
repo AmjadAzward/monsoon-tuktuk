@@ -55,6 +55,8 @@ try {
       await p.evaluate(() => {
         for (let frame = 0; frame < 2700 && drive.fares.onboard; frame++) {
           drive.fleet.forEach((v) => (v.live = false))
+          // Line up with the suggested fork before moving to the drop-off lane.
+          drive.aimAt((drive.fareExit ?? drive.fares.side) * 3.44)
           drive.tick(1 / 90)
         }
       })

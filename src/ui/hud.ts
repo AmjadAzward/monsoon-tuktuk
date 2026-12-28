@@ -1,6 +1,6 @@
 import { islandHUD } from './island'
 import { gps } from './gps'
-import { districts, districtLength } from '../game/route'
+import { districts } from '../game/route'
 import { Drive, classicGoal, classicBonus, laneWidth, escapeSpeed, captureSeconds } from '../game/drive'
 export function instruments(game: Drive) {
   const get = (id: string) => document.getElementById(id)!
@@ -118,19 +118,14 @@ export function instruments(game: Drive) {
     if (game.city && f.onboard)
       set('advice', inLane ? 'Brake in the green zone' : side + ' lane · Stop in green')
     // Give the turn instruction before the drop-off lane hint to avoid accidental detours.
-    if (
-      game.ranked &&
-      f.onboard &&
-      game.junctionAhead > 0 &&
-      game.junctionAhead <= 50 &&
-      f.destinationAt >= (game.section + 1) * districtLength
-    ) {
-      const exits = game.route.exits(game.section)
-      const branch = exits.findIndex((id) => districts[id].stops.some((stop) => stop === f.name))
-      const next = branch < 0 ? 1 : branch
+    const exit = game.fareExit
+    if (exit !== undefined) {
+      const next = exit + 1
+      const district = districts[game.route.exits(game.section)[next]]
       const instruction = ['Turn left', 'Stay centre', 'Turn right'][next]
       set('guide', ['↰', '↑', '↱'][next])
-      set('advice', instruction + ' · ' + districts[exits[next]].name)
+      set('direction', instruction + ' · ' + Math.ceil(game.junctionAhead) + ' m')
+      set('advice', instruction + ' · ' + district.name)
     }
     const idle = game.manual && game.speed < 0.3 && !game.gas
     if (game.free || idle)

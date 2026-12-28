@@ -49,6 +49,23 @@ export class Drive {
   get junctionAhead() {
     return this.section * districtLength + forkStart - this.distance
   }
+  // Recommend an exit only when the passenger needs the next district or beyond.
+  // The steering preview stays independent so the driver can still take a detour.
+  get fareExit(): Turn | undefined {
+    if (
+      this.world ||
+      this.free ||
+      !this.fares.onboard ||
+      this.junctionAhead <= 0 ||
+      this.junctionAhead > 60
+    )
+      return
+    const target = Math.floor(this.fares.destinationAt / districtLength)
+    if (target <= this.section) return
+    const exits = this.route.exits(this.section)
+    const district = this.route.at(target)
+    return exits[0] === district ? -1 : exits[2] === district ? 1 : 0
+  }
   // At the split, active steering wins. A released wheel follows the part of
   // the road the vehicle occupies, including a touch drag still settling.
   get exitDirection(): Turn {

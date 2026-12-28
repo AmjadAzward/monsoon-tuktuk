@@ -49,13 +49,18 @@ export function gps(game: Drive) {
     line('#51dafa', 4, ...path)
     // Preview the branch under the wheels without changing the fare or route.
     if (game.junctionAhead > 0 && game.junctionAhead <= 60) {
-      const branch = []
-      for (let s = forkStart; s <= districtLength; s += 2)
-        branch.push(
-          70 + (game.route.offset(game.section) + game.exitDirection * fork(s) - origin) * 1.18,
-          y(game.junctionAhead + s - forkStart),
-        )
-      line('#ffd148', 4, ...branch)
+      const branch = (turn: number) => {
+        const points = []
+        for (let s = forkStart; s <= districtLength; s += 2)
+          points.push(
+            70 + (game.route.offset(game.section) + turn * fork(s) - origin) * 1.18,
+            y(game.junctionAhead + s - forkStart),
+          )
+        return points
+      }
+      const exit = game.fareExit
+      if (exit !== undefined) line('#38edb0', 9, ...branch(exit))
+      line('#ffd148', 4, ...branch(game.exitDirection))
     }
     const dot = (xx: number, yy: number, r: number, color: string) => {
       c.fillStyle = color
@@ -85,8 +90,6 @@ export function gps(game: Drive) {
       dot(x(f.remaining) + f.side * 5, y(f.remaining), 6, '#ffffff')
       dot(x(f.remaining) + f.side * 5, y(f.remaining), 4.6, f.onboard ? '#00c893' : '#ffb404')
     }
-    if (game.chase)
-      dot(70, 109 - game.capture * 6, 4.5, Math.floor(game.elapsed * 3) % 2 ? '#ff544b' : '#517bff')
     // Cross-section of the road with lane stripes and the actual vehicle footprint.
     c.fillStyle = '#132637'
     c.fillRect(12, 103, 116, 10)
@@ -94,6 +97,9 @@ export function gps(game: Drive) {
     for (const offset of [-1.72, 1.72]) c.fillRect(69 + offset * 11, 103, 2, 10)
     c.fillStyle = '#ffd148'
     c.fillRect(70 + (game.x - game.spec.width) * 11, 105, game.spec.width * 22, 6)
+    // Keep the pursuit marker clear of the lane strip and the player arrow.
+    if (game.chase)
+      dot(43 + game.capture * 14, 96, 4.5, Math.floor(game.elapsed * 3) % 2 ? '#ff544b' : '#517bff')
     const xx = 70 + game.x * 1.18
     c.beginPath()
     c.moveTo(xx, 83)

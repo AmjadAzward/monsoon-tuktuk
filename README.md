@@ -18,7 +18,7 @@ Use either orientation. Hold a steering arrow for precise positioning and releas
 
 ## Navigation
 
-The GPS shows the road ahead, nearby police and the passenger pickup (gold) or drop-off (green). Steer left or right at the split with A/D, arrows, drag, wheel or tilt. With steering released, the vehicle follows its position on the road. Stay in the centre to continue straight. A detour keeps the original passenger destination and adds time for extra distance.
+At a fork, green marks the recommended exit for your passenger and yellow previews where your steering will take you. The GPS shows the road ahead, nearby police and the passenger pickup (gold) or drop-off (green). Steer left or right at the split with A/D, arrows, drag, wheel or tilt. With steering released, the vehicle follows its position on the road. Stay in the centre to continue straight. A detour keeps the original passenger destination and adds time for extra distance.
 
 ## First ride
 

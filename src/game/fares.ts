@@ -100,6 +100,7 @@ export class Fares {
       this.dropAt += change
       if (this.onboard) {
         this.remaining += change
+        if (change > 0 && !game.chase) game.announce('Detour · +' + Math.round(change) + ' m')
         const extra = Math.ceil(Math.max(0, change) / game.cruise)
         this.seconds += extra
         this.budget += extra

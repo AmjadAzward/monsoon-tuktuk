@@ -28,6 +28,20 @@ try {
   assert.match(await page.textContent('#trip-type'), /6 seats/)
   assert.doesNotMatch(await page.textContent('#trip-type'), /Island/)
   await page.tap('#accept')
+  await page.waitForSelector('body[data-mode=driving]')
+  if (await page.evaluate(() => !!window.drive)) {
+    await page.evaluate(() => {
+      drive.distance = 75
+      drive.fares.onboard = true
+      drive.fares.remaining = drive.fares.destinationAt - drive.distance
+      drive.aimAt(3.44)
+    })
+    await page.waitForFunction(() => drive.exitDirection === 1 && drive.fareExit === 0)
+    await page.waitForFunction(
+      () => document.querySelector('#direction').textContent === 'Stay centre · 38 m',
+    )
+    assert.equal(await page.textContent('#guide'), '↑')
+  }
   await page.tap('#toggle')
   await page.tap('#paused .quit')
   await page.tap('#again')
@@ -41,6 +55,7 @@ try {
   await page.tap('#job')
   assert.match(await page.textContent('#trip-route'), /Mirissa → Lotus Tower/)
   await page.tap('#accept')
+  await page.waitForSelector('body[data-mode=driving]')
   if (await page.evaluate(() => !!window.drive)) {
     await page.evaluate(() => {
       drive.world.z = 125

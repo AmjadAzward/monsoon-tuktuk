@@ -1420,3 +1420,25 @@ test('Classic freezes on pause and expires without a bonus, other modes have no 
     assert.equal(g.fares.money, 0)
   }
 })
+
+test('City and Classic guide the fare through a fork independently of steering', () => {
+  for (const city of [true, false]) {
+    const g = road()
+    g.city = city
+    g.distance = forkStart - 0.05
+    assert.equal(g.fareExit, undefined)
+    g.fares.onboard = true
+    g.fares.remaining = g.fares.destinationAt - g.distance
+    g.steer(1)
+    assert.equal(g.exitDirection, 1)
+    assert.equal(g.fareExit, 0)
+    g.speed = 10
+    g.tick(0.01)
+    assert.equal(g.fareExit, undefined)
+    assert.match(g.notice, /Detour/)
+    g.distance += districtLength - 10
+    assert.equal(g.fareExit, 0)
+    g.free = true
+    assert.equal(g.fareExit, undefined)
+  }
+})
