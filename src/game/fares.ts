@@ -36,7 +36,8 @@ export class Fares {
             ? 30
             : 0
     this.price = Math.round((this.price + premium) * this.surge)
-    this.rival = this.serial > 0 && this.price >= 260 ? Math.min(10, this.seconds * 0.8) : 0
+    this.rival =
+      !game.city && this.serial > 0 && this.price >= 260 ? Math.min(10, this.seconds * 0.8) : 0
     this.rider = ['Nila', 'Dilan', 'Zara', 'Amal', 'Meera'][this.serial % 5]
     this.message =
       this.category === 'Airport transfer'
@@ -158,7 +159,7 @@ export class Fares {
       game.light !== 'green' &&
       game.lightAhead < game.stoppingDistance + 30 &&
       (game.brake || game.speed < 0.5)
-    if (!waiting && !game.crossing) this.seconds -= dt
+    if (!game.city && !waiting && !game.crossing) this.seconds -= dt
     if (this.rival && !this.onboard && !waiting && !game.crossing) {
       this.rival = Math.max(0, this.rival - dt)
       if (!this.rival) {
@@ -168,10 +169,12 @@ export class Fares {
       }
     }
     const inZone = Math.abs(this.remaining) <= 6 && Math.abs(game.x - this.side * 3.44) < 1.13
+    // City fares wait for a stop at both markers, even when coasting to rest.
+    const stopped = game.speed < 0.65 && (game.city ? !game.chase : game.brake)
     if (this.seconds <= 0 || this.remaining < -6) {
       game.announce(this.onboard ? 'Fare missed' : 'Passenger missed')
       this.next(game)
-    } else if (inZone && !this.onboard && game.brake && game.speed < 0.65) {
+    } else if (inZone && !this.onboard && stopped) {
       this.rival = 0
       this.onboard = true
       this.accepted = true
@@ -180,12 +183,11 @@ export class Fares {
       this.side = -this.side
       this.remaining = this.dropAt - game.distance
       this.budget = this.seconds = Math.ceil(this.remaining / game.cruise + 12 - game.difficulty * 5)
-      game.announce(greeting + ' · Release brake', 1.9)
-    } else if (inZone && this.onboard) {
+      game.announce(greeting + (game.city ? ' · ' + this.name : ' · Release brake'), 1.9)
+    } else if (inZone && this.onboard && (!game.city || stopped)) {
       this.completed++
       this.passengers += this.party
       const fast = this.seconds / this.budget
-      const tip = Math.round(this.price * (0.18 + 0.55 * fast) * Math.max(0, 1 - this.roughness))
       this.lastStars = Math.max(
         1,
         Math.min(
@@ -195,6 +197,9 @@ export class Fares {
           ),
         ),
       )
+      const tip = game.city
+        ? Math.round(this.price * 0.04 * this.lastStars)
+        : Math.round(this.price * (0.18 + 0.55 * fast) * Math.max(0, 1 - this.roughness))
       this.stars += this.lastStars
       this.lastTip = tip
       this.money += this.price + tip

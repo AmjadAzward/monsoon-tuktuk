@@ -132,7 +132,7 @@ export function islandHUD(g: Drive, set: (id: string, s: string) => void) {
   set('camera-info', '')
   set('score', String(g.crashes))
   set('combo', 'hits')
-  set('lives', w.city ? 'City taxi' : jobs ? 'Island taxi' : 'Explore')
+  set('lives', jobs ? 'Island taxi' : 'Explore')
   set('speed', (w.velocity < 0 ? 'R ' : '') + Math.round(g.speed * 3.6))
   set('area', w.landmark.name)
   set('tank', 'Fuel ' + Math.ceil(g.fuel / 12) + '%')

@@ -148,7 +148,6 @@ export function controls(game: Drive, start: () => void, pause: () => void) {
   screen.orientation?.addEventListener('change', reset)
   window.addEventListener('pagehide', reset)
   document.getElementById('again')!.addEventListener('click', reset)
-  document.getElementById('start')!.onclick = () => start()
   document.getElementById('toggle')!.onclick = () => {
     reset()
     pause()

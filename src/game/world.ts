@@ -24,7 +24,6 @@ const sites = [
   [155, 100],
 ]
 export class World {
-  city = false
   wet = 0
   walkers = walkers(0)
   get village() {

@@ -190,6 +190,10 @@ export class Drive {
     const load = Math.max(-0.066, Math.min(0.034, ((speed - previous) * 0.003) / Math.max(0.001, dt)))
     this.pitch += (load - this.pitch) * (1 - Math.exp(-8 * dt))
   }
+  city = false
+  get ranked() {
+    return !this.city && !this.free && !this.world
+  }
   free = false
   manual = false
   gas = false
@@ -424,11 +428,12 @@ export class Drive {
     this.notice = text
     this.noticeTime = duration
   }
-  start(free = false, manual = free, response = 1, vehicle: Ride = this.vehicle) {
+  start(free = false, manual = free, response = 1, vehicle: Ride = this.vehicle, city = false) {
     const start = this.route.start
     Object.assign(this, new Drive(), { wet: this.wet })
     if (start) this.route = new Route(start)
     this.vehicle = vehicle
+    this.city = city
     this.fares.first(vehicle, this)
     this.free = free
     this.manual = manual
@@ -637,7 +642,7 @@ export class Drive {
           this.grace = 2
           this.announce('Crash!')
           this.fares.react(this, 'Aiyo! Watch the road!')
-          if (!this.free && this.crashes >= 3) {
+          if (this.ranked && this.crashes >= 3) {
             this.mode = 'over'
             this.speed = 0
             this.grace = 0

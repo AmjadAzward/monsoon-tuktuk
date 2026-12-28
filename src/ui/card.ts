@@ -40,12 +40,7 @@ export function card(game: Drive, sky: CanvasImageSource) {
   )
   text(game.policeResult?.toUpperCase() ?? 'FINAL SCORE', 60, 243, 34, gold)
   text(game.score.toLocaleString('en-US'), 48, 397, 163, 'white', true)
-  text(
-    game.free || game.world ? 'UNRANKED' : 'PERSONAL BEST   ' + prefs.best.toLocaleString('en-US'),
-    60,
-    467,
-    37,
-  )
+  text(!game.ranked ? 'UNRANKED' : 'PERSONAL BEST   ' + prefs.best.toLocaleString('en-US'), 60, 467, 37)
   const lines = [
     ['DISTANCE', Math.floor(game.distance) + ' m'],
     ['RIDES', String(game.fares.completed)],

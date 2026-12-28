@@ -1256,3 +1256,35 @@ test('classic patrol respects the player and other traffic through a lane change
   g.start()
   assert.equal(g.patrol.bikes.length, 0)
 })
+
+test('city taxi keeps untimed street fares and waits for a stop at both markers', () => {
+  const g = road()
+  g.start(false, true, 1, 'Van', true)
+  assert.equal(g.ranked, false)
+  assert.equal(g.world, null)
+  const f = g.fares
+  const initial = f.seconds
+  f.tick(g, 30)
+  assert.equal(f.seconds, initial)
+  f.remaining = 0
+  g.x = f.side * 3.44
+  g.speed = 5
+  f.tick(g, 0.01)
+  assert.equal(f.onboard, false)
+  g.speed = 0
+  f.tick(g, 0.01)
+  assert.equal(f.onboard, true)
+  g.x = f.side * 3.44
+  f.remaining = 0
+  g.speed = 7
+  f.tick(g, 0.01)
+  assert.equal(f.completed, 0)
+  g.speed = 0
+  f.tick(g, 0.01)
+  assert.equal(f.completed, 1)
+  assert.ok(f.money > 0)
+  assert.equal(f.rival, 0)
+  g.start()
+  assert.equal(g.ranked, true)
+  assert.equal(g.city, false)
+})

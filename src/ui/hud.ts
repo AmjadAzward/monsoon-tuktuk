@@ -45,15 +45,18 @@ export function instruments(game: Drive) {
     set('guide', inLane ? '↑' : f.side < 0 ? '←' : '→')
     set('direction', action + ' ×' + f.party + ' · ' + Math.max(0, Math.round(f.remaining)) + ' m')
     set('destination', f.name)
-    set('time', Math.ceil(f.seconds) + 's')
+    set('time', game.city ? '' : Math.ceil(f.seconds) + 's')
     job.classList.toggle('aboard', f.onboard)
     job.classList.toggle('urgent', f.seconds < 5)
     set('score', game.score.toLocaleString('en-US'))
     set('combo', '×' + game.multiplier)
-    set('lives', game.free ? 'Free ride' : '♥ '.repeat(3 - game.crashes).trim())
+    set(
+      'lives',
+      game.city ? 'City taxi' : game.free ? 'Free ride' : '♥ '.repeat(3 - game.crashes).trim(),
+    )
     get('lives').setAttribute(
       'aria-label',
-      game.free ? 'Unlimited' : 3 - game.crashes + ' crashes remaining',
+      game.city ? 'City taxi' : game.free ? 'Unlimited' : 3 - game.crashes + ' crashes remaining',
     )
     set('money', 'Rs ' + f.money.toLocaleString('en-US'))
     set('fare', (f.surge > 1 ? f.surge + '× · ' : '') + 'Rs ' + f.price)
@@ -101,6 +104,8 @@ export function instruments(game: Drive) {
               ? 'Release to move'
               : 'Brake in the yellow zone',
     )
+    if (game.city && f.onboard)
+      set('advice', inLane ? 'Brake in the green zone' : side + ' lane · Stop in green')
     const idle = game.manual && game.speed < 0.3 && !game.gas
     if (game.free || idle)
       set(

@@ -141,6 +141,6 @@ export function careerMenus(game: Drive) {
   }
   entry.onsubmit = (e) => {
     e.preventDefault()
-    if (!send.disabled && game.mode === 'over' && !game.free) void load(true)
+    if (!send.disabled && game.mode === 'over' && game.ranked) void load(true)
   }
 }

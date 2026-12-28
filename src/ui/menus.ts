@@ -47,7 +47,12 @@ export function menus(game: Drive, sky: CanvasImageSource, apply: () => void) {
   )
   const guide = el('island-guide') as HTMLSelectElement
   stops.forEach((p, i) => guide.add(new Option(p.name, String(i))))
-  function start(free = false, explore = false, city = false) {
+  type Mode = 'city' | 'classic' | 'free' | 'island' | 'explore'
+  let current: Mode = 'city'
+  function start(mode: Mode) {
+    const free = mode === 'free' || mode === 'explore'
+    const explore = mode === 'island' || mode === 'explore'
+    const city = mode === 'city'
     if (settings.open) return
     if (!free && suspension()) {
       const dialog = el('suspended') as HTMLDialogElement
@@ -64,15 +69,20 @@ export function menus(game: Drive, sky: CanvasImageSource, apply: () => void) {
     }
     activate()
     document.body.classList.remove('clean')
-    game.start(free, prefs.throttle === 'default' ? free : prefs.throttle === 'manual', prefs.response)
+    current = mode
+    game.start(
+      free,
+      prefs.throttle === 'default' ? free || city : prefs.throttle === 'manual',
+      prefs.response,
+      game.vehicle,
+      city,
+    )
     if (explore) {
       game.world = new World()
-      game.world.city = city
       game.world.x = -3
       if (free) game.world.navigate(guide.selectedIndex - 1)
       if (!free) {
         game.world.jobs = new IslandJobs()
-        if (city) game.world.jobs.drop = stops[8]
         game.world.jobs.offer(game, game.world)
       }
       game.manual = true
@@ -83,9 +93,11 @@ export function menus(game: Drive, sky: CanvasImageSource, apply: () => void) {
     document.body.classList.toggle('free', free)
     el('paused').querySelector('p')!.textContent = explore
       ? 'Choose exits with Q/R/E or tap the GPS buttons. Steering cancels a turn. Brake to reverse. Stop beside P for fuel, G for repairs or F for tea. Use F or tap the shop. Camera switches to overhead.'
-      : free
-        ? 'Explore without deadlines or a crash limit. End the ride whenever you like.'
-        : 'Stop in yellow to pick up a passenger. Drive through green to collect the fare.'
+      : city
+        ? 'Stop in yellow for pickup and in green for drop-off. No fare countdown. End the shift whenever you like.'
+        : free
+          ? 'Explore without deadlines or a crash limit. End the ride whenever you like.'
+          : 'Stop in yellow to pick up a passenger. Drive through green to collect the fare.'
     el('finish').querySelector('h2')!.textContent = free ? 'Free ride complete' : 'Run complete'
     game.engine = driver.equipped.Engine
     document.body.dataset.mode = game.mode
@@ -93,18 +105,19 @@ export function menus(game: Drive, sky: CanvasImageSource, apply: () => void) {
   function pause() {
     if (!document.querySelector('dialog[open]')) game.pause()
   }
-  controls(game, start, pause)
-  el('city').onclick = () => start(false, true, true)
-  el('again').onclick = () => start(game.free, !!game.world, game.world?.city)
+  controls(game, () => start('city'), pause)
+  el('city').onclick = () => start('city')
+  el('start').onclick = () => start('classic')
+  el('again').onclick = () => start(current)
   el('island-shift').onclick = () => {
     ;(el('places') as HTMLDialogElement).close()
-    start(false, true)
+    start('island')
   }
   el('explore').onclick = () => {
     ;(el('places') as HTMLDialogElement).close()
-    start(true, true)
+    start('explore')
   }
-  el('free').onclick = () => start(true)
+  el('free').onclick = () => start('free')
   const throttle = el('throttle') as HTMLSelectElement
   const response = el('response') as HTMLSelectElement
   throttle.value = prefs.throttle
@@ -114,7 +127,7 @@ export function menus(game: Drive, sky: CanvasImageSource, apply: () => void) {
     game.manual = game.world
       ? true
       : prefs.throttle === 'default'
-        ? game.free
+        ? game.free || game.city
         : prefs.throttle === 'manual'
   }
   response.onchange = () => save('response', (game.response = prefs.response = Number(response.value)))
@@ -178,8 +191,8 @@ export function menus(game: Drive, sky: CanvasImageSource, apply: () => void) {
     if (game.mode === 'over' && !over) {
       if (game.policeResult) el('finish').querySelector('h2')!.textContent = game.policeResult
       el('rewards').textContent = bank(game)
-      el('post').hidden = game.free || !!game.world || game.distance < 1
-      if (!game.free && !game.world) prefs.best = Math.max(prefs.best, game.score)
+      el('post').hidden = !game.ranked || game.distance < 1
+      if (game.ranked) prefs.best = Math.max(prefs.best, game.score)
       save('best', prefs.best)
       refresh()
       shareCard(card(game, sky))
