@@ -92,12 +92,15 @@ export function menus(game: Drive, sky: CanvasImageSource, apply: () => void) {
     document.body.classList.toggle('exploring', explore)
     document.body.classList.toggle('free', free)
     el('paused').querySelector('p')!.textContent = explore
-      ? 'Choose exits with Q/R/E or tap the GPS buttons. Steering cancels a turn. Brake to reverse. Stop beside P for fuel, G for repairs or F for tea. Use F or tap the shop. Camera switches to overhead.'
+      ? 'Steer into an open street near the junction. Steer the other way to cancel a turn. Brake to reverse. Stop beside P for fuel, G for repairs or F for tea. Use F or tap the shop. Camera switches to overhead.'
       : city
         ? 'Stop in yellow for pickup and in green for drop-off. No fare countdown. End the shift whenever you like.'
         : free
           ? 'Explore without deadlines or a crash limit. End the ride whenever you like.'
           : 'Stop in yellow to pick up a passenger. Drive through green to collect the fare.'
+    if (!explore)
+      el('paused').querySelector('p')!.textContent +=
+        ' Steer left or right at a fork, or stay in the centre for straight ahead.'
     el('finish').querySelector('h2')!.textContent = free ? 'Free ride complete' : 'Run complete'
     game.engine = driver.equipped.Engine
     document.body.dataset.mode = game.mode

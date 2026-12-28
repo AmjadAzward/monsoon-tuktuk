@@ -13,9 +13,9 @@ export function gravel(x: number, z: number) {
   return z >= 200 && z < 307 && (Math.abs(Math.abs(x) - 100) < 7 || (Math.abs(x) < 107 && z > 293))
 }
 // Shared bounds for the driver and police, including the narrow southern alleys.
-export function onStreet(x: number, z: number, narrow: boolean) {
+export function onStreet(x: number, z: number) {
   if (gravel(x, z)) return true
-  if (narrow && z >= 100 && z <= 200 && Math.abs(Math.abs(x) - 50) < 2) return true
+  if (z >= 100 && z <= 200 && Math.abs(Math.abs(x) - 50) < 2) return true
   return (
     Math.max(Math.abs(x), Math.abs(z)) <= 207 &&
     roads.some((r) => Math.min(Math.abs(x - r), Math.abs(z - r)) < 7)
@@ -24,19 +24,40 @@ export function onStreet(x: number, z: number, narrow: boolean) {
 function direction(dx: number, dz: number, t: Turn) {
   return t ? { x: -dz * t, z: dx * t } : { x: dx, z: dz }
 }
-export function approach(p: Point, yaw: number) {
+// Signal visibility extends past the short steering window, without triggering
+// a turn or changing the stop line for crossing traffic.
+export function signalAhead(p: Point, yaw: number) {
+  const dx = -Math.sin(yaw),
+    dz = -Math.cos(yaw)
+  const vertical = Math.abs(dz) > 0.85
+  if (!vertical && Math.abs(dx) < 0.85) return
+  let nearest = Infinity
+  for (const signal of lights) {
+    const gap = vertical ? (signal.z - p.z) * Math.sign(dz) : (signal.x - p.x) * Math.sign(dx)
+    const offset = vertical ? signal.x - p.x : signal.z - p.z
+    if (Math.abs(offset) < 8 && gap >= 8 && gap <= 100) nearest = Math.min(nearest, gap)
+  }
+  if (nearest !== Infinity) return { vertical, metres: Math.max(0, Math.ceil(nearest - 11)) }
+}
+export function approach(p: Point, yaw: number, shortcuts = false) {
   const horizontal = Math.abs(Math.sin(yaw)) > 0.85
   if (!horizontal && Math.abs(Math.cos(yaw)) < 0.85) return
   const dx = horizontal ? -Math.sign(Math.sin(yaw)) : 0,
     dz = horizontal ? 0 : -Math.sign(Math.cos(yaw))
-  const x = Math.round((p.x + dx * 30) / 100) * 100,
-    z = Math.round((p.z + dz * 30) / 100) * 100
+  const z = Math.round((p.z + dz * 30) / 100) * 100
+  const alley =
+    shortcuts &&
+    (z === 100 || z === 200) &&
+    [-50, 50].find((a) =>
+      horizontal ? (a - p.x) * dx >= 8 && (a - p.x) * dx <= 26 : Math.abs(a - p.x) < 2,
+    )
+  const x = alley || Math.round((p.x + dx * 30) / 100) * 100
   const gap = (x - p.x) * dx + (z - p.z) * dz
   if (
     gap < 8 ||
     gap > 55 ||
     Math.abs((x - p.x) * dz - (z - p.z) * dx) > 8 ||
-    !roads.includes(x) ||
+    (!alley && !roads.includes(x)) ||
     (!roads.includes(z) && !(z === 300 && Math.abs(x) === 100))
   )
     return
@@ -44,7 +65,7 @@ export function approach(p: Point, yaw: number) {
     const d = direction(dx, dz, t),
       a = x + d.x * 16,
       b = z + d.z * 16
-    return Math.max(Math.abs(a), Math.abs(b)) <= 200 || gravel(a, b) || surface(a, b) !== null
+    return onStreet(a, b) || surface(a, b) !== null
   })
   return {
     x,
@@ -61,8 +82,13 @@ export function approach(p: Point, yaw: number) {
 export function path(j: NonNullable<ReturnType<typeof approach>>, turn: Turn) {
   const { x, z, dx, dz, gap } = j,
     d = direction(dx, dz, turn)
-  const a = { x: x + 3 * dz - dx * Math.min(12, gap - 1), z: z - 3 * dx - dz * Math.min(12, gap - 1) }
-  const b = { x: x + 3 * d.z + 12 * d.x, z: z - 3 * d.x + 12 * d.z }
+  // Stay inside the five-metre shortcuts at both ends of a turn.
+  const offset = Math.abs(x) === 50 ? 0.65 : 3
+  const a = {
+    x: x + offset * dz - dx * Math.min(12, gap - 1),
+    z: z - 3 * dx - dz * Math.min(12, gap - 1),
+  }
+  const b = { x: x + offset * d.z + 12 * d.x, z: z - 3 * d.x + 12 * d.z }
   const points = [a]
   if (j.ring) {
     for (let i = 0; i <= 8 * (turn + 2) - 4; i++) {

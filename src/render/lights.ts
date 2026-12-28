@@ -79,7 +79,7 @@ export function trafficLights(scene: T.Scene, game: Drive) {
     // Keep the lights overhead while the back of the vehicle clears the line.
     const index = nextLight(game.distance - 12)
     const ahead = lineAt(index) - game.distance
-    gantry.visible = game.mode !== 'home' && ahead < 105
+    gantry.visible = game.mode !== 'home' && ahead < 145
     roadView.place(gantry, ahead + 2)
     const color = phaseAt(index, game.elapsed)
     faces.red.visible = color === 'red'

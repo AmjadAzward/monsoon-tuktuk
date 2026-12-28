@@ -1,3 +1,4 @@
+import { lineAt } from '../src/game/lights.ts'
 import assert from 'node:assert/strict'
 import { chromium } from 'playwright'
 const browser = await chromium.launch({ channel: 'chromium' })
@@ -44,12 +45,12 @@ try {
   await snap('car-chase')
   assert.equal(await p.isVisible('#rear-view'), true)
   await p.keyboard.press('c')
-  await p.evaluate(() => {
-    drive.distance = 233
+  await p.evaluate((stop) => {
+    drive.distance = stop - 100
     drive.elapsed = 10
     drive.speed = 0
     drive.fleet.forEach((v) => (v.live = false))
-  })
+  }, lineAt(1))
   await p.waitForSelector('#light[data-color=green]')
   await snap('green')
   await p.waitForSelector('#capture[aria-valuenow]:visible')

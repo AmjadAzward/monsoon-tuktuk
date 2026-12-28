@@ -53,8 +53,10 @@ export function controls(game: Drive, start: () => void, pause: () => void) {
     const steer =
       Number(down.has('right') || down.has('d') || down.has('arrowright')) -
       Number(down.has('left') || down.has('a') || down.has('arrowleft'))
-    if (game.world) game.world.steer = steer
-    else game.steer(steer, allowTap)
+    if (game.world) {
+      if (steer && steer !== game.world.steer) game.world.turnIntoStreet(steer)
+      game.world.steer = steer
+    } else game.steer(steer, allowTap)
     game.emergency = down.has('shift') || emergency
     game.brake = game.emergency || brake || holding || down.has('s') || down.has('arrowdown')
     game.gas = gas || down.has('w') || down.has('arrowup')
@@ -94,9 +96,6 @@ export function controls(game: Drive, start: () => void, pause: () => void) {
     }
     if (k === ' ') game.honk()
     if (k === 'f') game.service()
-    if (k === 'q') game.plan(-1)
-    if (k === 'e') game.plan(1)
-    if (k === 'r') game.plan(0)
   })
   addEventListener('keyup', (e) => {
     down.delete(e.key.toLowerCase())

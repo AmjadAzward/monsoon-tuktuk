@@ -1,6 +1,6 @@
 import { laneWidth, half, width, trafficKind, type Kind } from './road-fleet.ts'
 import type { World } from './world.ts'
-import { Route, districtLength, junction, type Turn } from './route.ts'
+import { Route, districtLength, forkStart, type Turn } from './route.ts'
 import { vehicles, type Ride } from './vehicles.ts'
 import { traffic } from './traffic.ts'
 import { firstCrossing, chaseSeconds, lineAt, nextLight, phaseAt } from './lights.ts'
@@ -40,31 +40,19 @@ export class Drive {
   world: World | null = null
   mode: Mode = 'home'
   route = new Route()
-  plannedTurn: Turn = 0
   get section() {
     return Math.floor(this.distance / districtLength)
   }
   get junctionAhead() {
-    return this.section * districtLength + junction - this.distance
+    return this.section * districtLength + forkStart - this.distance
   }
-  get choosing() {
-    return this.junctionAhead > 0 && this.junctionAhead <= 94
-  }
-  plan(turn: Turn) {
-    if (this.mode !== 'driving') return
-    if (this.world) {
-      this.world.plan(turn)
-      if (this.world.assisted) {
-        this.signalStart = this.elapsed
-        this.signalSide = turn
-      }
-      return
-    }
-    if (!this.choosing) return
-    this.route.choose(this.section, turn)
-    this.plannedTurn = turn
-    this.signalStart = this.elapsed
-    this.signalSide = turn
+  // At the split, active steering wins. A released wheel follows the part of
+  // the road the vehicle occupies, including a touch drag still settling.
+  get exitDirection(): Turn {
+    const steering = this.digital || this.analog
+    if (Math.abs(steering) > 0.35) return steering < 0 ? -1 : 1
+    const position = this.intendedX
+    return Math.abs(position) < laneWidth / 2 ? 0 : position < 0 ? -1 : 1
   }
   vehicle: Ride = 'Tuk-tuk'
   get spec() {
@@ -290,7 +278,7 @@ export class Drive {
     return this.speed ** 2 / (2 * this.brakeForce)
   }
   get lightVisible() {
-    return this.lightAhead <= Math.max(65, this.stoppingDistance + this.speed * 1.4 + 5)
+    return this.lightAhead <= Math.max(120, this.stoppingDistance + this.speed * 1.8 + 10)
   }
   crossAt = firstCrossing
   crossed = -1
@@ -578,14 +566,13 @@ export class Drive {
       }
     }
     if (this.junctionAhead > 0 && travel >= this.junctionAhead) {
-      const turn = this.plannedTurn
-      if (!turn) this.route.choose(this.section, turn)
+      const turn = this.exitDirection
+      this.route.choose(this.section, turn)
       if (turn) {
         this.signalStart = this.elapsed
         this.signalSide = turn
       }
       if (!this.free) this.fares.reroute(this)
-      this.plannedTurn = 0
     }
     this.distance += travel
     this.points += travel * this.multiplier

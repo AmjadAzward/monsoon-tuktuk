@@ -68,7 +68,7 @@ export function island(env: T.Texture | null, templates: Record<Kind, T.Group>) 
   }
   for (const x of [-50, 50]) {
     shape(0x4c7779, x, 0, 150, 5, 0.03, 100)
-    for (const z of [110, 190]) label('Bike + Tuk', x, 4, z)
+    for (const z of [110, 190]) label('Shortcut', x, 4, z)
   }
   for (let x = -150; x <= 150; x += 100)
     for (let z = -150; z <= 150; z += 100) {

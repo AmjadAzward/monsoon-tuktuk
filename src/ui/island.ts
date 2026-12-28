@@ -1,5 +1,5 @@
 import { roads, places, shops, events } from '../game/world'
-import { color } from '../game/junctions'
+import { color, signalAhead } from '../game/junctions'
 import { pass } from '../game/island-routes'
 import type { Drive } from '../game/drive'
 export function islandHUD(g: Drive, set: (id: string, s: string) => void) {
@@ -94,29 +94,12 @@ export function islandHUD(g: Drive, set: (id: string, s: string) => void) {
   c.fill()
   c.restore()
   const j = w.junction
-  const route = jobs?.path ?? guide?.path
-  const turnIndex = j && route?.findIndex((p) => Math.hypot(p.x - j.x, p.z - j.z) < 9)
-  const out =
-    j && turnIndex !== undefined && turnIndex >= 0
-      ? route?.slice(turnIndex + 1).find((p) => Math.hypot(p.x - j.x, p.z - j.z) > 9)
-      : null
-  const recommended = j && out ? 1 + Math.sign((out.z - j.z) * j.dx - (out.x - j.x) * j.dz) : -1
-  const exits = document.getElementById('exits')!,
-    light = document.getElementById('light')!
-  exits.hidden = !j
-  if (j)
-    exits.querySelectorAll('button').forEach((b, i) => {
-      b.classList.toggle('suggested', recommended === i)
-      const label = (j.ring ? ['1st', '2nd', '3rd'] : ['Left', 'Ahead', 'Right'])[i]
-      b.disabled = !j.exits[i]
-      if (b.lastElementChild!.textContent !== label) b.lastElementChild!.textContent = label
-      b.setAttribute('aria-label', label + ' exit')
-      b.setAttribute('aria-pressed', String(w.assisted?.turn === i - 1))
-    })
-  light.hidden = !j?.signal
-  if (j?.signal) {
-    light.dataset.color = color(w.time, !!j.dz)
-    set('light-info', light.dataset.color + ' · ' + Math.max(0, Math.ceil(j.gap - 11)) + ' m')
+  const light = document.getElementById('light')!
+  const signal = signalAhead(w, w.yaw)
+  light.hidden = !signal
+  if (signal) {
+    light.dataset.color = color(w.time, signal.vertical)
+    set('light-info', light.dataset.color + ' · ' + signal.metres + ' m')
   }
   document.getElementById('gas')!.hidden = false
   const b = document.getElementById('service') as HTMLButtonElement

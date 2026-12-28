@@ -580,7 +580,7 @@ test('a collision that fills the arrest meter ends a free ride immediately', () 
   assert.equal(g.chase, 0)
 })
 
-import { junction, exitWidth, contour } from '../src/game/route.ts'
+import { junction, forkStart, exitWidth, contour } from '../src/game/route.ts'
 test('fork previews, straight reset and turns agree with the next neighbourhood for many laps', () => {
   for (const turn of [-1, 0, 1]) {
     const route = new Route()
@@ -611,8 +611,8 @@ test('a detour preserves the promised drop and adjusts the distance and time', (
   g.brake = true
   g.fares.tick(g, 0.01)
   const { name, budget, destinationAt } = g.fares
-  g.plan(-1)
-  g.distance = junction - 0.02
+  g.steer(-1)
+  g.distance = forkStart - 0.02
   g.speed = 10
   g.tick(0.01)
   assert.equal(g.route.at(1), g.route.exits(0)[0])
@@ -785,7 +785,7 @@ test('tickets cap at available funds and six points suspend paid rides for one m
     Object.assign(driver, saved)
   }
 })
-test('rivals take late pickups and a small vehicle can escape down an alley', () => {
+test('rivals take late pickups and every vehicle can use a shortcut', () => {
   const g = road()
   g.fares.rival = 0.005
   g.tick(0.01)
@@ -797,7 +797,7 @@ test('rivals take late pickups and a small vehicle can escape down an alley', ()
   w.velocity = -6
   g.vehicle = 'Van'
   g.tick(0.01)
-  assert.equal(w.z, 107)
+  assert.ok(w.z > 107)
   g.chase = 10
   g.vehicle = 'Bike'
   w.velocity = -6
@@ -1076,12 +1076,12 @@ test('city turns and all clockwise exits follow the pedals and clear the planted
         w = (g.world = new World())
       w.traffic.cars = []
       w.x = ring ? 97 : -3
-      w.z = ring ? 29 : 129
-      g.plan(t)
-      assert.ok(w.assisted)
+      w.z = ring ? 24 : 124
+      w.steer = t
       advanceRoad(g, 10)
-      assert.equal(w.z, ring ? 29 : 129)
-      for (let i = 0; i < 1300 && w.assisted; i++) {
+      assert.equal(w.z, ring ? 24 : 124)
+      w.steer = 0
+      for (let i = 0; i < 980; i++) {
         w.velocity = 7
         g.tick(0.01)
         assert.ok(Math.hypot(w.x - 100, w.z) > 5)
@@ -1091,12 +1091,14 @@ test('city turns and all clockwise exits follow the pedals and clear the planted
       assert.ok(Math.abs(w.yaw + (t * Math.PI) / 2) < 0.01)
     }
 })
-test('manual steering cancels a queued exit and crossing a red starts a pursuit', () => {
+test('opposite steering cancels a turn and crossing a red starts a pursuit', () => {
   const g = road(),
     w = (g.world = new World())
   w.traffic.cars = []
   Object.assign(w, { x: -3, z: 116, time: 13, velocity: 8 })
-  g.plan(1)
+  w.steer = 1
+  g.tick(0.01)
+  assert.equal(w.assisted?.turn, 1)
   w.steer = -1
   g.tick(0.01)
   assert.equal(w.assisted, undefined)
@@ -1203,12 +1205,14 @@ test('patrol waits behind a bus, cannot arrest through it and resumes after it c
 test('the patrol takes the driven clockwise arc and keeps backup clear of the van', () => {
   const g = road(),
     w = (g.world = new World())
-  Object.assign(w, { x: 97, z: 30 })
+  Object.assign(w, { x: 97, z: 24 })
   w.traffic.cars = []
   g.vehicle = 'Van'
   g.wanted = 2
   g.chase = 12
-  g.plan(1)
+  w.steer = 1
+  g.tick(0.01)
+  w.steer = 0
   let turned = false
   for (let i = 0; i < 880; i++) {
     w.velocity = 8
@@ -1287,4 +1291,51 @@ test('city taxi keeps untimed street fares and waits for a stop at both markers'
   g.start()
   assert.equal(g.ranked, true)
   assert.equal(g.city, false)
+})
+
+test('all street branches respond to steering without a route menu', () => {
+  for (const side of [-1, 0, 1]) {
+    for (const input of ['button', 'wheel', 'drag', 'position']) {
+      const g = road()
+      g.distance = forkStart - 0.03
+      g.speed = 10
+      const target = g.route.exits(0)[side + 1]
+      if (input === 'button') g.steer(side)
+      if (input === 'wheel') g.steerAnalog(side * 0.75)
+      if (input === 'drag') g.aimAt(3 * side)
+      if (input === 'position') g.x = side * 2.1
+      g.tick(0.01)
+      assert.equal(g.route.turn(0), side)
+      assert.equal(g.route.at(1), target)
+    }
+  }
+})
+test('signals are spaced across two districts and give earlier warnings', () => {
+  const g = road()
+  assert.equal(lineAt(1) - lineAt(0), 2 * districtLength)
+  g.distance = lineAt(1) - 120 - g.spec.length
+  assert.equal(g.lightVisible, true)
+  assert.equal(g.lightAhead, 120)
+  g.distance = lineAt(0) + districtLength - g.spec.length - 0.01
+  g.elapsed = 11
+  g.speed = 10
+  g.tick(0.01)
+  assert.equal(g.chase, 0)
+})
+
+test('steering into an island shortcut keeps a van inside its road bounds', () => {
+  const g = road(),
+    w = (g.world = new World())
+  g.vehicle = 'Van'
+  w.traffic.cars = []
+  Object.assign(w, { x: 27, z: 97, yaw: -Math.PI / 2, steer: 1 })
+  g.tick(0.01)
+  assert.equal(w.assisted?.turn, 1)
+  w.steer = 0
+  for (let i = 0; i < 580; i++) {
+    w.velocity = 8
+    g.tick(0.01)
+  }
+  assert.ok(w.alley)
+  assert.equal(g.crashes, 0)
 })

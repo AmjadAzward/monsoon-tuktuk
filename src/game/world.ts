@@ -56,14 +56,31 @@ export class World {
   offence = ''
   assisted?: ReturnType<typeof path>
   get junction() {
-    return approach(this, this.yaw)
+    return approach(this, this.yaw, true)
   }
   get yieldRing() {
     return this.traffic.cars.some((a) => Math.hypot(a.x - 100, a.z) < 10)
   }
-  plan(t: -1 | 0 | 1) {
+  // A steering input in the junction mouth follows that street. A new
+  // input against the turn gives immediate manual control back to the driver.
+  private manualTurn = false
+  turnIntoStreet(input: number) {
+    if (this.velocity < 0) {
+      this.assisted = undefined
+      return
+    }
+    const side = Math.abs(input) > 0.35 ? (input < 0 ? -1 : 1) : 0
+    if (!side) this.manualTurn = false
+    if (this.manualTurn) return
+    if (this.assisted) {
+      if (!side || side === this.assisted.turn) return
+      this.manualTurn = this.assisted.turn !== 0
+      this.assisted = undefined
+      if (this.manualTurn) return
+    }
     const j = this.junction
-    if (j?.exits[t + 1]) this.assisted = path(j, t)
+    if (!j || j.gap > 26 || !j.exits[side + 1]) return
+    if (side || (j.ring && j.gap <= 15)) this.assisted = path(j, side)
   }
   jobs: IslandJobs | null = null
   guide: { target: (typeof stops)[number]; route: ReturnType<typeof directions> } | null = null
@@ -150,9 +167,10 @@ export class World {
           : -Math.sign(v) * Math.min(Math.abs(v) / dt, g.emergency ? 28 * grip : 4)
     this.velocity = Math.max(-7, Math.min(g.fuel ? g.spec.topKmh / 3.6 : 6, v + dt * accel))
     if (loose) this.velocity *= Math.exp(-dt * (this.patch ? 1.3 : 0.38))
-    if (this.steer || this.analog || this.pulse || this.velocity < 0) this.assisted = undefined
+    const input = this.steer || this.analog || Math.sign(this.pulse)
+    this.turnIntoStreet(input)
     this.yaw -=
-      (this.steer || this.analog || Math.sign(this.pulse)) *
+      (this.assisted ? 0 : input) *
       Math.max(-1, Math.min(1, this.velocity / 5)) *
       dt *
       1.65 *
@@ -173,7 +191,7 @@ export class World {
         Math.hypot(a.x - x, a.z - z) < this.range(a),
     )
     const impact = !g.grace && this.traffic.collision(x, z, g)
-    const blocked = height === null && !onStreet(x, z, g.spec.width < 0.8)
+    const blocked = height === null && !onStreet(x, z)
     // Drivers already inside the crossing can clear a closing barrier.
     const barrier = x < 210 && this.gate > 0.7 && Math.abs(z + 50) < 6 && Math.abs(this.z + 50) >= 6
     const train = x < 210 && Math.abs(z + 50) < 2.5 && Math.abs(x - this.train) < 27

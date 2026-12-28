@@ -14,11 +14,11 @@ The route connects Pettah, Fort, Galle Face, Colombo Port, Kandy, Nuwara Eliya, 
 
 ## Playing on a phone or tablet
 
-Use either orientation. Hold a steering arrow for precise positioning and release to hold your line. Tap to nudge sideways or drag on the road to choose a precise position. The yellow bar along the bottom of the GPS shows your width and position relative to the lane markings. Hold **Brake** for a normal stop or hold the road. In manual mode hold **Gas** while you steer with your other thumb. For a slide, hold **E-Brake** and steer at speed. Tap a destination by the GPS to choose your exit. If you change orientation, lift and press the pedals again.
+Use either orientation. Hold a steering arrow for precise positioning and release to hold your line. Tap to nudge sideways or drag on the road to choose a precise position. The yellow bar along the bottom of the GPS shows your width and position relative to the lane markings. Hold **Brake** for a normal stop or hold the road. In manual mode hold **Gas** while you steer with your other thumb. For a slide, hold **E-Brake** and steer at speed. Steer into the road you want at a fork. If you change orientation, lift and press the pedals again.
 
 ## Navigation
 
-The GPS shows the road ahead, nearby police and the passenger pickup (gold) or drop-off (green). Choose a signed exit with **Q** for left, **R** for straight or **E** for right. You can also tap the district below the map. Your vehicle follows the selected fork at the stop line. Steering still changes lanes. A detour keeps the original passenger destination and adds time for extra distance.
+The GPS shows the road ahead, nearby police and the passenger pickup (gold) or drop-off (green). Steer left or right at the split with A/D, arrows, drag, wheel or tilt. With steering released, the vehicle follows its position on the road. Stay in the centre to continue straight. A detour keeps the original passenger destination and adds time for extra distance.
 
 ## First ride
 
@@ -54,7 +54,7 @@ Press Space or tap Horn to ask the nearest driver ahead to signal and move aside
 
 ### Traffic lights and police
 
-The overhead lights and the distance indicator show the same signal in both modes. Green means go. On amber, stop if you have room. On red, hold Down or S or press and hold the road to stop before the white line. Keep braking until green in automatic mode. The fare timer pauses while you brake or wait near a red or amber light.
+City traffic lights are about 298 metres apart. The GPS shows junction distance, and the signal indicator shows the colour and distance to the next stop line from at least 120 metres away. Green means go. On amber, stop if you have room. On red, hold Down or S or press and hold the road to stop before the white line. Keep braking until green in automatic mode. The fare timer pauses while you brake or wait near a red or amber light.
 
 Crossing the line on red starts a police motorcycle chase in either mode. Escape by driving for 12 seconds without being caught. Another red-light violation resets the countdown. Stopping freezes the escape countdown. Pausing freezes the entire chase.
 
@@ -162,7 +162,7 @@ City taxi starts in the district shown on the home screen. Hold Gas or W to acce
 
 ### Island taxi
 
-Open the location picker and choose **Island taxi** to drive on the free-steering map. Pick up your first passenger in Mirissa and follow the GPS to Lotus Tower. Stop within 8 metres of both markers. Choose a turn near a junction with Q, R or E (left, ahead or right), or tap an exit beside the GPS. A mint border suggests the route. You control speed and braking throughout. Steer or reverse to cancel the turn. At the roundabout give way to circulating traffic and choose the first, second or third exit clockwise.
+Open the location picker and choose **Island taxi** to drive on the free-steering map. Pick up your first passenger in Mirissa and follow the GPS to Lotus Tower. Stop within 8 metres of both markers. Steer left or right within 26 metres of a junction to follow that street. Steer the opposite way or reverse to cancel. You control speed and braking throughout. At the roundabout give way to circulating traffic and choose the first, second or third exit clockwise.
 
 Keep left, stop at red lights and give ambulances and fire engines room. Blocking responders for over four seconds while driving can start a police pursuit. Watch for the two striped pedestrian crossings. Rain reduces traction and increases flood depth. The gravel loop south of town links Wewa village and Paddy market. Slow down for mud, elephants, buffalo, cattle and monkeys.
 
@@ -170,7 +170,7 @@ Keep left, stop at red lights and give ambulances and fire engines room. Blockin
 
 Open the location picker and select Explore island. This unranked, stylized island brings four landmarks together on a fictional road grid. Hold A/D or the steering arrows to turn. Use W or Gas to accelerate, hold S or Brake to reverse and use Shift or E-Brake to stop. Switch views for an overhead camera. Stars mark landmarks. Stop by P (petrol), G (garage) or F (food) and tap the shop or press F for free service. Tea boosts acceleration for 30 seconds. Watch for changing road hazards and wait for the rail barriers to lift.
 
-Rival taxis compete for later pickups worth Rs 260 or more. Watch their pink GPS dots and reach the passenger before the countdown ends. Cameras and unmarked radar officers can start a pursuit. A paid shift ending in surrender costs up to Rs 75 and one point. Arrest costs up to Rs 150 and two points. Six points suspend paid shifts for one minute and reset the tally. The island has a 60 km/h radar checkpoint and two mint-coloured southern alleys. Bikes and tuk-tuks can use them to lose police faster.
+Rival taxis compete for later pickups worth Rs 260 or more. Watch their pink GPS dots and reach the passenger before the countdown ends. Cameras and unmarked radar officers can start a pursuit. A paid shift ending in surrender costs up to Rs 75 and one point. Arrest costs up to Rs 150 and two points. Six points suspend paid shifts for one minute and reset the tally. The island has a 60 km/h radar checkpoint and two mint-coloured southern alleys. All vehicles can use them to lose police faster.
 
 ### Mobile and business
 

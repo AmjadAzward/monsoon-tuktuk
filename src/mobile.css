@@ -197,28 +197,6 @@
     width: 98px;
     left: var(--pad);
   }
-  #exits button {
-    min-height: 44px;
-    gap: 4px;
-    padding: 3px 4px;
-    font-size: 13px;
-    line-height: 1.05;
-    text-align: left;
-  }
-  #exits b {
-    font-size: 0;
-    width: 17px;
-  }
-  #exits b:before {
-    content: '↑';
-    font: bold 18px system-ui;
-  }
-  #exits button:first-child b:before {
-    content: '↰';
-  }
-  #exits button:last-child b:before {
-    content: '↱';
-  }
   #ride #road-status {
     font-size: 14px;
     right: var(--pad);
@@ -264,9 +242,6 @@
   .free #ride #road-status {
     top: calc(var(--pad) + 65px);
   }
-  #exits {
-    position: static;
-  }
   #ride #notice {
     top: 38%;
     width: calc(100% - 126px);
@@ -310,13 +285,6 @@
   #ride #navigation {
     top: calc(var(--pad) + 66px);
     width: clamp(70px, 13vw, 110px);
-  }
-  #ride #exits {
-    position: absolute;
-    top: -6px;
-    left: calc(100% + 5px);
-    width: 100px;
-    gap: 2px;
   }
   #ride #road-status {
     top: calc(var(--pad) + 49px);
@@ -399,13 +367,6 @@ body {
   #ride #navigation {
     width: clamp(82px, 24vw, 104px);
   }
-  #ride #exits button {
-    padding: 2px;
-    gap: 2px;
-  }
-  #ride #exits b {
-    flex-shrink: 0;
-  }
   #ride #notice {
     top: max(39%, 218px);
   }
@@ -416,9 +377,6 @@ body {
 @media (max-height: 350px) and (orientation: landscape) {
   #ride #navigation {
     top: calc(var(--pad) + 56px);
-  }
-  #ride #exits {
-    left: calc(100% + 12px);
   }
   #ride #stats #area {
     display: none;

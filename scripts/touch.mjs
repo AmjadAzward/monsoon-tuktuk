@@ -95,10 +95,17 @@ try {
       drive.elapsed = 10
       drive.fleet.forEach((v) => (v.live = false))
     })
-    await p.waitForSelector('#exits:visible')
+    assert.equal(await p.locator('#exits').count(), 0)
     await layout(false)
-    await p.tap('#exits button:last-child')
-    assert.equal(await p.evaluate(() => drive.plannedTurn), 1)
+    await p.evaluate(() => {
+      drive.distance = 110
+      drive.x = 0
+      drive.speed = 0
+    })
+    await touch('touchStart', 'gas', 'lane-right')
+    await p.waitForFunction(() => drive.distance > 115)
+    await touch('touchEnd')
+    assert.equal(await p.evaluate(() => drive.route.turn(0)), 1)
   }
   await p.tap('#toggle')
   await p.tap('#resume')

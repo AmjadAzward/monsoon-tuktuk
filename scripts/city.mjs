@@ -47,9 +47,9 @@ try {
       drive.world.traffic.cars = []
     })
     await page.waitForSelector('#job.aboard')
-    await page.waitForSelector('#exits button:nth-child(2).suggested')
-    await page.tap('#exits button:last-child')
-    await page.waitForSelector('#exits button:last-child[aria-pressed="true"]', { timeout: 3000 })
+    assert.equal(await page.locator('#exits').count(), 0)
+    await page.tap('#lane-right')
+    await page.waitForFunction(() => drive.world.assisted?.turn === 1)
     await page.evaluate(() => {
       const w = drive.world
       while (w.assisted && w.time < 20) {
@@ -59,8 +59,8 @@ try {
     })
     assert.ok(await page.evaluate(() => drive.world.x > 17 && drive.crashes === 0))
     await page.setViewportSize({ width: 720, height: 420 })
-    await page.evaluate(() => Object.assign(drive.world, { x: 97, z: 26, yaw: 0, velocity: 0 }))
-    await page.tap('#exits button:nth-child(2)')
+    await page.evaluate(() => Object.assign(drive.world, { x: 97, z: 14, yaw: 0, velocity: 0 }))
+    await page.waitForFunction(() => drive.world.assisted?.turn === 0)
     assert.equal(await page.evaluate(() => drive.world.assisted?.turn), 0)
     for (const [width, height] of [
       [568, 320],
@@ -77,7 +77,6 @@ try {
         const m = document.querySelector('#rear-view').getBoundingClientRect()
         return [
           'notice',
-          'exits',
           'gps',
           'job',
           'light',

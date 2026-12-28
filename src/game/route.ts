@@ -115,10 +115,12 @@ export class Route {
 
 // Coordinates are metres along the drive. A short flat section joins the three exits.
 export const junction = 105
+// Eight metres of shared pavement after the stop line leave room to steer.
+export const forkStart = junction + 8
 export const exitWidth = 22
 export type Turn = -1 | 0 | 1
 export function fork(s: number) {
-  const t = Math.max(0, Math.min(1, (s - junction) / (districtLength - junction - 6)))
+  const t = Math.max(0, Math.min(1, (s - forkStart) / (districtLength - forkStart - 6)))
   return exitWidth * t * t * (3 - 2 * t)
 }
 const contours = [

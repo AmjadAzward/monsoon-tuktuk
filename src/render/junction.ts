@@ -1,6 +1,6 @@
 import * as T from 'three/webgpu'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
-import { districts, districtLength, junction, fork, exitWidth } from '../game/route'
+import { districts, districtLength, junction, forkStart, fork, exitWidth } from '../game/route'
 import type { Drive } from '../game/drive'
 import { canvasMap } from './art'
 import { roadView } from './path'
@@ -23,7 +23,7 @@ export function junctions(scene: T.Scene, game: Drive) {
         }),
       }),
   )
-  const pavement = new T.MeshBasicMaterial({ color: 0x32404a })
+  const pavement = new T.MeshBasicMaterial({ color: 0x253342 })
   const edge = new T.MeshBasicMaterial({ color: 0xffce61 })
   const steel = new T.MeshStandardMaterial({ color: 0x749098 })
   const white = new T.MeshBasicMaterial({ color: 0xb8c6c7 })
@@ -33,6 +33,21 @@ export function junctions(scene: T.Scene, game: Drive) {
       if (!pieces.has(m)) pieces.set(m, [])
       pieces.get(m)!.push(new T.BoxGeometry(w, h, d).translate(x, y, -s))
     }
+    // Paint an arrow on each approach lane before the three roads diverge.
+    const arrow = new T.Shape()
+    arrow.moveTo(-0.1, -1.6)
+    arrow.lineTo(0.1, -1.6)
+    arrow.lineTo(0.1, 0.55)
+    arrow.lineTo(0.6, 0.28)
+    arrow.lineTo(0, 1.6)
+    arrow.lineTo(-0.6, 0.28)
+    arrow.lineTo(-0.1, 0.55)
+    arrow.closePath()
+    const marking = new T.ShapeGeometry(arrow)
+      .rotateX(-Math.PI / 2)
+      .rotateY(-side * 0.55)
+      .translate(side * 3.44, 0.025, -(forkStart - 4))
+    root.add(new T.Mesh(marking, white))
     const exit = side * exitWidth
     const sign = new T.Mesh(new T.PlaneGeometry(6.4, 1.4), signs[0])
     sign.position.set(exit, 6.6, -140)
@@ -40,7 +55,7 @@ export function junctions(scene: T.Scene, game: Drive) {
     for (const dir of [-1, 1]) {
       box(steel, exit + dir * 5.55, 3.65, 141, 0.14, 7.3, 0.14)
       for (let i = 0; i < 6; i++) {
-        const s = 126 + i * 3.2
+        const s = 129 + i * 2.8
         const x = side * fork(s) + dir * 5.58
         box(steel, x, 0.49, s, 0.13, 0.98, 0.13)
         box(edge, x, 0.91, s, 0.16, 0.15, 0.16)
@@ -49,14 +64,14 @@ export function junctions(scene: T.Scene, game: Drive) {
     box(steel, exit, 7.3, 141, 11.3, 0.16, 0.16)
     const spur = new T.Group()
     root.add(spur)
-    const start = junction + 8
+    const start = forkStart
     const road = new T.PlaneGeometry(10.5, 74, 1, 74)
     const pos = road.attributes.position
     for (let i = 0; i <= 74; i++) {
       const s = start + i
       for (const dir of [-1, 1])
-        pos.setXYZ(2 * i + (dir + 1) / 2, side * fork(s) + dir * 5.25, -0.018, -s)
-      if (i > 8)
+        pos.setXYZ(2 * i + (1 - dir) / 2, side * fork(s) + dir * 5.25, -0.018, -s)
+      if (i > 14)
         for (const dir of [-1, 1]) {
           const middle = (fork(s) + fork(s + 1)) * 0.5
           const delta = side * (fork(s + 1) - fork(s))

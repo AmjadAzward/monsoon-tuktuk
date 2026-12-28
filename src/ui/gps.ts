@@ -1,29 +1,12 @@
 import type { Drive } from '../game/drive'
-import { districts, districtLength, fork, type Turn } from '../game/route'
+import { districtLength, fork, forkStart } from '../game/route'
 
 export function gps(game: Drive) {
   const canvas = document.getElementById('gps') as HTMLCanvasElement
   const ctx = canvas.getContext('2d')!
   ctx.scale(2, 2)
-  const controls = document.getElementById('exits')!
-  const choices = Array.from(controls.querySelectorAll('button'))
-  choices.forEach((b, i) => (b.onclick = () => game.plan((i - 1) as Turn)))
   let last = -1
   return () => {
-    controls.hidden = !game.choosing
-    if (game.choosing) {
-      const ids = game.route.exits(game.section)
-      choices.forEach((b, i) => {
-        b.disabled = false
-        b.classList.remove('suggested')
-        const name = districts[ids[i]].name
-        if (b.lastElementChild!.textContent !== name) b.lastElementChild!.textContent = name
-        if (b.getAttribute('aria-label')?.split(' · ')[1] !== name)
-          b.setAttribute('aria-label', ['Left', 'Straight', 'Right'][i] + ' · ' + name)
-        const active = game.plannedTurn === i - 1 ? 'true' : 'false'
-        if (b.getAttribute('aria-pressed') !== active) b.setAttribute('aria-pressed', active)
-      })
-    }
     if (last <= game.elapsed && game.elapsed - last < 0.055) return
     last = game.elapsed
     const c = ctx
@@ -51,7 +34,7 @@ export function gps(game: Drive) {
     for (let i = game.section; i <= game.section + 1; i++) {
       for (const turn of [-1, 0, 1]) {
         const path = []
-        for (let s = 105; s <= 154; s += 2) {
+        for (let s = forkStart; s <= 154; s += 2) {
           path.push(
             70 + (game.route.offset(i) + turn * fork(s) - origin) * 1.18,
             y(i * districtLength + s - d),
@@ -64,6 +47,16 @@ export function gps(game: Drive) {
     for (let a = -55; a <= span + 15; a += 3) path.push(x(a), y(a))
     line('#154e69', 10, ...path)
     line('#51dafa', 4, ...path)
+    // Preview the branch under the wheels without changing the fare or route.
+    if (game.junctionAhead > 0 && game.junctionAhead <= 60) {
+      const branch = []
+      for (let s = forkStart; s <= districtLength; s += 2)
+        branch.push(
+          70 + (game.route.offset(game.section) + game.exitDirection * fork(s) - origin) * 1.18,
+          y(game.junctionAhead + s - forkStart),
+        )
+      line('#ffd148', 4, ...branch)
+    }
     const dot = (xx: number, yy: number, r: number, color: string) => {
       c.fillStyle = color
       c.beginPath()
@@ -116,6 +109,10 @@ export function gps(game: Drive) {
       c.fillStyle = '#ffb34e'
       c.fillText('Rush hour', 77, 18)
     }
-    c.fillText(game.choosing ? Math.ceil(game.junctionAhead) + ' m' : 'GPS', 8, 18)
+    c.fillText(
+      game.junctionAhead > 0 && game.junctionAhead <= 100 ? Math.ceil(game.junctionAhead) + ' m' : 'GPS',
+      8,
+      18,
+    )
   }
 }

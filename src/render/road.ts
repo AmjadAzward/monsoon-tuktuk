@@ -1,5 +1,5 @@
 import { roadView } from './path'
-import { firstLine, firstCrossing } from '../game/lights'
+import { firstLine, signalSpacing } from '../game/lights'
 import { crossingSpacing } from '../game/drive'
 import * as T from 'three/webgpu'
 import {
@@ -43,7 +43,11 @@ export function wetRoad(map: T.Texture, low: boolean) {
   const lane = float(1)
     .sub(smoothstep(0.045, 0.065, abs(x.sub(1.72))))
     .mul(smoothstep(0.49, 0.51, fract(track.y.add(1.61).div(5.9))))
-  const border = float(1).sub(smoothstep(0.045, 0.06, abs(x.sub(5.05))))
+  const segment = fract(track.y.negate().div(crossingSpacing)).mul(crossingSpacing)
+  const approach = smoothstep(108, 113, segment).mul(smoothstep(126, 130, segment).oneMinus())
+  const border = float(1)
+    .sub(smoothstep(0.045, 0.06, abs(x.sub(5.05))))
+    .mul(approach.oneMinus())
   const light = sin(track.y.mul(0.53)).mul(0.35).add(0.62)
   const lines = vec3(0.31, 0.345, 0.365)
     .mul(lane)
@@ -61,11 +65,11 @@ export function wetRoad(map: T.Texture, low: boolean) {
     .oneMinus()
     .mul(band)
     .mul(smoothstep(5, 5.05, x).oneMinus())
-  const stopZ = offsetZ.add(firstLine - firstCrossing)
+  const stopZ = track.y.add(firstLine)
   const stopLine = smoothstep(
     0.2,
     0.26,
-    abs(stopZ.sub(stopZ.div(crossingSpacing).round().mul(crossingSpacing))),
+    abs(stopZ.sub(stopZ.div(signalSpacing).round().mul(signalSpacing))),
   )
     .oneMinus()
     .mul(smoothstep(5, 5.05, x).oneMinus())
@@ -94,7 +98,6 @@ export function wetRoad(map: T.Texture, low: boolean) {
   const beam = vec3(0.24, 0.208, 0.146)
     .mul(float(1).sub(smoothstep(0.02, 1.2, length(local.add(vec2(0, 5)).mul(vec2(0.38, 0.195))))))
     .mul(wear)
-  const segment = fract(track.y.negate().div(crossingSpacing)).mul(crossingSpacing)
   mat.maskNode = x.lessThan(
     mix(16, 5.35, smoothstep(104, 112, segment).mul(smoothstep(143, 149, segment).oneMinus())),
   )

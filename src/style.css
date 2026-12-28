@@ -1535,36 +1535,11 @@ dialog {
   border-radius: 17px;
   opacity: .94;
 }
-#exits:not([hidden]) {
-  display: grid;
-  margin-top: 6px;
-  gap: 4px;
-}
-#exits button {
-  justify-content: flex-start;
-  background: #071726dc;
-  padding: 8px 6px;
-  border-radius: 10px;
-  border: 1px solid #8cdce83d;
-  gap: 7px;
-}
-#exits b {
-  width: 30px;
-  color: #8aeaff;
-}
-#exits button[aria-pressed=true] {
-  background: #004858ed;
-  border-color: #50e9ff;
-}
 @media(max-width:760px) {
   #navigation { top: calc(var(--pad) + 182px); left: 9px; width: 102px; font-size: 13px; }
-  #exits button { gap: 2px; padding: 10px 2px; }
-  #exits b { width: 23px; }
 }
 @media(max-height:600px) {
   #navigation { top: calc(var(--pad) + 96px); left:12px; width: 96px; font-size: 13px; }
-  #exits { position:absolute; left:102px; top:-6px; width:112px; }
-  #exits button { padding: 6px 2px; gap:2px; }
 }
 #limit {
   display:inline-grid;

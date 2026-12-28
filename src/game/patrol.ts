@@ -59,7 +59,7 @@ export class Patrol {
             width[v.kind],
           ),
       )
-    if (!onStreet(p.x, p.z, true) && surface(p.x, p.z) === null) return false
+    if (!onStreet(p.x, p.z) && surface(p.x, p.z) === null) return false
     if (Math.hypot(p.x - 100, p.z) < 3.8 || w.walkers.some((a) => distance(p, a) < a.r + 1)) return false
     if (w.event && Math.hypot(p.x - w.site[0], p.z - w.site[1]) < 4) return false
     if (

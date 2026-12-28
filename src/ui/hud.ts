@@ -126,7 +126,7 @@ export function instruments(game: Drive) {
       const word = color === 'red' ? 'Stop' : color === 'green' ? 'Go' : 'Amber'
       if (signal.dataset.color !== color) signal.dataset.color = color
       set('light-info', word + ' · ' + distance + ' m')
-      if (color !== 'green' && game.lightAhead < game.stoppingDistance + game.speed * 1.1 + 22) {
+      if (color !== 'green' && game.lightAhead < game.stoppingDistance + game.speed * 1.5 + 32) {
         if (game.speed < 0.5) set('advice', 'Wait for green')
         else if (color === 'amber') set('advice', 'Amber · Stop if safe')
         else set('advice', touch ? 'Red light · Hold to brake' : 'Red light · Hold ↓ or S')
