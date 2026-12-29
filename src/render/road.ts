@@ -1,7 +1,7 @@
 import { roadView } from './path'
 import { forkStart } from '../game/route'
 import { firstLine, signalSpacing } from '../game/lights'
-import { crossingSpacing } from '../game/drive'
+import { crossingSpacing, type Drive, type Vehicle, half, width, laneWidth } from '../game/drive'
 import * as T from 'three/webgpu'
 import {
   uv,
@@ -26,6 +26,9 @@ export function wetRoad(map: T.Texture, low: boolean) {
   const mat = new T.MeshBasicNodeMaterial()
   const p = vec2(uv().x.mul(32).sub(16), float(20).sub(uv().y.mul(160)))
   const daylight = uniform(0)
+  const wetness = uniform(1)
+  const brake = uniform(0)
+  const aim = uniform(0)
   const twoWay = uniform(0)
   const visibleAhead = uniform(150)
   const footprint = uniform(new T.Vector2(1, 1))
@@ -87,10 +90,43 @@ export function wetRoad(map: T.Texture, low: boolean) {
   const fresnel = float(0.48).add(smoothstep(0, 18, abs(p.y)).mul(0.4))
   const glossy = reflected
     .mul(fresnel)
+    .mul(wetness.mul(0.68).add(0.32))
     .mul(paint.mul(-0.65).add(1))
     .mul(mix(1.16, 0.44, puddle))
     .mul(detail.b.mul(1.75).add(0.24))
   const shadow = smoothstep(0.63, 1.11, length(local.div(footprint).mul(vec2(1.02, 0.61))))
+  // Near-field tyre and chassis shadows share the existing asphalt pass.
+  // The uniforms store centre and inverse half-extents in road coordinates.
+  const shadows = Array.from({ length: 3 }, () => uniform(new T.Vector4(0, 200, 1, 1)))
+  let shade = shadow.mul(0.952).add(0.048)
+  for (const rect of shadows) {
+    const offset = p.sub(rect.xy).mul(rect.zw)
+    const falloff = smoothstep(0.54, 1.35, length(offset))
+    shade = shade.mul(falloff.mul(0.78).add(0.22))
+  }
+  const closest: Vehicle[] = []
+  function lighting(game: Drive) {
+    wetness.value = game.wet
+    brake.value = game.brake ? 1 : 0
+    aim.value = T.MathUtils.clamp(-game.steeringAngle * 0.075 + game.drift * 0.18, -0.27, 0.27)
+    closest.length = 0
+    if (game.mode !== 'home')
+      for (const v of game.fleet) {
+        if (!v.live || v.ahead < -7 || v.ahead > 42) continue
+        let i = 0
+        while (i < closest.length && Math.abs(closest[i].ahead) < Math.abs(v.ahead)) i++
+        if (i < shadows.length) {
+          closest.splice(i, 0, v)
+          if (closest.length > shadows.length) closest.pop()
+        }
+      }
+    for (let i = 0; i < shadows.length; i++) {
+      const v = closest[i]
+      const rect = shadows[i].value
+      if (v) rect.set(v.track * laneWidth, -v.ahead, 1 / width[v.kind], 1 / half[v.kind])
+      else rect.set(0, 200, 1, 1)
+    }
+  }
   const tail = length(
     vec2(
       abs(local.x).sub(footprint.x.mul(0.56)).mul(3.5),
@@ -99,10 +135,19 @@ export function wetRoad(map: T.Texture, low: boolean) {
   )
   const red = vec3(0.37, 0.003, 0.001)
     .mul(float(1).sub(smoothstep(0.0, 1.4, tail)))
+    .mul(brake.mul(1.65).add(0.7))
+    .mul(wetness.mul(0.65).add(0.35))
     .mul(wear)
   const lamps = uniform(1)
-  const beam = vec3(0.24, 0.208, 0.146)
-    .mul(float(1).sub(smoothstep(0.02, 1.2, length(local.add(vec2(0, 5)).mul(vec2(0.38, 0.195))))))
+  // Twin cones widen down the road and sweep with the front wheels.
+  const depth = p.y.negate()
+  const focus = abs(local.x.sub(aim.mul(depth))).sub(footprint.x.mul(0.52))
+  const spread = depth.max(0).mul(0.19).add(0.57)
+  const beam = vec3(0.29, 0.254, 0.168)
+    .mul(smoothstep(0.12, 1.1, abs(focus).div(spread)).oneMinus())
+    .mul(smoothstep(0.55, 2.9, depth))
+    .mul(smoothstep(3, 18, depth).oneMinus())
+    .mul(daylight.mul(-0.84).add(1))
     .mul(wear)
   // Only reveal the reflective strip beyond the split as the car enters
   // its branch. The three fixed roads underneath keep their positions.
@@ -118,12 +163,7 @@ export function wetRoad(map: T.Texture, low: boolean) {
     smoothstep(0.012, 0.026, fract(track.y.mul(1.31))),
   )
   const visibility = mix(1, joints.mul(0.44).add(0.12), walk)
-  mat.colorNode = ground
-    .add(glossy)
-    .add(red)
-    .add(beam.mul(lamps))
-    .mul(visibility)
-    .mul(shadow.mul(0.952).add(0.048))
+  mat.colorNode = ground.add(glossy).add(red).add(beam.mul(lamps)).mul(visibility).mul(shade)
   const geometry = new T.PlaneGeometry(32, 160, 1, 160)
   const pos = geometry.attributes.position
   const road = new T.Mesh(geometry, mat)
@@ -146,6 +186,7 @@ export function wetRoad(map: T.Texture, low: boolean) {
     road,
     twoWay,
     shape,
+    lighting,
     travel,
     crossingAhead,
     driver,
