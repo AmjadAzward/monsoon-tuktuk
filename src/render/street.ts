@@ -1,4 +1,4 @@
-import { cart, house, shrine, placeLocal, shopBoard } from './local'
+import { cart, marketClock, board, house, shrine, placeLocal, shopBoard } from './local'
 import { roadView } from './path'
 import {
   districts,
@@ -23,6 +23,7 @@ const enamel = (color: number, roughness = 0.42, metalness = 0.15) =>
   new T.MeshStandardMaterial({ color, roughness, metalness })
 const iron = enamel(0x253036, 0.38, 0.57),
   cable = basic(0x050b10)
+const tins = [enamel(0xc64220), enamel(0xf8c055)]
 const warm = basic(0xffb565, 6),
   cool = basic(0xadfaff, 5)
 const pi = Math.PI
@@ -269,6 +270,15 @@ function buildBlock(scene: T.Group, art: Art, id: number, assets: T.Mesh[]) {
       rail(iron, x - (s * depth) / 2, y - 0.565, z, depth, 0.095, w)
       rail(warm, x - s * 0.92, y - 0.636, z, 0.061, 0.04, w * 0.72)
     }
+    // Tea tins on counters under the shop awnings.
+    if (bay === 1) {
+      rail(iron, x - s * 0.46, 0.62, z, 0.79, 1.03, 4.7)
+      for (let i = 0; i < 9; i++) {
+        const centre = z - 2 + i * 0.49
+        rail(tins[i % 2], x - s * 0.83, 1.26, centre, 0.12, 0.21, 0.29)
+        rail(iron, x - s * 0.83, 1.395, centre, 0.14, 0.046, 0.3)
+      }
+    }
     if (!(style === 0 && bay === 1)) {
       const cold = style === 1 ? bay === 0 : bay === 2
       glow(scene, x - s * 0.55, 2.55, z, cold ? 0x4bfbff : 0xff7b25, 6, 4, 0.27)
@@ -276,6 +286,7 @@ function buildBlock(scene: T.Group, art: Art, id: number, assets: T.Mesh[]) {
   }
 
   if (!shopsVisible && !bridge) landmarks(district, section, { scene, put, place, lightbox, shop, rng })
+  if (shopsVisible && section === 1) placeLocal(scene, marketClock(), -8.8, -8.4, 0.22, 0.82)
   if (shopsVisible || district.scene === 'rail') {
     placeLocal(scene, cart(section + (shopsVisible ? 0 : 3)), -6.9, -11.8, 0.63, 0.87)
     placeLocal(scene, cart((section + 5) % 8), 6.9, -19.2, -0.68, 0.88)
@@ -296,6 +307,7 @@ function buildBlock(scene: T.Group, art: Art, id: number, assets: T.Mesh[]) {
     }
     if (shopsVisible)
       for (let i = 0; i < 6; i++) {
+        if (section === 1 && s === -1 && i === 2) continue
         const style = (Math.floor(i / 3) + variant + (s === 1 ? 1 : 0)) % 2
         const bay = ((s === 1 ? 2 - (i % 3) : i % 3) + variant) % 3
         shop(s, 4 - i * 6.2 + (s === 1 ? -1.25 : 0), style, bay, 5.92 + rng() * 1.6)
@@ -345,6 +357,16 @@ function buildBlock(scene: T.Group, art: Art, id: number, assets: T.Mesh[]) {
           [8, 7.5, z + 3.7],
         )
       }
+  if (shopsVisible) {
+    const text = [
+      ['පිටකොටුව', 'புறக்கோட்டை  •  PETTAH'],
+      ['ඔරලෝසු කණුව', 'CLOCK TOWER'],
+      ['පලතුරු', 'பழங்கள்  •  FRUIT MARKET'],
+      ['රෙදි පිළි', 'TEXTILES'],
+    ][section]
+    rail(iron, -6.64, 3.88, -1, 2.8, 0.085, 0.2)
+    put(new T.PlaneGeometry(2.55, 0.85), board(text, '#104039'), -6.64, 3.35, -1, 0.25)
+  }
   const signs: [number, number, string, string, boolean][] = [
     [-1, -7.5, 'HOTEL', '#ff3926', true],
     [1, -5.6, 'KAVI TEA', '#ffbe43', false],

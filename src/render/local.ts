@@ -115,6 +115,48 @@ export function cart(i: number) {
   cached.set(i, result)
   return result.clone()
 }
+// A stepped brick clock tower inspired by the entrance to Pettah market.
+export function marketClock() {
+  const { box, part, done } = kit()
+  const brick = 0xaa5237,
+    ivory = 0xffe1ac
+  box(brick, 0, 4.75, 0, 3.35, 9.5, 3.35)
+  for (const y of [0.4, 1, 6.4, 7, 9.6, 12.8]) box(ivory, 0, y, 0, 3.83, 0.24, 3.83)
+  for (const s of [-1, 1]) {
+    for (const d of [-1, 1]) box(ivory, s * 1.57, 5, d * 1.57, 0.32, 9, 0.32)
+    box(dark, 0, 4.1, s * 1.69, 1.55, 3.9, 0.06)
+    box(dark, s * 1.69, 4.1, 0, 0.06, 3.9, 1.55)
+  }
+  box(brick, 0, 11.2, 0, 3.55, 3.2, 3.55)
+  part(new T.ConeGeometry(2.91, 2.4, 4).rotateY(Math.PI / 4), dark, 0, 14, 0)
+  part(new T.CylinderGeometry(0.04, 0.12, 1.75, 8), gold, 0, 15.66, 0)
+  const clock = new T.MeshBasicMaterial({
+    map: canvasMap(256, 256, (c) => {
+      c.fillStyle = '#ffd68b'
+      c.fillRect(0, 0, 256, 256)
+      c.translate(128, 128)
+      c.fillStyle = '#202e32'
+      for (let i = 0; i < 60; i++) {
+        c.fillRect(-2, -117, i % 5 === 0 ? 7 : 3, i % 5 === 0 ? 23 : 9)
+        c.rotate(Math.PI / 30)
+      }
+      c.rotate(Math.PI / 3)
+      c.fillRect(-4, -91, 8, 98)
+      c.rotate(-Math.PI * 0.65)
+      c.fillRect(-6, -66, 12, 72)
+    }),
+    color: new T.Color(2.5, 2.1, 1.75),
+  })
+  const tower = done()
+  for (let i = 0; i < 4; i++) {
+    const dial = new T.Mesh(new T.CircleGeometry(1.32, 40), clock)
+    dial.rotation.y = (i * Math.PI) / 2
+    dial.position.set(Math.sin(dial.rotation.y) * 1.79, 11.2, Math.cos(dial.rotation.y) * 1.79)
+    tower.add(dial)
+  }
+  return tower
+}
+
 export function house(style: number) {
   const { box, part, ball, sign, done } = kit()
   const color = [0xffb854, 0x38a394, 0xe47568][style % 3]

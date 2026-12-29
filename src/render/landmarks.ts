@@ -1,4 +1,5 @@
 import * as T from 'three/webgpu'
+import { board } from './local'
 import { canvasMap, glow } from './art'
 import type { District } from '../game/route'
 
@@ -231,6 +232,23 @@ export function landmarks(
     }
   } else if (mode === 'rail') {
     station(1)
+    if (n === 0) {
+      // Fort station canopy with a bilingual roof board and platform number.
+      for (let i = 0; i < 7; i++) {
+        const x = 6.2 + i * 1.16
+        box(i % 2 ? ivory : red, x, 6.1, -5, 1.16, 0.47, 4.2)
+        post(ivory, x, 7.35, -3.1, 0.068, 2.6)
+      }
+      box(iron, 9.69, 7.5, -3, 7.48, 2.28, 0.2)
+      put(
+        new T.PlaneGeometry(7.25, 2.1),
+        board(['කොළඹ කොටුව', 'கொழும்பு கோட்டை  •  COLOMBO FORT'], '#173057'),
+        9.69,
+        7.5,
+        -2.86,
+      )
+      put(new T.PlaneGeometry(0.95, 0.95), board(['01'], '#183046'), 6.6, 4.73, -2.82)
+    }
     for (const x of [-12, -18]) {
       for (const s of sides) box(stone, x + s * 0.82, 0.19, -11.6, 0.107, 0.18, 37.2)
       for (let j = 0; j < 37; j++) box(iron, x, 0.08, 6.9 - j, 2.59, 0.14, 0.23)
