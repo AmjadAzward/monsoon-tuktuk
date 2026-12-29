@@ -20,6 +20,8 @@ Use either orientation. Hold a steering arrow for precise positioning and releas
 
 At a fork, green marks the recommended exit for your passenger and yellow previews where your steering will take you. The GPS shows the road ahead, nearby police and the passenger pickup (gold) or drop-off (green). Steer left or right at the split with A/D, arrows, drag, wheel or tilt. With steering released, the vehicle follows its position on the road. Stay in the centre to continue straight. A detour keeps the original passenger destination and adds time for extra distance.
 
+Automatic graphics adapts the 3D rendering resolution to sustained frame rates during a ride. The controls and HUD stay at screen resolution. Choose Low, Medium or High in Settings to use a fixed rendering scale.
+
 ## First ride
 
 Select a vehicle on the title screen, then choose **City taxi** for untimed street fares or **Classic** for a three-minute challenge. Your browser remembers your choice. All four vehicles are available immediately for passenger trips and Free Ride. Garage upgrades apply across the fleet.

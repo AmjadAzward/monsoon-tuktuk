@@ -1480,3 +1480,24 @@ test('drivers hold a clear lane and never pass into oncoming traffic', () => {
   assert.equal(car.target, -1)
   assert.ok(car.signal > 0)
 })
+
+import { AdaptiveResolution } from '../src/render/resolution.ts'
+test('automatic graphics ignores stalls, reduces sustained load and recovers gradually', () => {
+  const r = new AdaptiveResolution()
+  function run(frames, fps) {
+    for (let n = 0; n < frames; n++) r.sample(1 / fps)
+  }
+  r.sample(2)
+  run(125, 60)
+  assert.equal(r.scale, 1)
+  run(200, 20)
+  assert.equal(r.scale, 0.7)
+  run(200, 45)
+  assert.equal(r.scale, 0.7)
+  run(250, 60)
+  assert.equal(r.scale, 0.7)
+  run(200, 60)
+  assert.equal(r.scale, 0.8)
+  r.reset()
+  assert.equal(r.scale, 1)
+})

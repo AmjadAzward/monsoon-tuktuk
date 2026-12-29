@@ -98,7 +98,8 @@ export function street(scene: T.Scene, art: Art) {
     }
     return block
   }
-  let queued = -1
+  // Prepare at most one new street per idle period, including side exits.
+  let pending = false
   return (route: Route, distance: number, mirrors: boolean, daylight: number) => {
     sky(route, distance, daylight)
     const area = route.district(distance).scene
@@ -135,10 +136,23 @@ export function street(scene: T.Scene, art: Art) {
       active.push(block)
     }
     // Prepare the next block off the rendering path while the driver approaches it.
-    const next = blockId(route, index + 3)
-    if (queued !== next && !blocks.has(next) && window.requestIdleCallback) {
-      queued = next
-      window.requestIdleCallback(() => getBlock(next), { timeout: 400 })
+    if (!pending && window.requestIdleCallback) {
+      const next = index + 3
+      const id =
+        next % 4 === 0
+          ? route.exits(next / 4 - 1).find((area) => !blocks.has(area * 4))
+          : blockId(route, next)
+      if (id === undefined) return
+      const block = next % 4 === 0 ? id * 4 : id
+      if (blocks.has(block)) return
+      pending = true
+      window.requestIdleCallback(
+        () => {
+          pending = false
+          getBlock(block)
+        },
+        { timeout: 400 },
+      )
     }
   }
 }

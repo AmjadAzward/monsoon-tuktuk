@@ -168,7 +168,13 @@ export function wetRoad(map: T.Texture, low: boolean) {
   const pos = geometry.attributes.position
   const road = new T.Mesh(geometry, mat)
   road.frustumCulled = false
+  let previousRoute: typeof roadView.route | undefined
+  let previousDistance = -1
   function shape() {
+    // Don't rebuild and upload 322 vertices while idling or on the title screen.
+    if (previousRoute === roadView.route && previousDistance === roadView.distance) return
+    previousRoute = roadView.route
+    previousDistance = roadView.distance
     const toFork = forkStart - (roadView.distance % crossingSpacing)
     const fade = T.MathUtils.smoothstep(toFork, 0, 52) + T.MathUtils.smoothstep(-toFork, 0, 16)
     visibleAhead.value = T.MathUtils.lerp(Math.max(5, toFork + 6), 150, fade)

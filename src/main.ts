@@ -1,3 +1,4 @@
+import { AdaptiveResolution } from './render/resolution'
 import { rearView } from './render/mirror'
 import { island } from './render/world'
 import { serviceBay, damage } from './render/service'
@@ -85,7 +86,9 @@ async function init() {
   const update = viewer(cam, game)
   const pipelines = new Map<boolean, ReturnType<typeof film>>()
   let render: (wet: number) => void
+  const resolution = new AdaptiveResolution()
   function apply() {
+    resolution.reset()
     quality = level()
     const low = quality === 'low'
     if (!pipelines.has(low)) pipelines.set(low, film(renderer, scene, cam, low))
@@ -99,7 +102,9 @@ async function init() {
   let redraw = true
   function resize() {
     redraw = true
-    renderer.setPixelRatio(Math.min(devicePixelRatio, { high: 1.4, medium: 1, low: 0.88 }[quality]))
+    const ratio =
+      Math.min(devicePixelRatio, { high: 1.4, medium: 1, low: 0.88 }[quality]) * resolution.scale
+    if (renderer.getPixelRatio() !== ratio) renderer.setPixelRatio(ratio)
     // Never let the previous drawing buffer dictate the viewport after rotation.
     const { clientWidth: w, clientHeight: h } = renderer.domElement
     if (!w || !h) return
@@ -111,7 +116,15 @@ async function init() {
   progress(88)
   let last = performance.now()
   function frame(now: number) {
-    const dt = Math.min(0.07, (now - last) / 1000)
+    const interval = (now - last) / 1000
+    if (
+      prefs.quality === 'auto' &&
+      game.mode === 'driving' &&
+      !document.hidden &&
+      resolution.sample(interval)
+    )
+      resize()
+    const dt = Math.min(0.07, interval)
     last = now
     for (let t = dt; t > 0; t -= 1 / 90) game.tick(Math.min(t, 1 / 90))
     if (document.body.dataset.mode !== game.mode) {
