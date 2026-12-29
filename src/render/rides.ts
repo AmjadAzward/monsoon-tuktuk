@@ -3,6 +3,7 @@ import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.j
 import type { Drive } from '../game/drive'
 import type { Ride } from '../game/vehicles'
 import { glow, canvasMap } from './art'
+import { kit } from './local'
 import { indicators } from './signals'
 
 const layouts = {
@@ -84,6 +85,52 @@ export function playerModel(root: T.Group, kind: Alternative, template: T.Group,
     body.add(sign)
   }
   const [x, ly, lz, lw, lh, angle] = layout.lamp
+  // Merge the fixed trim into a single mesh per vehicle.
+  const { box, part, done } = kit()
+  const graphite = 0x19232a,
+    alloy = 0xaebcc2
+  if (kind === 'Bike') {
+    for (const side of [-1, 1]) {
+      const x = side * 0.185
+      for (let i = 0; i < 7; i++)
+        part(
+          new T.TorusGeometry(0.045, 0.009, 5, 12).rotateX(Math.PI / 2),
+          0xffac24,
+          x,
+          0.38 + i * 0.033,
+          0.68,
+        )
+      box(alloy, x, 0.48, 0.68, 0.033, 0.36, 0.033)
+    }
+    part(new T.CylinderGeometry(0.067, 0.08, 0.45, 14).rotateX(Math.PI / 2), alloy, 0.24, 0.38, 0.7)
+    part(
+      new T.CylinderGeometry(0.045, 0.045, 0.025, 12).rotateX(Math.PI / 2),
+      graphite,
+      0.24,
+      0.38,
+      0.93,
+    )
+  } else {
+    const van = kind === 'Van'
+    for (const side of [-1, 1]) {
+      box(graphite, side * 0.6, 0.35, z, 0.32, 0.095, 0.055)
+      box(0xb21915, side * 0.6, 0.36, z + 0.031, 0.24, 0.035, 0.01)
+      if (van) {
+        box(graphite, side * 0.63, 2.04, 0, 0.06, 0.06, 3.08)
+        for (const dz of [-1, 1]) box(alloy, side * 0.63, 1.97, dz, 0.065, 0.17, 0.09)
+        box(alloy, side * 0.65, 1.04, z, 0.15, 0.04, 0.04)
+      }
+    }
+    box(graphite, 0, van ? 1.04 : 0.88, z, 0.42, 0.056, 0.047)
+    box(alloy, 0, van ? 1.05 : 0.89, z + 0.025, 0.33, 0.018, 0.01)
+  }
+  body.add(done())
+  const stopLamp = new T.Mesh(
+    new T.BoxGeometry(kind === 'Bike' ? 0.135 : 0.38, 0.037, 0.018),
+    new T.MeshBasicMaterial({ color: new T.Color(4, 0.035, 0.009) }),
+  )
+  stopLamp.position.set(0, kind === 'Van' ? 1.78 : kind === 'Bike' ? 0.78 : 0.962, z + 0.012)
+  body.add(stopLamp)
   const blink = indicators(body, x, ly, lz, lw, lh, angle)
   for (const s of [-1, 1]) {
     const lx = kind === 'Bike' ? 0.078 : kind === 'Car' ? 0.64 : 0.813
@@ -106,6 +153,7 @@ export function playerModel(root: T.Group, kind: Alternative, template: T.Group,
     if (!model.visible) return
     const damage = Math.min(2, game.crashes)
     blink(game.indicator)
+    stopLamp.visible = game.brake
     if (kind === 'Bike') pillion.visible = game.fares.onboard
     plate.rotation.z = damage * 0.072
     body.rotation.x = game.pitch

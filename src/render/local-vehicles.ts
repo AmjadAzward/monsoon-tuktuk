@@ -154,6 +154,13 @@ export function tuckTrim(chassis: T.Group) {
     box(steel, side * 0.5, 0.601, 1.26, 0.034, 0.45, 0.045)
     box(steel, side * 0.47, 0.39, 1.28, 0.15, 0.039, 0.043)
   }
+  // Rear engine vents, chrome sill and corner reflectors.
+  for (let i = 0; i < 5; i++) box(tyre, 0, 0.414 + i * 0.025, 1.236, 0.7, 0.012, 0.012)
+  box(steel, 0, 0.368, 1.266, 1.05, 0.023, 0.026)
+  for (const side of [-1, 1]) {
+    box(tyre, side * 0.402, 0.62, 1.238, 0.088, 0.16, 0.015)
+    box(red, side * 0.402, 0.62, 1.25, 0.06, 0.117, 0.013)
+  }
   const quotes = ['KING OF THE ROAD', 'NO MONEY, NO HONEY', 'සුබ ගමන්', 'No sticker']
   const select = document.getElementById('tuk-quote') as HTMLSelectElement
   const mats = quotes.map((q) => board([q], '#191525', '#ffdd6b'))

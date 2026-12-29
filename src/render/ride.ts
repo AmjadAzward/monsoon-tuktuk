@@ -48,6 +48,12 @@ export function rigVehicles(scene: T.Scene, tuk: T.Group, game: Drive) {
   )
   const pursue = patrol(scene, templates.Bike, game)
   const blink = indicators(chassis, 0.57, 0.712, 1.269, 0.139, 0.089, 0.245)
+  const brakeLamp = new T.Mesh(
+    new T.BoxGeometry(0.32, 0.032, 0.018),
+    new T.MeshBasicMaterial({ color: new T.Color(4, 0.035, 0.009) }),
+  )
+  brakeLamp.position.set(0, 1.52, 1.2)
+  chassis.add(brakeLamp)
   const plate = chassis.getObjectByName('Registration')!
   const interceptor = templates.Car.clone()
   scene.add(interceptor)
@@ -180,6 +186,7 @@ export function rigVehicles(scene: T.Scene, tuk: T.Group, game: Drive) {
     const shake = home ? 0 : Math.max(0, game.grace - 1.54) * 0.42
     original.visible = game.vehicle === 'Tuk-tuk'
     for (const option of options) option(game, turn, bump, shake)
+    brakeLamp.visible = game.brake
     blink(game.indicator)
     tuk.position.x = x
     tuk.rotation.y = turn * 0.16 - game.drift * 0.27 + (game.world || home ? 0 : roadView.heading)

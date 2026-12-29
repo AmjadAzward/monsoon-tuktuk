@@ -99,7 +99,7 @@ export function cabin(
     for (let j = 0; j < 9; j++)
       pad(handlebars, rubber, 0.01, 0.102, 0.127, s * (0.34 + j * 0.024), -0.556, -0.74, 0.005)
   }
-  wheel.position.set(0, -0.688, -0.605)
+  wheel.position.set(0, -0.789, -0.605)
   const rim = new T.Mesh(new T.TorusGeometry(0.361, 0.032, 14, 74), rubber)
   wheel.add(rim)
   pad(wheel, rubber, 0.268, 0.186, 0.07, 0, 0, 0, 0.034)
@@ -173,12 +173,41 @@ export function cabin(
       c.restore()
       if (i % 5 === 0) c.fillText(String(i * 4), 256 + 157 * Math.cos(a), 256 + 157 * Math.sin(a))
     }
-    c.fillText('KM/H', 256, 365)
   })
   meter(0.143, new T.MeshBasicMaterial({ map: face }), 0.045)
   const needle = new T.Group()
   dash.add(needle)
   pad(needle, new T.MeshBasicMaterial({ color: 0xff4821 }), 0.009, 0.132, 0.005, 0, 0.05, 0.065)
+  // A backlit LCD in the lower half of the binnacle. Refresh only when the digits change.
+  const lcd = canvasMap(256, 96, () => {})
+  lcd.generateMipmaps = false
+  lcd.minFilter = T.LinearFilter
+  const display = new T.Mesh(new T.PlaneGeometry(0.147, 0.056), new T.MeshBasicMaterial({ map: lcd }))
+  display.position.set(0, -0.078, 0.066)
+  dash.add(display)
+  const ctx = lcd.image.getContext('2d')!
+  let lastReadout = ''
+  function instruments() {
+    const speed = Math.round(game.speed * 3.6)
+    const fuel = game.free ? 10 : Math.ceil(game.fuel / 120)
+    const readout = [speed, fuel, game.speedLimit, game.vehicle].join('/')
+    if (readout === lastReadout) return
+    lastReadout = readout
+    ctx.fillStyle = '#06131a'
+    ctx.fillRect(0, 0, 256, 96)
+    ctx.fillStyle = speed > game.speedLimit ? '#ff6b45' : '#99fff1'
+    ctx.font = '900 74px "Barlow Condensed"'
+    ctx.textAlign = 'right'
+    ctx.fillText(String(speed), 132, 66)
+    ctx.font = '800 27px "Barlow Condensed"'
+    ctx.fillText('KM/H', 221, 63)
+    ctx.fillText(game.vehicle.toUpperCase(), 221, 31, 78)
+    for (let i = 0; i < 10; i++) {
+      ctx.fillStyle = i >= fuel ? '#273b43' : fuel <= 2 ? '#ff6645' : '#5de0b8'
+      ctx.fillRect(14 + i * 23, 76, 19, 10)
+    }
+    lcd.needsUpdate = true
+  }
   const lights = [-1, 1].map((side) => {
     const arrow = new T.Shape()
     arrow.moveTo(0.048, 0)
@@ -208,6 +237,7 @@ export function cabin(
     tuk.visible = !active
     button.setAttribute('aria-label', active ? 'Chase camera' : 'Cockpit camera')
     if (!active) return
+    instruments()
     cracks.forEach((crack, i) => (crack.visible = game.crashes > i))
     rubber.color.setHex([0x151923, 0xb26b38, 0x008e94, 0xa42339][driver.trim] ?? 0x151923)
     paint.color.set(catalogue.Paint[driver.equipped.Paint][2])
@@ -229,7 +259,7 @@ export function cabin(
     wheel.visible = !handlebars.visible
     wheel.rotation.z = T.MathUtils.clamp(game.steeringAngle * 0.24, -0.56, 0.56)
     wheel.scale.set(Math.min(1.45, 1 / aspect), 1, 1)
-    dash.position.set(0, wheel.visible ? -0.61 : -0.55, -0.765)
+    dash.position.set(0, wheel.visible ? -0.32 : -0.42, -0.765)
     dash.scale.set(Math.min(1.22, 1 / aspect), Math.min(1, aspect * 1.2), 1)
     needle.rotation.z = (0.75 - (1.5 * game.speed * 3.6) / dialMax) * Math.PI
     lights.forEach((lamp, i) => (lamp.visible = game.indicator === (i ? 1 : -1)))
